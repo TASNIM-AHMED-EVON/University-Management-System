@@ -1,0 +1,372 @@
+import { useState } from "react";
+import { api } from "../api/client";
+
+export default function AdminPanel() {
+  return (
+    <div className="panel">
+      <h2>Admin</h2>
+      <AnalyticsDashboard />
+      <hr />
+      <PreVerificationForm />
+      <hr />
+      <DocumentUploadForm />
+      <hr />
+      <ResultsUploadForm />
+      <hr />
+      <EquipmentDemandList />
+    </div>
+  );
+}
+
+function AnalyticsDashboard() {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  async function load() {
+    setError("");
+    setLoading(true);
+    try {
+      const result = await api.analyticsOverview();
+      setData(result);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <section>
+      <h3>Analytics</h3>
+      <button onClick={load} disabled={loading}>
+        {loading ? "Loading..." : data === null ? "Load analytics" : "Refresh"}
+      </button>
+      {error && <p className="error">{error}</p>}
+
+      {data && (
+        <>
+          <div className="stat-grid">
+            <div className="stat-card">
+              <span className="stat-value">{data.totalQueries}</span>
+              <span className="stat-label">Total queries</span>
+            </div>
+            <div className="stat-card">
+              <span className="stat-value">{data.distinctUsers}</span>
+              <span className="stat-label">Distinct users</span>
+            </div>
+            <div className="stat-card">
+              <span className="stat-value">
+                {data.unansweredRate !== null ? `${(data.unansweredRate * 100).toFixed(0)}%` : "—"}
+              </span>
+              <span className="stat-label">Unanswered rate</span>
+            </div>
+            <div className="stat-card">
+              <span className="stat-value">{data.avgTopScore !== null ? data.avgTopScore : "—"}</span>
+              <span className="stat-label">Avg. top relevance score</span>
+            </div>
+          </div>
+
+          <h4>Most asked questions</h4>
+          {data.mostAskedQuestions.length === 0 ? (
+            <p className="hint">No queries logged yet.</p>
+          ) : (
+            <table>
+              <thead>
+                <tr>
+                  <th>Question</th>
+                  <th>Times asked</th>
+                  <th>Distinct students</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.mostAskedQuestions.map((q, i) => (
+                  <tr key={i}>
+                    <td>{q.question}</td>
+                    <td>{q.timesAsked}</td>
+                    <td>{q.distinctStudents}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+
+          <h4>Recent unanswered questions</h4>
+          {data.recentUnanswered.length === 0 ? (
+            <p className="hint">Nothing unanswered recently.</p>
+          ) : (
+            <ul className="notification-list">
+              {data.recentUnanswered.map((q, i) => (
+                <li key={i}>
+                  <strong>{q.query_text}</strong>
+                  <p className="hint">
+                    score: {q.top_score !== null ? Number(q.top_score).toFixed(2) : "n/a"} —{" "}
+                    {new Date(q.created_at).toLocaleString()}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+function PreVerificationForm() {
+  const [role, setRole] = useState("student");
+  const [form, setForm] = useState({ fullName: "", roll: "", hallName: "", mobile: "", position: "", department: "" });
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+
+  function update(field, value) {
+    setForm((f) => ({ ...f, [field]: value }));
+  }
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setError("");
+    setMessage("");
+    try {
+      await api.addPreVerification({ ...form, role });
+      setMessage("Pre-verification record added.");
+      setForm({ fullName: "", roll: "", hallName: "", mobile: "", position: "", department: "" });
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  return (
+    <section>
+      <h3>Add Identity Pre-Verification Record</h3>
+      <p className="hint">No email is entered here — the person adds their own email when they register.</p>
+      <form onSubmit={handleSubmit}>
+        <label>
+          Role
+          <select value={role} onChange={(e) => setRole(e.target.value)}>
+            <option value="student">Student</option>
+            <option value="faculty">Faculty</option>
+            <option value="other">Other staff</option>
+          </select>
+        </label>
+        <label>
+          Full Name
+          <input value={form.fullName} onChange={(e) => update("fullName", e.target.value)} required />
+        </label>
+        {role === "student" ? (
+          <>
+            <label>
+              Roll
+              <input value={form.roll} onChange={(e) => update("roll", e.target.value)} required />
+            </label>
+            <label>
+              Hall Name
+              <input value={form.hallName} onChange={(e) => update("hallName", e.target.value)} />
+            </label>
+            <label>
+              Mobile
+              <input value={form.mobile} onChange={(e) => update("mobile", e.target.value)} />
+            </label>
+          </>
+        ) : (
+          <label>
+            Position
+            <input value={form.position} onChange={(e) => update("position", e.target.value)} required />
+          </label>
+        )}
+        <label>
+          Department
+          <input value={form.department} onChange={(e) => update("department", e.target.value)} />
+        </label>
+        {error && <p className="error">{error}</p>}
+        {message && <p className="success">{message}</p>}
+        <button type="submit">Add Record</button>
+      </form>
+    </section>
+  );
+}
+
+function DocumentUploadForm() {
+  const [mode, setMode] = useState("text"); // "text" | "file"
+  const [form, setForm] = useState({ title: "", docType: "notice", department: "", content: "" });
+  const [file, setFile] = useState(null);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  function update(field, value) {
+    setForm((f) => ({ ...f, [field]: value }));
+  }
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setError("");
+    setMessage("");
+    setLoading(true);
+    try {
+      let data;
+      if (mode === "file") {
+        if (!file) {
+          setError("Choose a PDF, DOCX, or TXT file first");
+          setLoading(false);
+          return;
+        }
+        data = await api.uploadDocumentFile(file, {
+          title: form.title,
+          docType: form.docType,
+          department: form.department,
+        });
+      } else {
+        data = await api.uploadDocument(form);
+      }
+      setMessage(
+        `Ingested: ${data.chunkCount} chunks, ${data.metadataNotified} notified by dept/session, ${data.interestNotified} notified by interest match.`
+      );
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <section>
+      <h3>Publish Notice / Upload Document</h3>
+      <div className="mode-toggle">
+        <button type="button" className={mode === "text" ? "active" : ""} onClick={() => setMode("text")}>
+          Paste text
+        </button>
+        <button type="button" className={mode === "file" ? "active" : ""} onClick={() => setMode("file")}>
+          Upload file (PDF/DOCX/TXT)
+        </button>
+      </div>
+      <form onSubmit={handleSubmit}>
+        <label>
+          Title
+          <input value={form.title} onChange={(e) => update("title", e.target.value)} required />
+        </label>
+        <label>
+          Type
+          <select value={form.docType} onChange={(e) => update("docType", e.target.value)}>
+            <option value="notice">Notice</option>
+            <option value="syllabus">Syllabus</option>
+            <option value="policy">Policy</option>
+            <option value="exam_question">Exam Question</option>
+            <option value="publication">Publication</option>
+            <option value="equipment">Equipment</option>
+          </select>
+        </label>
+        <label>
+          Department (optional)
+          <input value={form.department} onChange={(e) => update("department", e.target.value)} />
+        </label>
+
+        {mode === "text" ? (
+          <label>
+            Content
+            <textarea
+              value={form.content}
+              onChange={(e) => update("content", e.target.value)}
+              rows={6}
+              required={mode === "text"}
+            />
+          </label>
+        ) : (
+          <label>
+            File
+            <input
+              type="file"
+              accept=".pdf,.docx,.txt"
+              onChange={(e) => setFile(e.target.files?.[0] || null)}
+            />
+          </label>
+        )}
+
+        {error && <p className="error">{error}</p>}
+        {message && <p className="success">{message}</p>}
+        <button type="submit" disabled={loading}>
+          {loading ? "Publishing..." : "Publish"}
+        </button>
+      </form>
+    </section>
+  );
+}
+
+function ResultsUploadForm() {
+  const [csv, setCsv] = useState("roll,department,session,course,marks\n");
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setError("");
+    setMessage("");
+    try {
+      const data = await api.uploadResults(csv);
+      setMessage(`Inserted ${data.inserted} results, notified ${data.notified} students.`);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  return (
+    <section>
+      <h3>Upload Result Sheet (CSV)</h3>
+      <form onSubmit={handleSubmit}>
+        <textarea value={csv} onChange={(e) => setCsv(e.target.value)} rows={6} />
+        {error && <p className="error">{error}</p>}
+        {message && <p className="success">{message}</p>}
+        <button type="submit">Upload</button>
+      </form>
+    </section>
+  );
+}
+
+function EquipmentDemandList() {
+  const [items, setItems] = useState(null);
+  const [error, setError] = useState("");
+
+  async function load() {
+    setError("");
+    try {
+      const data = await api.listEquipmentDemand();
+      setItems(data);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  return (
+    <section>
+      <h3>Equipment Demand</h3>
+      <p className="hint">
+        Things students have searched for that no lab currently has, ranked by how many unique
+        students asked. Add the matching equipment above and these students are notified automatically.
+      </p>
+      <button onClick={load}>{items === null ? "Load demand list" : "Refresh"}</button>
+      {error && <p className="error">{error}</p>}
+      {items && items.length === 0 && <p className="hint">No unmet demand logged yet.</p>}
+      {items && items.length > 0 && (
+        <table>
+          <thead>
+            <tr>
+              <th>Requested item</th>
+              <th>Students</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {items.map((d) => (
+              <tr key={d.id}>
+                <td>{d.query_text}</td>
+                <td>{d.search_count}</td>
+                <td>{d.status}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </section>
+  );
+  
+}
