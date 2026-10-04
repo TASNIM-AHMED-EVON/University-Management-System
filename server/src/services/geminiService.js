@@ -1,8 +1,20 @@
 require("dotenv").config();
 
-const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-1.5-flash";
-const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${GEMINI_API_KEY}`;
+
+// Supports one or more keys. Prefer GEMINI_API_KEYS="key1,key2" for a
+// primary + fallback setup; GEMINI_API_KEY alone still works for a
+// single key. Free-tier quotas apply per Google Cloud project, so a
+// fallback key from a SEPARATE project gives real extra headroom, not
+// just a second copy of the same limit.
+const API_KEYS = (process.env.GEMINI_API_KEYS || process.env.GEMINI_API_KEY || "")
+  .split(",")
+  .map((k) => k.trim())
+  .filter(Boolean);
+
+function buildUrl(apiKey) {
+  return `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`;
+}
 
 /**
  * Rewrite a possibly vague/conversational query into a clearer standalone
@@ -60,29 +72,62 @@ Answer:`;
   return callGemini(prompt);
 }
 
-/** Low-level call to the Gemini generateContent endpoint. */
+/**
+ * Low-level call to the Gemini generateContent endpoint, with automatic
+ * fallback across API_KEYS on quota/availability errors (HTTP 429 or
+ * 503). Other errors (e.g. 400 bad request) fail immediately, since
+ * retrying with a different key wouldn't help.
+ */
 async function callGemini(prompt) {
-  if (!GEMINI_API_KEY) {
-    throw new Error("GEMINI_API_KEY is not set in the environment");
+  if (API_KEYS.length === 0) {
+    throw new Error(
+      "No Gemini API key configured (set GEMINI_API_KEY or GEMINI_API_KEYS in .env)"
+    );
   }
 
-  const res = await fetch(GEMINI_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      contents: [{ role: "user", parts: [{ text: prompt }] }],
-    }),
-  });
+  let lastErr;
 
-  if (!res.ok) {
-    const body = await res.text().catch(() => "");
-    throw new Error(`Gemini API error (${res.status}): ${body}`);
+  for (let i = 0; i < API_KEYS.length; i++) {
+    const isLastKey = i === API_KEYS.length - 1;
+
+    try {
+      const res = await fetch(buildUrl(API_KEYS[i]), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: [{ text: prompt }] }],
+        }),
+      });
+
+      if (!res.ok) {
+        const body = await res.text().catch(() => "");
+        const retryable = res.status === 429 || res.status === 503;
+        lastErr = new Error(`Gemini API error (${res.status}): ${body}`);
+
+        if (retryable && !isLastKey) {
+          console.warn(
+            `Gemini key #${i + 1} failed (${res.status}), trying fallback key #${i + 2}...`
+          );
+          continue;
+        }
+        throw lastErr;
+      }
+
+      const data = await res.json();
+      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!text) throw new Error("Gemini returned no text content");
+      return text;
+    } catch (err) {
+      lastErr = err;
+      if (!isLastKey) {
+        console.warn(`Gemini key #${i + 1} failed (${err.message}), trying next key...`);
+        continue;
+      }
+      throw lastErr;
+    }
   }
 
-  const data = await res.json();
-  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!text) throw new Error("Gemini returned no text content");
-  return text;
+  throw lastErr;
 }
 
 module.exports = { rewriteQuery, generateAnswer, callGemini };

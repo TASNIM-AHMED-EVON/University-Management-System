@@ -65,6 +65,12 @@ function AnalyticsDashboard() {
               <span className="stat-value">{data.avgTopScore !== null ? data.avgTopScore : "—"}</span>
               <span className="stat-label">Avg. top relevance score</span>
             </div>
+            <div className="stat-card">
+              <span className="stat-value">
+                {data.cacheHitRate !== null ? `${(data.cacheHitRate * 100).toFixed(0)}%` : "—"}
+              </span>
+              <span className="stat-label">Cache hit rate (Gemini calls saved)</span>
+            </div>
           </div>
 
           <h4>Most asked questions</h4>
@@ -368,5 +374,4 @@ function EquipmentDemandList() {
       )}
     </section>
   );
-  
 }
