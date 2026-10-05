@@ -11,7 +11,7 @@ export default function AdminPanel() {
       <hr />
       <DocumentUploadForm />
       <hr />
-      <ResultsUploadForm />
+      <AcademicResultsManager />
       <hr />
       <EquipmentBulkImportForm />
       <hr />
@@ -392,33 +392,370 @@ function DocumentUploadForm() {
   );
 }
 
-function ResultsUploadForm() {
-  const [csv, setCsv] = useState("roll,department,session,course,marks\n");
+const TERM_CODES = ["1-1", "1-2", "2-1", "2-2", "3-1", "3-2", "4-1", "4-2"];
+
+function AcademicResultsManager() {
+  const [departmentGroups, setDepartmentGroups] = useState(null);
+  useEffect(() => {
+    api.referenceDepartments().then(setDepartmentGroups).catch(() => {});
+  }, []);
+
+  const allDepartments = departmentGroups
+    ? [
+        ...departmentGroups.faculties.flatMap((g) => g.departments.map((d) => d.name)),
+        ...departmentGroups.institutes.map((inst) => inst.name),
+      ]
+    : [];
+
+  return (
+    <section>
+      <h3>Academic Results Management</h3>
+      <p className="hint">
+        Curriculum courses, per-year course offerings (up to 2 teachers each), and the
+        draft → locked → published workflow — matching the official result-sheet process.
+      </p>
+      <AddCourseForm departments={allDepartments} />
+      <CreateOfferingForm departments={allDepartments} />
+      <BatchManager departments={allDepartments} />
+    </section>
+  );
+}
+
+function AddCourseForm({ departments }) {
+  const [form, setForm] = useState({ courseCode: "", title: "", credit: "", courseType: "theory", department: "" });
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+
+  function update(field, value) {
+    setForm((f) => ({ ...f, [field]: value }));
+  }
 
   async function handleSubmit(e) {
     e.preventDefault();
     setError("");
     setMessage("");
     try {
-      const data = await api.uploadResults(csv);
-      setMessage(`Inserted ${data.inserted} results, notified ${data.notified} students.`);
+      await api.createCourse({ ...form, credit: Number(form.credit) });
+      setMessage(`Course ${form.courseCode} saved.`);
+      setForm({ courseCode: "", title: "", credit: "", courseType: "theory", department: form.department });
     } catch (err) {
       setError(err.message);
     }
   }
 
   return (
-    <section>
-      <h3>Upload Result Sheet (CSV)</h3>
+    <div style={{ marginTop: "14px" }}>
+      <h4>1. Add Curriculum Course</h4>
       <form onSubmit={handleSubmit}>
-        <textarea value={csv} onChange={(e) => setCsv(e.target.value)} rows={6} />
+        <label>
+          Course Code
+          <input value={form.courseCode} onChange={(e) => update("courseCode", e.target.value)} placeholder="CSE 3101" required />
+        </label>
+        <label>
+          Title (optional)
+          <input value={form.title} onChange={(e) => update("title", e.target.value)} />
+        </label>
+        <label>
+          Credit
+          <input type="number" step="0.25" value={form.credit} onChange={(e) => update("credit", e.target.value)} required />
+        </label>
+        <label>
+          Type
+          <select value={form.courseType} onChange={(e) => update("courseType", e.target.value)}>
+            <option value="theory">Theory</option>
+            <option value="sessional">Sessional (Lab)</option>
+            <option value="other">Other</option>
+          </select>
+        </label>
+        <label>
+          Department
+          <select value={form.department} onChange={(e) => update("department", e.target.value)} required>
+            <option value="">Select department</option>
+            {departments.map((d) => (
+              <option key={d} value={d}>
+                {d}
+              </option>
+            ))}
+          </select>
+        </label>
         {error && <p className="error">{error}</p>}
         {message && <p className="success">{message}</p>}
-        <button type="submit">Upload</button>
+        <button type="submit">Save Course</button>
       </form>
-    </section>
+    </div>
+  );
+}
+
+function CreateOfferingForm({ departments }) {
+  const [form, setForm] = useState({
+    courseCode: "",
+    department: "",
+    session: "",
+    termCode: "3-1",
+    examinationYear: new Date().getFullYear(),
+    teacher1: "",
+    teacher2: "",
+  });
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+
+  function update(field, value) {
+    setForm((f) => ({ ...f, [field]: value }));
+  }
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setError("");
+    setMessage("");
+    try {
+      const teacherEmails = [form.teacher1, form.teacher2].filter(Boolean);
+      const data = await api.createOffering({
+        courseCode: form.courseCode,
+        department: form.department,
+        session: form.session,
+        termCode: form.termCode,
+        examinationYear: Number(form.examinationYear),
+        teacherEmails,
+      });
+      setMessage(
+        `Offering created for ${form.courseCode} (${form.termCode}, ${form.examinationYear}).` +
+          (data.assignedTeachers.length ? ` Teachers: ${data.assignedTeachers.join(", ")}` : "")
+      );
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  return (
+    <div style={{ marginTop: "20px" }}>
+      <h4>2. Create Course Offering (assign teachers for this year)</h4>
+      <p className="hint">Up to 2 teachers — enter their registered faculty email. Leave the second blank if only one.</p>
+      <form onSubmit={handleSubmit}>
+        <label>
+          Course Code
+          <input value={form.courseCode} onChange={(e) => update("courseCode", e.target.value)} placeholder="CSE 3101" required />
+        </label>
+        <label>
+          Department
+          <select value={form.department} onChange={(e) => update("department", e.target.value)} required>
+            <option value="">Select department</option>
+            {departments.map((d) => (
+              <option key={d} value={d}>
+                {d}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Session (admission batch, e.g. 2022)
+          <input value={form.session} onChange={(e) => update("session", e.target.value)} required />
+        </label>
+        <label>
+          Term
+          <select value={form.termCode} onChange={(e) => update("termCode", e.target.value)}>
+            {TERM_CODES.map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Examination Year
+          <input type="number" value={form.examinationYear} onChange={(e) => update("examinationYear", e.target.value)} required />
+        </label>
+        <label>
+          Teacher 1 email
+          <input value={form.teacher1} onChange={(e) => update("teacher1", e.target.value)} placeholder="teacher@kuet.ac.bd" />
+        </label>
+        <label>
+          Teacher 2 email (optional)
+          <input value={form.teacher2} onChange={(e) => update("teacher2", e.target.value)} />
+        </label>
+        {error && <p className="error">{error}</p>}
+        {message && <p className="success">{message}</p>}
+        <button type="submit">Create Offering</button>
+      </form>
+    </div>
+  );
+}
+
+function BatchManager({ departments }) {
+  const [form, setForm] = useState({
+    department: "",
+    session: "",
+    termCode: "3-1",
+    examinationYear: new Date().getFullYear(),
+  });
+  const [batch, setBatch] = useState(null);
+  const [csv, setCsv] = useState("roll,courseCode,grade\n");
+  const [uploadResult, setUploadResult] = useState(null);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [batchList, setBatchList] = useState(null);
+
+  function update(field, value) {
+    setForm((f) => ({ ...f, [field]: value }));
+  }
+
+  async function handleOpenBatch(e) {
+    e.preventDefault();
+    setError("");
+    setMessage("");
+    setUploadResult(null);
+    try {
+      const data = await api.createBatch({ ...form, examinationYear: Number(form.examinationYear) });
+      setBatch(data);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function handleUploadGrades(e) {
+    e.preventDefault();
+    setError("");
+    setUploadResult(null);
+    try {
+      const data = await api.uploadBatchGrades(batch.id, csv);
+      setUploadResult(data);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function handleLock() {
+    setError("");
+    try {
+      const data = await api.lockBatch(batch.id);
+      setBatch((b) => ({ ...b, status: data.status }));
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function handlePublish() {
+    setError("");
+    try {
+      const data = await api.publishBatch(batch.id);
+      setMessage(`Published — ${data.notified} student(s) notified.`);
+      setBatch((b) => ({ ...b, status: "published" }));
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function loadBatchList() {
+    try {
+      setBatchList(await api.listBatches());
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  return (
+    <div style={{ marginTop: "20px" }}>
+      <h4>3. Result Batch (draft → locked → published)</h4>
+      <form onSubmit={handleOpenBatch}>
+        <label>
+          Department
+          <select value={form.department} onChange={(e) => update("department", e.target.value)} required>
+            <option value="">Select department</option>
+            {departments.map((d) => (
+              <option key={d} value={d}>
+                {d}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Session
+          <input value={form.session} onChange={(e) => update("session", e.target.value)} required />
+        </label>
+        <label>
+          Term
+          <select value={form.termCode} onChange={(e) => update("termCode", e.target.value)}>
+            {TERM_CODES.map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Examination Year
+          <input type="number" value={form.examinationYear} onChange={(e) => update("examinationYear", e.target.value)} required />
+        </label>
+        <button type="submit">Open / Create Batch</button>
+      </form>
+
+      {error && <p className="error">{error}</p>}
+      {message && <p className="success">{message}</p>}
+
+      {batch && (
+        <div style={{ marginTop: "14px" }}>
+          <p>
+            Batch #{batch.id} — status: <strong>{batch.status}</strong>
+          </p>
+
+          {batch.status === "draft" && (
+            <form onSubmit={handleUploadGrades}>
+              <label>
+                Grades CSV (roll, courseCode, grade — course offerings must already exist)
+                <textarea value={csv} onChange={(e) => setCsv(e.target.value)} rows={6} />
+              </label>
+              <button type="submit">Upload Grades</button>
+            </form>
+          )}
+
+          {uploadResult && (
+            <div className="hint">
+              <p>Inserted: {uploadResult.inserted}</p>
+              {uploadResult.skipped.length > 0 && (
+                <ul>
+                  {uploadResult.skipped.map((s, i) => (
+                    <li key={i}>{s}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+
+          {batch.status === "draft" && <button onClick={handleLock}>Lock Batch</button>}
+          {batch.status === "locked" && <button onClick={handlePublish}>Publish Batch</button>}
+          {batch.status === "published" && <p className="success">Published — students have been notified.</p>}
+        </div>
+      )}
+
+      <div style={{ marginTop: "16px" }}>
+        <button type="button" onClick={loadBatchList}>
+          {batchList === null ? "Load all batches" : "Refresh"}
+        </button>
+        {batchList && batchList.length > 0 && (
+          <table>
+            <thead>
+              <tr>
+                <th>Department</th>
+                <th>Session</th>
+                <th>Term</th>
+                <th>Year</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {batchList.map((b) => (
+                <tr key={b.id}>
+                  <td>{b.department}</td>
+                  <td>{b.session}</td>
+                  <td>{b.term_code}</td>
+                  <td>{b.examination_year}</td>
+                  <td>{b.status}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </div>
   );
 }
 

@@ -55,7 +55,20 @@ export const api = {
   ask: (question, department) => request("/query", { method: "POST", body: { question, department } }),
 
   myResults: () => request("/results/me"),
-  uploadResults: (csv) => request("/results/upload", { method: "POST", body: { csv } }),
+
+  // Curriculum / academic results management (admin)
+  createCourse: (payload) => request("/results/courses", { method: "POST", body: payload }),
+  listCourses: (department) => request(`/results/courses${department ? `?department=${encodeURIComponent(department)}` : ""}`),
+  createOffering: (payload) => request("/results/offerings", { method: "POST", body: payload }),
+  listOfferings: ({ department, session, termCode, examinationYear }) =>
+    request(
+      `/results/offerings?department=${encodeURIComponent(department)}&session=${encodeURIComponent(session)}&termCode=${encodeURIComponent(termCode)}&examinationYear=${encodeURIComponent(examinationYear)}`
+    ),
+  createBatch: (payload) => request("/results/batches", { method: "POST", body: payload }),
+  listBatches: () => request("/results/batches"),
+  uploadBatchGrades: (batchId, csv) => request(`/results/batches/${batchId}/grades`, { method: "POST", body: { csv } }),
+  lockBatch: (batchId) => request(`/results/batches/${batchId}/lock`, { method: "PATCH" }),
+  publishBatch: (batchId) => request(`/results/batches/${batchId}/publish`, { method: "PATCH" }),
 
   notifications: () => request("/notifications"),
   markNotificationRead: (id) => request(`/notifications/${id}/read`, { method: "PATCH" }),
