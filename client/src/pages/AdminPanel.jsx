@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { api } from "../api/client";
 
 export default function AdminPanel() {
@@ -125,6 +125,21 @@ function PreVerificationForm() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
+  const [departmentGroups, setDepartmentGroups] = useState(null);
+  const [halls, setHalls] = useState([]);
+  const [positions, setPositions] = useState([]);
+  const [refError, setRefError] = useState("");
+
+  useEffect(() => {
+    Promise.all([api.referenceDepartments(), api.referenceHalls(), api.referencePositions()])
+      .then(([deps, hallList, positionList]) => {
+        setDepartmentGroups(deps);
+        setHalls(hallList);
+        setPositions(positionList);
+      })
+      .catch((err) => setRefError(err.message));
+  }, []);
+
   function update(field, value) {
     setForm((f) => ({ ...f, [field]: value }));
   }
@@ -142,10 +157,24 @@ function PreVerificationForm() {
     }
   }
 
+  const relevantPositions = positions.filter((p) =>
+    role === "faculty" ? true : p.category === "administrative"
+  );
+
   return (
     <section>
       <h3>Add Identity Pre-Verification Record</h3>
-      <p className="hint">No email is entered here — the person adds their own email when they register.</p>
+      <p className="hint">
+        No email is entered here — the person adds their own email when they register. Department,
+        hall, and position are dropdowns (not free text) so they always match exactly what's used
+        later for result delivery and notification targeting — a typo here would silently break both.
+      </p>
+      {refError && (
+        <p className="error">
+          Could not load department/hall/position lists ({refError}). Check that migration
+          005_academic_structure.sql has been run.
+        </p>
+      )}
       <form onSubmit={handleSubmit}>
         <label>
           Role
@@ -159,6 +188,32 @@ function PreVerificationForm() {
           Full Name
           <input value={form.fullName} onChange={(e) => update("fullName", e.target.value)} required />
         </label>
+
+        <label>
+          Department / Institute
+          <select value={form.department} onChange={(e) => update("department", e.target.value)}>
+            <option value="">Select department or institute</option>
+            {departmentGroups?.faculties.map((group) => (
+              <optgroup key={group.faculty} label={group.faculty}>
+                {group.departments.map((d) => (
+                  <option key={d.id} value={d.name}>
+                    {d.name}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+            {departmentGroups?.institutes.length > 0 && (
+              <optgroup label="Institutes">
+                {departmentGroups.institutes.map((inst) => (
+                  <option key={inst.id} value={inst.name}>
+                    {inst.name}
+                  </option>
+                ))}
+              </optgroup>
+            )}
+          </select>
+        </label>
+
         {role === "student" ? (
           <>
             <label>
@@ -167,7 +222,14 @@ function PreVerificationForm() {
             </label>
             <label>
               Hall Name
-              <input value={form.hallName} onChange={(e) => update("hallName", e.target.value)} />
+              <select value={form.hallName} onChange={(e) => update("hallName", e.target.value)}>
+                <option value="">Select hall</option>
+                {halls.map((h) => (
+                  <option key={h.id} value={h.name}>
+                    {h.name}
+                  </option>
+                ))}
+              </select>
             </label>
             <label>
               Mobile
@@ -177,13 +239,17 @@ function PreVerificationForm() {
         ) : (
           <label>
             Position
-            <input value={form.position} onChange={(e) => update("position", e.target.value)} required />
+            <select value={form.position} onChange={(e) => update("position", e.target.value)} required>
+              <option value="">Select position</option>
+              {relevantPositions.map((p) => (
+                <option key={p.id} value={p.name}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
           </label>
         )}
-        <label>
-          Department
-          <input value={form.department} onChange={(e) => update("department", e.target.value)} />
-        </label>
+
         {error && <p className="error">{error}</p>}
         {message && <p className="success">{message}</p>}
         <button type="submit">Add Record</button>
@@ -199,6 +265,12 @@ function DocumentUploadForm() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  const [departmentGroups, setDepartmentGroups] = useState(null);
+
+  useEffect(() => {
+    api.referenceDepartments().then(setDepartmentGroups).catch(() => {});
+  }, []);
 
   function update(field, value) {
     setForm((f) => ({ ...f, [field]: value }));
@@ -263,8 +335,28 @@ function DocumentUploadForm() {
           </select>
         </label>
         <label>
-          Department (optional)
-          <input value={form.department} onChange={(e) => update("department", e.target.value)} />
+          Department (optional — leave blank to notify all departments)
+          <select value={form.department} onChange={(e) => update("department", e.target.value)}>
+            <option value="">All departments</option>
+            {departmentGroups?.faculties.map((group) => (
+              <optgroup key={group.faculty} label={group.faculty}>
+                {group.departments.map((d) => (
+                  <option key={d.id} value={d.name}>
+                    {d.name}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+            {departmentGroups?.institutes.length > 0 && (
+              <optgroup label="Institutes">
+                {departmentGroups.institutes.map((inst) => (
+                  <option key={inst.id} value={inst.name}>
+                    {inst.name}
+                  </option>
+                ))}
+              </optgroup>
+            )}
+          </select>
         </label>
 
         {mode === "text" ? (

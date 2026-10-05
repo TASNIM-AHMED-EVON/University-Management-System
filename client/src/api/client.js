@@ -74,12 +74,17 @@ export const api = {
     Object.entries(meta).forEach(([key, value]) => {
       if (value) formData.append(key, value);
     });
-    return requestForm("/documents/upload",formData);
+    return requestForm("/documents/upload", formData);
   },
 
   analyticsOverview: () => request("/analytics/overview"),
 
+  // Public reference data (no auth) — needed on the Register page,
+  // before the person has an account.
+  referenceDepartments: () => request("/reference/departments", { auth: false }),
+  referenceHalls: () => request("/reference/halls", { auth: false }),
+  referencePositions: (category) =>
+    request(`/reference/positions${category ? `?category=${category}` : ""}`, { auth: false }),
 };
-
 
 export { getToken };

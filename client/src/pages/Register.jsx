@@ -1,16 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../api/client";
-
-const POSITIONS = [
-  "Professor",
-  "Associate Professor",
-  "Assistant Professor",
-  "Lecturer",
-  "Principal",
-  "Vice Principal",
-  "Other",
-];
 
 export default function Register() {
   const [role, setRole] = useState("student");
@@ -22,11 +12,27 @@ export default function Register() {
     hallName: "",
     mobile: "",
     position: "",
+    department: "",
   });
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+
+  const [departmentGroups, setDepartmentGroups] = useState(null); // { faculties: [...], institutes: [...] }
+  const [halls, setHalls] = useState([]);
+  const [positions, setPositions] = useState([]);
+  const [refError, setRefError] = useState("");
+
+  useEffect(() => {
+    Promise.all([api.referenceDepartments(), api.referenceHalls(), api.referencePositions()])
+      .then(([deps, hallList, positionList]) => {
+        setDepartmentGroups(deps);
+        setHalls(hallList);
+        setPositions(positionList);
+      })
+      .catch((err) => setRefError(err.message));
+  }, []);
 
   function update(field, value) {
     setForm((f) => ({ ...f, [field]: value }));
@@ -41,7 +47,6 @@ export default function Register() {
       const payload = { ...form, role };
       const data = await api.register(payload);
       setMessage(data.message);
-      // Move straight to the verification step.
       navigate("/verify", { state: { email: form.email } });
     } catch (err) {
       setError(err.message);
@@ -50,6 +55,10 @@ export default function Register() {
     }
   }
 
+  const relevantPositions = positions.filter((p) =>
+    role === "faculty" ? true : p.category === "administrative"
+  );
+
   return (
     <div className="auth-page">
       <h1>Register</h1>
@@ -57,6 +66,12 @@ export default function Register() {
         Your identity must already exist in the university's records (added by admin)
         before you can register. Only a KUET academic email is accepted.
       </p>
+      {refError && (
+        <p className="error">
+          Could not load department/hall/position lists ({refError}). You can still register,
+          but ask admin to confirm the exact spelling they used for your record.
+        </p>
+      )}
       <form onSubmit={handleSubmit}>
         <label>
           I am a
@@ -94,6 +109,31 @@ export default function Register() {
           />
         </label>
 
+        <label>
+          Department / Institute
+          <select value={form.department} onChange={(e) => update("department", e.target.value)} required>
+            <option value="">Select department or institute</option>
+            {departmentGroups?.faculties.map((group) => (
+              <optgroup key={group.faculty} label={group.faculty}>
+                {group.departments.map((d) => (
+                  <option key={d.id} value={d.name}>
+                    {d.name}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+            {departmentGroups?.institutes.length > 0 && (
+              <optgroup label="Institutes">
+                {departmentGroups.institutes.map((inst) => (
+                  <option key={inst.id} value={inst.name}>
+                    {inst.name}
+                  </option>
+                ))}
+              </optgroup>
+            )}
+          </select>
+        </label>
+
         {role === "student" && (
           <>
             <label>
@@ -102,7 +142,14 @@ export default function Register() {
             </label>
             <label>
               Hall Name
-              <input value={form.hallName} onChange={(e) => update("hallName", e.target.value)} />
+              <select value={form.hallName} onChange={(e) => update("hallName", e.target.value)}>
+                <option value="">Select hall</option>
+                {halls.map((h) => (
+                  <option key={h.id} value={h.name}>
+                    {h.name}
+                  </option>
+                ))}
+              </select>
             </label>
             <label>
               Mobile Number
@@ -116,9 +163,9 @@ export default function Register() {
             Position
             <select value={form.position} onChange={(e) => update("position", e.target.value)} required>
               <option value="">Select position</option>
-              {POSITIONS.map((p) => (
-                <option key={p} value={p}>
-                  {p}
+              {relevantPositions.map((p) => (
+                <option key={p.id} value={p.name}>
+                  {p.name}
                 </option>
               ))}
             </select>
