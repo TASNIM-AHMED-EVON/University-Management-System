@@ -1,10 +1,18 @@
 const express = require("express");
+const multer = require("multer");
 const pool = require("../config/db");
 const { requireAuth, requireRole } = require("../middleware/auth");
-const { embedText, toVectorLiteral } = require("../services/embeddingService");
+const { embedText, embedTexts, toVectorLiteral } = require("../services/embeddingService");
 const { recordSearchOutcome, fulfillMatchingDemand } = require("../services/equipmentDemandService");
+const { extractText } = require("../utils/textExtractor");
+const { extractEquipmentList } = require("../services/geminiService");
 
 const router = express.Router();
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 15 * 1024 * 1024 }, // 15 MB
+});
 
 /** POST /api/equipment — admin only, register a new equipment/lab record. */
 router.post("/", requireAuth, requireRole("admin"), async (req, res) => {
@@ -64,6 +72,118 @@ router.post("/", requireAuth, requireRole("admin"), async (req, res) => {
     return res.status(500).json({ error: "Could not create equipment record" });
   }
 });
+
+/**
+ * POST /api/equipment/bulk-upload
+ * Admin only. Accepts a PDF/DOCX/TXT file (multipart, field "file") OR a
+ * raw "text" form field containing an equipment list — e.g. a scanned
+ * inventory sheet with nested sub-items like "Soil/Water/pH Sensor"
+ * containing several distinct sensors.
+ *
+ * Uses Gemini ONCE to parse the messy list into individual structured
+ * items (expanding sub-bullets into their own searchable entries), then
+ * inserts each as a real row in the `equipment` table — the same table
+ * Equipment Finder's search actually queries. (Uploading via "Publish
+ * Notice / Upload Document" instead only feeds the RAG chat's knowledge
+ * base, not this table — this endpoint is what Equipment Finder needs.)
+ *
+ * labRoom/department/borrowProcedure/contactPerson are applied to every
+ * parsed item, since a single inventory sheet is usually for one lab.
+ */
+router.post(
+  "/bulk-upload",
+  requireAuth,
+  requireRole("admin"),
+  upload.single("file"),
+  async (req, res) => {
+    const { text, labRoom, department, borrowProcedure, contactPerson } = req.body;
+
+    if (!labRoom) {
+      return res.status(400).json({ error: "labRoom is required (which lab these items belong to)" });
+    }
+    if (!req.file && !text) {
+      return res.status(400).json({ error: "Provide either a file (field: file) or raw text (field: text)" });
+    }
+
+    try {
+      const rawText = req.file
+        ? await extractText(req.file.buffer, req.file.mimetype, req.file.originalname)
+        : text;
+
+      if (!rawText || rawText.trim().length === 0) {
+        return res.status(400).json({ error: "No extractable text found" });
+      }
+
+      const items = await extractEquipmentList(rawText);
+      if (items.length === 0) {
+        return res.status(400).json({ error: "Gemini could not identify any equipment items in this text" });
+      }
+
+      const searchableTexts = items.map((item) =>
+        [item.name, item.category, labRoom, department, borrowProcedure].filter(Boolean).join(" — ")
+      );
+      const embeddings = await embedTexts(searchableTexts);
+
+      const client = await pool.connect();
+      let inserted = 0;
+      let totalStudentsNotified = 0;
+      try {
+        await client.query("BEGIN");
+
+        const insertedIds = [];
+        for (let i = 0; i < items.length; i++) {
+          const item = items[i];
+          const vectorLiteral = toVectorLiteral(embeddings[i]);
+
+          const result = await client.query(
+            `INSERT INTO equipment
+              (name, category, lab_room, department, quantity_total, quantity_available,
+               borrow_procedure, contact_person, embedding)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9::vector)
+             RETURNING id`,
+            [
+              item.name,
+              item.category,
+              labRoom,
+              department || null,
+              item.quantity,
+              item.quantity,
+              borrowProcedure || null,
+              contactPerson || null,
+              vectorLiteral,
+            ]
+          );
+          insertedIds.push({ id: result.rows[0].id, name: item.name, vectorLiteral });
+          inserted += 1;
+        }
+
+        await client.query("COMMIT");
+
+        // Check each newly added item against pending student demand,
+        // outside the transaction (this does its own writes/notifications).
+        for (const row of insertedIds) {
+          const fulfillment = await fulfillMatchingDemand(row.id, row.name, labRoom, row.vectorLiteral);
+          totalStudentsNotified += fulfillment.notifiedCount;
+        }
+      } catch (err) {
+        await client.query("ROLLBACK");
+        throw err;
+      } finally {
+        client.release();
+      }
+
+      return res.status(201).json({
+        parsedItems: items.length,
+        inserted,
+        studentsNotified: totalStudentsNotified,
+        items: items.map((it) => ({ name: it.name, category: it.category, quantity: it.quantity })),
+      });
+    } catch (err) {
+      console.error(err);
+      return res.status(500).json({ error: err.message || "Bulk equipment import failed" });
+    }
+  }
+);
 
 /**
  * GET /api/equipment/search?q=oscilloscope

@@ -62,6 +62,16 @@ export const api = {
 
   searchEquipment: (q) => request(`/equipment/search?q=${encodeURIComponent(q)}`),
   requestBorrow: (equipmentId) => request(`/equipment/${equipmentId}/borrow-request`, { method: "POST" }),
+  bulkUploadEquipment: ({ file, text, labRoom, department, borrowProcedure, contactPerson }) => {
+    const formData = new FormData();
+    if (file) formData.append("file", file);
+    if (text) formData.append("text", text);
+    formData.append("labRoom", labRoom);
+    if (department) formData.append("department", department);
+    if (borrowProcedure) formData.append("borrowProcedure", borrowProcedure);
+    if (contactPerson) formData.append("contactPerson", contactPerson);
+    return requestForm("/equipment/bulk-upload", formData);
+  },
 
   addPreVerification: (payload) => request("/admin/pre-verifications", { method: "POST", body: payload }),
   listPreVerifications: () => request("/admin/pre-verifications"),

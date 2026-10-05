@@ -130,4 +130,68 @@ async function callGemini(prompt) {
   throw lastErr;
 }
 
-module.exports = { rewriteQuery, generateAnswer, callGemini };
+/**
+ * One-shot structured extraction: turns a messy equipment list (PDF/DOCX
+ * text, often with nested sub-items like "Soil/Water/pH Sensor" containing
+ * several distinct sensor types) into individual, searchable equipment
+ * records. Sub-bulleted items are expanded into separate entries, since
+ * that's how a student would actually search ("pH sensor", not "Soil/
+ * Water/pH Sensor Set").
+ *
+ * @param {string} rawText extracted document text
+ * @returns {Promise<{name: string, category: string, quantity: number}[]>}
+ */
+async function extractEquipmentList(rawText) {
+  const prompt = `You extract a structured list of lab equipment items from
+messy source text (often a scanned/typed inventory sheet with nested
+sub-items, inconsistent formatting, and quantities in parentheses).
+
+Rules:
+- If a line has sub-bullets (e.g. a heading like "Soil / Water / pH Sensor"
+  containing several distinct sub-items such as "Liquid Level Sensor
+  (10 Nos)", "pH Sensor Analog Meter Kit (5 Nos)"), output EACH sub-item
+  as its own separate entry, using the sub-item's own name and quantity.
+  Use the heading as the "category" for each of its sub-items.
+- If a line has no sub-bullets (e.g. "Resistor, Nos, 1200"), output it as
+  one entry. Use a reasonable general category (e.g. "Electronic
+  Component", "Networking", "Computing").
+- Parse the quantity as a plain integer. If a quantity is illegible/not
+  given, use 1.
+- Keep each "name" short and specific — this is what a student will
+  search for (e.g. "pH Sensor Analog Meter Kit", not the whole heading).
+- Skip section headers, page numbers, and notes that aren't actual items.
+
+Return ONLY a JSON array, nothing else — no markdown fences, no
+explanation. Each element: {"name": string, "category": string, "quantity": number}
+
+Source text:
+${rawText}
+
+JSON array:`;
+
+  const text = await callGemini(prompt);
+
+  // Strip markdown code fences if the model added them despite instructions.
+  const cleaned = text.trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/i, "");
+
+  let parsed;
+  try {
+    parsed = JSON.parse(cleaned);
+  } catch (err) {
+    throw new Error(`Could not parse equipment list from Gemini response: ${err.message}`);
+  }
+
+  if (!Array.isArray(parsed)) {
+    throw new Error("Expected a JSON array of equipment items");
+  }
+
+  return parsed
+    .filter((item) => item && typeof item.name === "string" && item.name.trim())
+    .map((item) => ({
+      name: item.name.trim(),
+      category: typeof item.category === "string" ? item.category.trim() : "General",
+      quantity: Number.isFinite(Number(item.quantity)) ? Math.max(1, Math.round(Number(item.quantity))) : 1,
+    }));
+}
+
+module.exports = { rewriteQuery, generateAnswer, callGemini, extractEquipmentList };
