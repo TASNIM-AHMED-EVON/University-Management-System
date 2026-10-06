@@ -14,7 +14,7 @@ const router = express.Router();
  * Faculty body:  { role: 'faculty'|'other', fullName, position, department }
  */
 router.post("/pre-verifications", requireAuth, requireRole("admin"), async (req, res) => {
-  const { role, fullName, roll, hallName, mobile, position, department, session, yearSemester } =
+  const { role, fullName, roll, hallName, mobile, position, department, session, yearSemester, section } =
     req.body;
 
   if (!role || !fullName) {
@@ -35,8 +35,8 @@ router.post("/pre-verifications", requireAuth, requireRole("admin"), async (req,
   try {
     const result = await pool.query(
       `INSERT INTO pre_verifications
-        (role, full_name, roll, hall_name, mobile, position, department, session, year_semester)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+        (role, full_name, roll, hall_name, mobile, position, department, session, year_semester, section)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
        RETURNING id, role, full_name, roll, position, used, created_at`,
       [
         role,
@@ -48,6 +48,7 @@ router.post("/pre-verifications", requireAuth, requireRole("admin"), async (req,
         department || null,
         session || null,
         yearSemester || null,
+        section || null,
       ]
     );
     return res.status(201).json(result.rows[0]);
@@ -86,8 +87,8 @@ router.post("/pre-verifications/bulk", requireAuth, requireRole("admin"), async 
       if (!r.role || !r.fullName) continue;
       await client.query(
         `INSERT INTO pre_verifications
-          (role, full_name, roll, hall_name, mobile, position, department, session, year_semester)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+          (role, full_name, roll, hall_name, mobile, position, department, session, year_semester, section)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
         [
           r.role,
           r.fullName,
@@ -98,6 +99,7 @@ router.post("/pre-verifications/bulk", requireAuth, requireRole("admin"), async 
           r.department || null,
           r.session || null,
           r.yearSemester || null,
+          r.section || null,
         ]
       );
       inserted += 1;
@@ -131,6 +133,36 @@ router.get("/equipment-demand", requireAuth, requireRole("admin"), async (req, r
   } catch (err) {
     console.error(err);
     return res.status(500).json({ error: "Could not list equipment demand" });
+  }
+});
+
+/**
+ * PATCH /api/admin/students/:roll/status
+ * Admin-only. Marks a student active/inactive (e.g. they left KUET for
+ * another university). Inactive students are excluded from every future
+ * attendance roster, but their historical records are kept untouched.
+ * body: { department, status: 'active' | 'inactive' }
+ */
+router.patch("/students/:roll/status", requireAuth, requireRole("admin"), async (req, res) => {
+  const { department, status } = req.body;
+  if (!department || !["active", "inactive"].includes(status)) {
+    return res.status(400).json({ error: "department and status ('active' or 'inactive') are required" });
+  }
+
+  try {
+    const result = await pool.query(
+      `UPDATE users SET student_status = $1
+       WHERE role = 'student' AND roll = $2 AND department = $3
+       RETURNING id, full_name, roll, student_status`,
+      [status, req.params.roll, department]
+    );
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: "No student found with that roll in that department" });
+    }
+    return res.json(result.rows[0]);
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: "Could not update student status" });
   }
 });
 

@@ -102,6 +102,17 @@ export const api = {
 
   analyticsOverview: () => request("/analytics/overview"),
 
+  // Attendance
+  myOfferings: () => request("/attendance/my-offerings"),
+  attendanceRoster: (offeringTeacherId, section) =>
+    request(`/attendance/roster?offeringTeacherId=${offeringTeacherId}${section ? `&section=${encodeURIComponent(section)}` : ""}`),
+  submitAttendanceClass: (payload) => request("/attendance/classes", { method: "POST", body: payload }),
+  listAttendanceClasses: (offeringTeacherId) => request(`/attendance/classes?offeringTeacherId=${offeringTeacherId}`),
+  attendanceSummary: (offeringTeacherId) => request(`/attendance/summary?offeringTeacherId=${offeringTeacherId}`),
+  myAttendance: () => request("/attendance/me"),
+  setStudentStatus: (roll, department, status) =>
+    request(`/admin/students/${encodeURIComponent(roll)}/status`, { method: "PATCH", body: { department, status } }),
+
   // Public reference data (no auth) — needed on the Register page,
   // before the person has an account.
   referenceDepartments: () => request("/reference/departments", { auth: false }),

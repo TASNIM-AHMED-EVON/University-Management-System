@@ -9,6 +9,8 @@ export default function AdminPanel() {
       <hr />
       <PreVerificationForm />
       <hr />
+      <StudentStatusForm />
+      <hr />
       <DocumentUploadForm />
       <hr />
       <AcademicResultsManager />
@@ -123,7 +125,7 @@ function AnalyticsDashboard() {
 
 function PreVerificationForm() {
   const [role, setRole] = useState("student");
-  const [form, setForm] = useState({ fullName: "", roll: "", hallName: "", mobile: "", position: "", department: "" });
+  const [form, setForm] = useState({ fullName: "", roll: "", hallName: "", mobile: "", position: "", department: "", section: "" });
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
@@ -153,7 +155,7 @@ function PreVerificationForm() {
     try {
       await api.addPreVerification({ ...form, role });
       setMessage("Pre-verification record added.");
-      setForm({ fullName: "", roll: "", hallName: "", mobile: "", position: "", department: "" });
+      setForm({ fullName: "", roll: "", hallName: "", mobile: "", position: "", department: "", section: "" });
     } catch (err) {
       setError(err.message);
     }
@@ -237,6 +239,14 @@ function PreVerificationForm() {
               Mobile
               <input value={form.mobile} onChange={(e) => update("mobile", e.target.value)} />
             </label>
+            <label>
+              Section (leave blank if this department has no sections)
+              <select value={form.section} onChange={(e) => update("section", e.target.value)}>
+                <option value="">No section</option>
+                <option value="A">A</option>
+                <option value="B">B</option>
+              </select>
+            </label>
           </>
         ) : (
           <label>
@@ -255,6 +265,74 @@ function PreVerificationForm() {
         {error && <p className="error">{error}</p>}
         {message && <p className="success">{message}</p>}
         <button type="submit">Add Record</button>
+      </form>
+    </section>
+  );
+}
+
+function StudentStatusForm() {
+  const [roll, setRoll] = useState("");
+  const [department, setDepartment] = useState("");
+  const [status, setStatus] = useState("inactive");
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+
+  const [departmentGroups, setDepartmentGroups] = useState(null);
+  useEffect(() => {
+    api.referenceDepartments().then(setDepartmentGroups).catch(() => {});
+  }, []);
+  const allDepartments = departmentGroups
+    ? [
+        ...departmentGroups.faculties.flatMap((g) => g.departments.map((d) => d.name)),
+        ...departmentGroups.institutes.map((inst) => inst.name),
+      ]
+    : [];
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setError("");
+    setMessage("");
+    try {
+      const data = await api.setStudentStatus(roll, department, status);
+      setMessage(`${data.full_name} (${data.roll}) is now ${data.student_status}.`);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  return (
+    <section>
+      <h3>Student Status (left university / transferred)</h3>
+      <p className="hint">
+        Marking a student inactive removes them from every future attendance roster. Their
+        historical records are kept — this does not delete anything.
+      </p>
+      <form onSubmit={handleSubmit}>
+        <label>
+          Roll
+          <input value={roll} onChange={(e) => setRoll(e.target.value)} required />
+        </label>
+        <label>
+          Department
+          <select value={department} onChange={(e) => setDepartment(e.target.value)} required>
+            <option value="">Select department</option>
+            {allDepartments.map((d) => (
+              <option key={d} value={d}>
+                {d}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Status
+          <select value={status} onChange={(e) => setStatus(e.target.value)}>
+            <option value="inactive">Inactive</option>
+            <option value="active">Active</option>
+          </select>
+        </label>
+        {error && <p className="error">{error}</p>}
+        {message && <p className="success">{message}</p>}
+        <button type="submit">Update Status</button>
       </form>
     </section>
   );

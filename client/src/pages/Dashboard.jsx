@@ -6,6 +6,8 @@ import ResultsPanel from "./ResultsPanel";
 import NotificationsPanel from "./NotificationsPanel";
 import EquipmentPanel from "./EquipmentPanel";
 import AdminPanel from "./AdminPanel";
+import TeacherAttendancePanel from "./TeacherAttendancePanel";
+import StudentAttendancePanel from "./StudentAttendancePanel";
 
 export default function Dashboard() {
   const { user, logout } = useAuth();
@@ -20,6 +22,8 @@ export default function Dashboard() {
   const tabs = [
     { id: "ask", label: "Ask Assistant" },
     ...(user.role === "student" ? [{ id: "results", label: "My Results" }] : []),
+    ...(user.role === "student" ? [{ id: "attendance", label: "My Attendance" }] : []),
+    ...(user.role === "faculty" ? [{ id: "take-attendance", label: "Take Attendance" }] : []),
     { id: "notifications", label: "Notifications" },
     { id: "equipment", label: "Equipment Finder" },
     ...(user.role === "admin" ? [{ id: "admin", label: "Admin" }] : []),
@@ -50,6 +54,8 @@ export default function Dashboard() {
       <main>
         {tab === "ask" && <AskPanel />}
         {tab === "results" && user.role === "student" && <ResultsPanel />}
+        {tab === "attendance" && user.role === "student" && <StudentAttendancePanel />}
+        {tab === "take-attendance" && user.role === "faculty" && <TeacherAttendancePanel />}
         {tab === "notifications" && <NotificationsPanel />}
         {tab === "equipment" && <EquipmentPanel />}
         {tab === "admin" && user.role === "admin" && <AdminPanel />}

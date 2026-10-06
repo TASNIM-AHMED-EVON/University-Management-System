@@ -16,7 +16,6 @@ function isAllowedEmail(email) {
 }
 
 function generateCode() {
-  // 6-digit numeric code
   return String(crypto.randomInt(0, 1000000)).padStart(6, "0");
 }
 
@@ -35,24 +34,6 @@ function signToken(user) {
   );
 }
 
-/**
- * POST /api/auth/register
- * body: { fullName, email, password, role, roll?, hallName?, mobile?, position? }
- *
- * Flow:
- *  1. Email must end in the university's academic domain.
- *  2. Look up a matching admin-entered pre_verification record —
- *     students match on (full_name, roll); faculty/other match on
- *     (full_name, position). No email is ever pre-stored by admin.
- *  3. If no match, registration is rejected outright.
- *  4. On match, create an unverified user using the CANONICAL data
- *     from the pre_verification record (not the raw form input) for
- *     roll/department/position/etc., so a mismatched or spoofed roll
- *     can't sneak into the account.
- *  5. Send a one-time verification code to the email the person
- *     entered — the account stays unverified (and unusable) until
- *     they prove control of that inbox.
- */
 router.post("/register", async (req, res) => {
   const { fullName, email, password, role, roll, hallName, mobile, position } = req.body;
 
@@ -72,7 +53,6 @@ router.post("/register", async (req, res) => {
   try {
     await client.query("BEGIN");
 
-    // Step 1: find a matching, unused pre-verification record.
     let matchQuery;
     let matchParams;
     if (role === "student") {
@@ -114,20 +94,18 @@ router.post("/register", async (req, res) => {
     }
     const pv = matchResult.rows[0];
 
-    // Step 2: reject if this email is already registered.
     const existing = await client.query("SELECT id FROM users WHERE email = $1", [email]);
     if (existing.rows.length > 0) {
       await client.query("ROLLBACK");
       return res.status(409).json({ error: "An account with this email already exists" });
     }
 
-    // Step 3: create the (unverified) user from the CANONICAL pre-verification data.
     const passwordHash = await bcrypt.hash(password, 12);
     const insertUser = await client.query(
       `INSERT INTO users
         (pre_verification_id, full_name, email, password_hash, role, roll, hall_name, mobile,
-         position, department, session, year_semester, is_verified)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12, FALSE)
+         position, department, session, year_semester, section, is_verified)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13, FALSE)
        RETURNING id, email, role`,
       [
         pv.id,
@@ -142,11 +120,11 @@ router.post("/register", async (req, res) => {
         pv.department || null,
         pv.session || null,
         pv.year_semester || null,
+        pv.section || null,
       ]
     );
     const newUser = insertUser.rows[0];
 
-    // Step 4: issue a verification code tied to this email.
     const code = generateCode();
     const expiresAt = new Date(Date.now() + CODE_TTL_MINUTES * 60 * 1000);
     await client.query(
@@ -172,13 +150,6 @@ router.post("/register", async (req, res) => {
   }
 });
 
-/**
- * POST /api/auth/verify
- * body: { email, code }
- * Confirms the code, marks the account verified, marks the
- * pre_verification record as used (so it can't be reused), and
- * returns a JWT so the person is logged in immediately.
- */
 router.post("/verify", async (req, res) => {
   const { email, code } = req.body;
   if (!email || !code) {
@@ -246,7 +217,6 @@ router.post("/verify", async (req, res) => {
   }
 });
 
-/** POST /api/auth/resend-code — regenerate a code for an unverified account. */
 router.post("/resend-code", async (req, res) => {
   const { email } = req.body;
   if (!email) return res.status(400).json({ error: "email is required" });
@@ -276,10 +246,6 @@ router.post("/resend-code", async (req, res) => {
   }
 });
 
-/**
- * POST /api/auth/login
- * body: { email, password }
- */
 router.post("/login", async (req, res) => {
   const { email, password } = req.body;
   if (!email || !password) {
