@@ -166,4 +166,59 @@ router.patch("/students/:roll/status", requireAuth, requireRole("admin"), async 
   }
 });
 
+/**
+ * GET /api/admin/students/:roll?department=X
+ * Admin-only. Looks up an already-registered student's current record —
+ * used so admin can see their current section/status before editing it.
+ */
+router.get("/students/:roll", requireAuth, requireRole("admin"), async (req, res) => {
+  const { department } = req.query;
+  if (!department) return res.status(400).json({ error: "department query param is required" });
+
+  try {
+    const result = await pool.query(
+      `SELECT id, full_name, roll, department, session, section, student_status, is_verified
+       FROM users WHERE role = 'student' AND roll = $1 AND department = $2`,
+      [req.params.roll, department]
+    );
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: "No student found with that roll in that department" });
+    }
+    return res.json(result.rows[0]);
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: "Could not look up student" });
+  }
+});
+
+/**
+ * PATCH /api/admin/students/:roll/section
+ * Admin-only. Sets/corrects an ALREADY-REGISTERED student's section
+ * directly — needed because section is normally only copied in once,
+ * at registration time, from the admin's pre-verification record.
+ * Students who registered before a section was set (or before this
+ * field existed) would otherwise be stuck with section = NULL forever.
+ * body: { department, section: 'A' | 'B' | null }
+ */
+router.patch("/students/:roll/section", requireAuth, requireRole("admin"), async (req, res) => {
+  const { department, section } = req.body;
+  if (!department) return res.status(400).json({ error: "department is required" });
+
+  try {
+    const result = await pool.query(
+      `UPDATE users SET section = $1
+       WHERE role = 'student' AND roll = $2 AND department = $3
+       RETURNING id, full_name, roll, section`,
+      [section || null, req.params.roll, department]
+    );
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: "No student found with that roll in that department" });
+    }
+    return res.json(result.rows[0]);
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: "Could not update student section" });
+  }
+});
+
 module.exports = router;

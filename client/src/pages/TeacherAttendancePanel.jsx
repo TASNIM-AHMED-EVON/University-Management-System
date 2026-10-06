@@ -13,6 +13,7 @@ export default function TeacherAttendancePanel() {
   const [summary, setSummary] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [rosterLoaded, setRosterLoaded] = useState(false);
 
   useEffect(() => {
     api.myOfferings().then(setOfferings).catch((err) => setError(err.message));
@@ -25,9 +26,11 @@ export default function TeacherAttendancePanel() {
     setError("");
     setSummary(null);
     setSubmitResult(null);
+    setRosterLoaded(false);
     try {
       const data = await api.attendanceRoster(selectedId, section || undefined);
       setRoster(data);
+      setRosterLoaded(true);
       const initial = {};
       data.forEach((s) => (initial[s.roll] = "present"));
       setStatuses(initial);
@@ -87,8 +90,8 @@ export default function TeacherAttendancePanel() {
           <option value="">Select a course offering</option>
           {offerings.map((o) => (
             <option key={o.offering_teacher_id} value={o.offering_teacher_id}>
-              {o.course_code} — {o.term_code} {o.examination_year} — Part {o.teacher_order} —{" "}
-              {o.classes_held}/19 classes held
+              {o.course_code} — {o.department} — Session {o.session} — {o.term_code} {o.examination_year} —
+              Part {o.teacher_order} — {o.classes_held}/19 classes held
             </option>
           ))}
         </select>
@@ -103,6 +106,17 @@ export default function TeacherAttendancePanel() {
           <button onClick={loadRoster}>Load Roster</button>
 
           {error && <p className="error">{error}</p>}
+
+          {rosterLoaded && roster.length === 0 && (
+            <p className="error">
+              No active students found for department "{selected.department}", session "{selected.session}"
+              {section ? `, section "${section}"` : ""}. This means no registered student account has
+              exactly these values. {section && "Try loading with the Section field left blank — "}
+              {section
+                ? "if that finds students, their section in admin's pre-verification record doesn't match what you typed here."
+                : "Double-check the department and session (admission batch year) on the student's registered account match the course offering exactly."}
+            </p>
+          )}
 
           {roster.length > 0 && (
             <form onSubmit={handleSubmit} style={{ marginTop: "16px" }}>

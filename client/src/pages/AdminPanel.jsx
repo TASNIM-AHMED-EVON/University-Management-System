@@ -273,9 +273,12 @@ function PreVerificationForm() {
 function StudentStatusForm() {
   const [roll, setRoll] = useState("");
   const [department, setDepartment] = useState("");
-  const [status, setStatus] = useState("inactive");
+  const [student, setStudent] = useState(null); // looked-up current record
+  const [section, setSection] = useState("");
+  const [status, setStatus] = useState("active");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const [departmentGroups, setDepartmentGroups] = useState(null);
   useEffect(() => {
@@ -288,13 +291,43 @@ function StudentStatusForm() {
       ]
     : [];
 
-  async function handleSubmit(e) {
+  async function handleLookup(e) {
     e.preventDefault();
+    setError("");
+    setMessage("");
+    setStudent(null);
+    setLoading(true);
+    try {
+      const data = await api.lookupStudent(roll, department);
+      setStudent(data);
+      setSection(data.section || "");
+      setStatus(data.student_status);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleSaveSection() {
+    setError("");
+    setMessage("");
+    try {
+      const data = await api.setStudentSection(roll, department, section || null);
+      setMessage(`Section updated to "${data.section || "(none)"}" for ${data.full_name} (${data.roll}).`);
+      setStudent((s) => ({ ...s, section: data.section }));
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function handleSaveStatus() {
     setError("");
     setMessage("");
     try {
       const data = await api.setStudentStatus(roll, department, status);
       setMessage(`${data.full_name} (${data.roll}) is now ${data.student_status}.`);
+      setStudent((s) => ({ ...s, student_status: data.student_status }));
     } catch (err) {
       setError(err.message);
     }
@@ -302,12 +335,13 @@ function StudentStatusForm() {
 
   return (
     <section>
-      <h3>Student Status (left university / transferred)</h3>
+      <h3>Edit an Already-Registered Student</h3>
       <p className="hint">
-        Marking a student inactive removes them from every future attendance roster. Their
-        historical records are kept — this does not delete anything.
+        For students who registered before a section was assigned (or before this feature existed) —
+        look them up by roll + department, then set/correct their section or active/inactive status
+        directly. This edits their account, not a pre-verification record.
       </p>
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleLookup}>
         <label>
           Roll
           <input value={roll} onChange={(e) => setRoll(e.target.value)} required />
@@ -323,17 +357,46 @@ function StudentStatusForm() {
             ))}
           </select>
         </label>
-        <label>
-          Status
-          <select value={status} onChange={(e) => setStatus(e.target.value)}>
-            <option value="inactive">Inactive</option>
-            <option value="active">Active</option>
-          </select>
-        </label>
         {error && <p className="error">{error}</p>}
-        {message && <p className="success">{message}</p>}
-        <button type="submit">Update Status</button>
+        <button type="submit" disabled={loading}>
+          {loading ? "Looking up..." : "Look Up Student"}
+        </button>
       </form>
+
+      {student && (
+        <div style={{ marginTop: "14px" }}>
+          <p>
+            Found: <strong>{student.full_name}</strong> ({student.roll}) — session {student.session} —
+            current section: <strong>{student.section || "(none)"}</strong> — status:{" "}
+            <strong>{student.student_status}</strong>
+          </p>
+
+          <label>
+            Section
+            <select value={section} onChange={(e) => setSection(e.target.value)}>
+              <option value="">No section</option>
+              <option value="A">A</option>
+              <option value="B">B</option>
+            </select>
+          </label>
+          <button type="button" onClick={handleSaveSection}>
+            Save Section
+          </button>
+
+          <label style={{ marginTop: "10px" }}>
+            Status
+            <select value={status} onChange={(e) => setStatus(e.target.value)}>
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+            </select>
+          </label>
+          <button type="button" onClick={handleSaveStatus}>
+            Save Status
+          </button>
+
+          {message && <p className="success">{message}</p>}
+        </div>
+      )}
     </section>
   );
 }

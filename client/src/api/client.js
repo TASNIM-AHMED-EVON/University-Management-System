@@ -112,6 +112,10 @@ export const api = {
   myAttendance: () => request("/attendance/me"),
   setStudentStatus: (roll, department, status) =>
     request(`/admin/students/${encodeURIComponent(roll)}/status`, { method: "PATCH", body: { department, status } }),
+  lookupStudent: (roll, department) =>
+    request(`/admin/students/${encodeURIComponent(roll)}?department=${encodeURIComponent(department)}`),
+  setStudentSection: (roll, department, section) =>
+    request(`/admin/students/${encodeURIComponent(roll)}/section`, { method: "PATCH", body: { department, section } }),
 
   // Public reference data (no auth) — needed on the Register page,
   // before the person has an account.
