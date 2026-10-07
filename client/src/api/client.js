@@ -116,6 +116,12 @@ export const api = {
     request(`/admin/students/${encodeURIComponent(roll)}?department=${encodeURIComponent(department)}`),
   setStudentSection: (roll, department, section) =>
     request(`/admin/students/${encodeURIComponent(roll)}/section`, { method: "PATCH", body: { department, section } }),
+  searchStudentByRoll: (roll) => request(`/admin/students-search?roll=${encodeURIComponent(roll)}`),
+  setStudentDepartment: (roll, currentDepartment, newDepartment) =>
+    request(`/admin/students/${encodeURIComponent(roll)}/department`, {
+      method: "PATCH",
+      body: { currentDepartment, newDepartment },
+    }),
 
   // Public reference data (no auth) — needed on the Register page,
   // before the person has an account.

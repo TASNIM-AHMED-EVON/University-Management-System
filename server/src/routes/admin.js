@@ -192,6 +192,63 @@ router.get("/students/:roll", requireAuth, requireRole("admin"), async (req, res
 });
 
 /**
+ * GET /api/admin/students-search?roll=X
+ * Admin-only. Finds a student by roll WITHOUT requiring an exact
+ * department match — for students whose stored department is an old
+ * free-text value that no longer matches the canonical dropdown list
+ * (e.g. registered before departments.sql existed). Returns every
+ * matching row so admin can see exactly what's stored and correct it.
+ */
+router.get("/students-search", requireAuth, requireRole("admin"), async (req, res) => {
+  const { roll } = req.query;
+  if (!roll) return res.status(400).json({ error: "roll query param is required" });
+
+  try {
+    const result = await pool.query(
+      `SELECT id, full_name, roll, department, session, section, student_status, is_verified
+       FROM users WHERE role = 'student' AND roll = $1`,
+      [roll]
+    );
+    return res.json(result.rows);
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: "Could not search for student" });
+  }
+});
+
+/**
+ * PATCH /api/admin/students/:roll/department
+ * Admin-only. Corrects a student's stored department string — e.g. an
+ * old free-text value entered before the canonical department list
+ * existed. Scoped by the CURRENT stored value (not the new one), since
+ * that's the only reliable way to identify the exact row when the
+ * canonical dropdown can't find it.
+ * body: { currentDepartment, newDepartment }
+ */
+router.patch("/students/:roll/department", requireAuth, requireRole("admin"), async (req, res) => {
+  const { currentDepartment, newDepartment } = req.body;
+  if (!currentDepartment || !newDepartment) {
+    return res.status(400).json({ error: "currentDepartment and newDepartment are required" });
+  }
+
+  try {
+    const result = await pool.query(
+      `UPDATE users SET department = $1
+       WHERE role = 'student' AND roll = $2 AND department = $3
+       RETURNING id, full_name, roll, department`,
+      [newDepartment, req.params.roll, currentDepartment]
+    );
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: "No student found with that roll and current department value" });
+    }
+    return res.json(result.rows[0]);
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: "Could not update student department" });
+  }
+});
+
+/**
  * PATCH /api/admin/students/:roll/section
  * Admin-only. Sets/corrects an ALREADY-REGISTERED student's section
  * directly — needed because section is normally only copied in once,

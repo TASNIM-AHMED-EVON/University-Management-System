@@ -280,6 +280,11 @@ function StudentStatusForm() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
+  const [searchResults, setSearchResults] = useState(null); // roll-only fallback search
+  const [searchError, setSearchError] = useState("");
+  const [fixDepartmentFor, setFixDepartmentFor] = useState(null); // row being corrected
+  const [newDepartment, setNewDepartment] = useState("");
+
   const [departmentGroups, setDepartmentGroups] = useState(null);
   useEffect(() => {
     api.referenceDepartments().then(setDepartmentGroups).catch(() => {});
@@ -306,6 +311,39 @@ function StudentStatusForm() {
       setError(err.message);
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleSearchByRollOnly() {
+    setSearchError("");
+    setSearchResults(null);
+    if (!roll) {
+      setSearchError("Enter a roll number first");
+      return;
+    }
+    try {
+      const data = await api.searchStudentByRoll(roll);
+      setSearchResults(data);
+    } catch (err) {
+      setSearchError(err.message);
+    }
+  }
+
+  async function handleFixDepartment(row) {
+    setSearchError("");
+    if (!newDepartment) {
+      setSearchError("Select the correct department first");
+      return;
+    }
+    try {
+      const data = await api.setStudentDepartment(row.roll, row.department, newDepartment);
+      setMessage(`Department corrected to "${data.department}" for ${data.full_name} (${data.roll}).`);
+      setSearchResults(null);
+      setFixDepartmentFor(null);
+      setNewDepartment("");
+      setDepartment(data.department);
+    } catch (err) {
+      setSearchError(err.message);
     }
   }
 
@@ -362,6 +400,55 @@ function StudentStatusForm() {
           {loading ? "Looking up..." : "Look Up Student"}
         </button>
       </form>
+
+      <button type="button" className="link-button" style={{ marginTop: "8px" }} onClick={handleSearchByRollOnly}>
+        Can't find them? Search by roll only (across all departments)
+      </button>
+      {searchError && <p className="error">{searchError}</p>}
+
+      {searchResults && searchResults.length === 0 && (
+        <p className="hint">No account exists with that roll at all — check the roll number is correct.</p>
+      )}
+
+      {searchResults && searchResults.length > 0 && (
+        <div style={{ marginTop: "10px" }}>
+          <p className="hint">
+            Found {searchResults.length} account(s) for this roll. If the department shown doesn't match
+            the canonical list (e.g. it's an old free-text value like "Computer Science and Engineering"
+            instead of "Department of Computer Science and Engineering"), correct it here:
+          </p>
+          {searchResults.map((row) => (
+            <div key={row.id} style={{ borderBottom: "1px solid #eee", padding: "8px 0" }}>
+              <p>
+                <strong>{row.full_name}</strong> — stored department: <strong>"{row.department}"</strong> —
+                session {row.session} — section {row.section || "(none)"} — status {row.student_status}
+              </p>
+              {fixDepartmentFor === row.id ? (
+                <>
+                  <select value={newDepartment} onChange={(e) => setNewDepartment(e.target.value)}>
+                    <option value="">Select correct department</option>
+                    {allDepartments.map((d) => (
+                      <option key={d} value={d}>
+                        {d}
+                      </option>
+                    ))}
+                  </select>
+                  <button type="button" onClick={() => handleFixDepartment(row)}>
+                    Save
+                  </button>
+                  <button type="button" onClick={() => setFixDepartmentFor(null)}>
+                    Cancel
+                  </button>
+                </>
+              ) : (
+                <button type="button" onClick={() => setFixDepartmentFor(row.id)}>
+                  Fix department
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
 
       {student && (
         <div style={{ marginTop: "14px" }}>
