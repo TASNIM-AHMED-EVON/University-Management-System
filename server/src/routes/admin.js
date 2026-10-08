@@ -177,7 +177,7 @@ router.get("/students/:roll", requireAuth, requireRole("admin"), async (req, res
 
   try {
     const result = await pool.query(
-      `SELECT id, full_name, roll, department, session, section, student_status, is_verified
+      `SELECT id, full_name, roll, department, session, year_semester, section, student_status, is_verified
        FROM users WHERE role = 'student' AND roll = $1 AND department = $2`,
       [req.params.roll, department]
     );
@@ -205,7 +205,7 @@ router.get("/students-search", requireAuth, requireRole("admin"), async (req, re
 
   try {
     const result = await pool.query(
-      `SELECT id, full_name, roll, department, session, section, student_status, is_verified
+      `SELECT id, full_name, roll, department, session, year_semester, section, student_status, is_verified
        FROM users WHERE role = 'student' AND roll = $1`,
       [roll]
     );
@@ -275,6 +275,97 @@ router.patch("/students/:roll/section", requireAuth, requireRole("admin"), async
   } catch (err) {
     console.error(err);
     return res.status(500).json({ error: "Could not update student section" });
+  }
+});
+
+/**
+ * PATCH /api/admin/students/:roll/academic-info
+ * Admin-only. Sets/corrects an already-registered student's session
+ * (admission batch) and/or current term — the same gap that caused
+ * session and year_semester to be NULL for every student until now
+ * (the pre-verification form never collected them). Scoped by the
+ * student's CURRENT department, since that's reliably unique per roll.
+ * body: { department, session?, yearSemester? }
+ */
+router.patch("/students/:roll/academic-info", requireAuth, requireRole("admin"), async (req, res) => {
+  const { department, session, yearSemester } = req.body;
+  if (!department) return res.status(400).json({ error: "department is required to identify the student" });
+  if (session === undefined && yearSemester === undefined) {
+    return res.status(400).json({ error: "Provide session and/or yearSemester to update" });
+  }
+
+  const sets = [];
+  const params = [];
+  let i = 1;
+  if (session !== undefined) {
+    sets.push(`session = $${i++}`);
+    params.push(session || null);
+  }
+  if (yearSemester !== undefined) {
+    sets.push(`year_semester = $${i++}`);
+    params.push(yearSemester || null);
+  }
+  params.push(req.params.roll, department);
+
+  try {
+    const result = await pool.query(
+      `UPDATE users SET ${sets.join(", ")}
+       WHERE role = 'student' AND roll = $${i++} AND department = $${i}
+       RETURNING id, full_name, roll, session, year_semester`,
+      params
+    );
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: "No student found with that roll in that department" });
+    }
+    return res.json(result.rows[0]);
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: "Could not update student academic info" });
+  }
+});
+
+/**
+ * POST /api/admin/promote-students
+ * Admin-only. Bulk-promotes every active student in a department +
+ * session (admission batch) + current term to the NEXT term in
+ * sequence (e.g. 1-1 -> 1-2), once admin decides that cohort has
+ * finished its exams for the current term. Blocks with a clear error
+ * if fromTerm is already the final term (4-2) — there is no "next".
+ * body: { department, session, fromTerm }
+ */
+router.post("/promote-students", requireAuth, requireRole("admin"), async (req, res) => {
+  const { department, session, fromTerm } = req.body;
+  if (!department || !session || !fromTerm) {
+    return res.status(400).json({ error: "department, session, and fromTerm are required" });
+  }
+
+  try {
+    const currentTermResult = await pool.query(`SELECT order_index FROM terms WHERE code = $1`, [fromTerm]);
+    if (currentTermResult.rows.length === 0) {
+      return res.status(400).json({ error: `Unknown term code "${fromTerm}"` });
+    }
+    const currentOrder = currentTermResult.rows[0].order_index;
+
+    const nextTermResult = await pool.query(`SELECT code FROM terms WHERE order_index = $1`, [currentOrder + 1]);
+    if (nextTermResult.rows.length === 0) {
+      return res.status(400).json({
+        error: `"${fromTerm}" is the final term — there is no next term to promote to. Update these students' status manually if they've graduated.`,
+      });
+    }
+    const nextTerm = nextTermResult.rows[0].code;
+
+    const result = await pool.query(
+      `UPDATE users SET year_semester = $1
+       WHERE role = 'student' AND department = $2 AND session = $3 AND year_semester = $4
+         AND student_status = 'active'
+       RETURNING roll, full_name`,
+      [nextTerm, department, session, fromTerm]
+    );
+
+    return res.json({ promotedCount: result.rows.length, fromTerm, toTerm: nextTerm, students: result.rows });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: "Could not promote students" });
   }
 });
 

@@ -62,23 +62,29 @@ router.get("/roster", requireAuth, requireRole("faculty"), async (req, res) => {
 
   try {
     const offeringResult = await pool.query(
-      `SELECT co.department, co.session FROM course_offering_teachers cot
+      `SELECT co.department, co.session, co.term_code FROM course_offering_teachers cot
        JOIN course_offerings co ON co.id = cot.offering_id WHERE cot.id = $1`,
       [offeringTeacherId]
     );
-    const { department, session } = offeringResult.rows[0];
+    const { department, session, term_code } = offeringResult.rows[0];
 
+    // Matched on department + session (admission batch) + CURRENT term —
+    // a student only appears for the term they're actually in right now,
+    // not every term their batch has ever passed through (important for
+    // students repeating a term, who shouldn't appear on a term they've
+    // already moved past).
     const result = await pool.query(
       `SELECT roll, full_name, section FROM users
-       WHERE role = 'student' AND department = $1 AND session = $2 AND student_status = 'active'
-         AND ($3::text IS NULL OR section = $3)
+       WHERE role = 'student' AND department = $1 AND session = $2 AND year_semester = $3
+         AND student_status = 'active'
+         AND ($4::text IS NULL OR section = $4)
          AND roll NOT IN (
            SELECT ar.roll FROM attendance_records ar
            JOIN attendance_classes ac ON ac.id = ar.class_id
-           WHERE ac.offering_teacher_id = $4 AND ar.status = 'dropped'
+           WHERE ac.offering_teacher_id = $5 AND ar.status = 'dropped'
          )
        ORDER BY roll`,
-      [department, session, section || null, offeringTeacherId]
+      [department, session, term_code, section || null, offeringTeacherId]
     );
     return res.json(result.rows);
   } catch (err) {

@@ -109,12 +109,13 @@ export default function TeacherAttendancePanel() {
 
           {rosterLoaded && roster.length === 0 && (
             <p className="error">
-              No active students found for department "{selected.department}", session "{selected.session}"
-              {section ? `, section "${section}"` : ""}. This means no registered student account has
-              exactly these values. {section && "Try loading with the Section field left blank — "}
-              {section
-                ? "if that finds students, their section in admin's pre-verification record doesn't match what you typed here."
-                : "Double-check the department and session (admission batch year) on the student's registered account match the course offering exactly."}
+              No active students found for department "{selected.department}", session "{selected.session}",
+              term "{selected.term_code}"{section ? `, section "${section}"` : ""}. A student only appears
+              here if their account's department, session (admission batch), and CURRENT term all exactly
+              match this offering. {section && "Try loading with the Section field left blank first — "}
+              If no student shows up even then, check (or correct, via Admin → Edit an Already-Registered
+              Student) their session and current term — these were not collected during registration until
+              recently, so earlier-registered students may still have them unset.
             </p>
           )}
 

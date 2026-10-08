@@ -11,6 +11,8 @@ export default function AdminPanel() {
       <hr />
       <StudentStatusForm />
       <hr />
+      <PromoteStudentsForm />
+      <hr />
       <DocumentUploadForm />
       <hr />
       <AcademicResultsManager />
@@ -125,7 +127,10 @@ function AnalyticsDashboard() {
 
 function PreVerificationForm() {
   const [role, setRole] = useState("student");
-  const [form, setForm] = useState({ fullName: "", roll: "", hallName: "", mobile: "", position: "", department: "", section: "" });
+  const [form, setForm] = useState({
+    fullName: "", roll: "", hallName: "", mobile: "", position: "", department: "", section: "",
+    session: "", yearSemester: "1-1",
+  });
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
@@ -155,7 +160,10 @@ function PreVerificationForm() {
     try {
       await api.addPreVerification({ ...form, role });
       setMessage("Pre-verification record added.");
-      setForm({ fullName: "", roll: "", hallName: "", mobile: "", position: "", department: "", section: "" });
+      setForm({
+        fullName: "", roll: "", hallName: "", mobile: "", position: "", department: "", section: "",
+        session: "", yearSemester: "1-1",
+      });
     } catch (err) {
       setError(err.message);
     }
@@ -247,6 +255,20 @@ function PreVerificationForm() {
                 <option value="B">B</option>
               </select>
             </label>
+            <label>
+              Session (admission batch year, e.g. 2022)
+              <input value={form.session} onChange={(e) => update("session", e.target.value)} required />
+            </label>
+            <label>
+              Current Term
+              <select value={form.yearSemester} onChange={(e) => update("yearSemester", e.target.value)}>
+                {TERM_CODES.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+              </select>
+            </label>
           </>
         ) : (
           <label>
@@ -276,6 +298,8 @@ function StudentStatusForm() {
   const [student, setStudent] = useState(null); // looked-up current record
   const [section, setSection] = useState("");
   const [status, setStatus] = useState("active");
+  const [editSession, setEditSession] = useState("");
+  const [editTerm, setEditTerm] = useState("1-1");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -307,6 +331,8 @@ function StudentStatusForm() {
       setStudent(data);
       setSection(data.section || "");
       setStatus(data.student_status);
+      setEditSession(data.session || "");
+      setEditTerm(data.year_semester || "1-1");
     } catch (err) {
       setError(err.message);
     } finally {
@@ -354,6 +380,21 @@ function StudentStatusForm() {
       const data = await api.setStudentSection(roll, department, section || null);
       setMessage(`Section updated to "${data.section || "(none)"}" for ${data.full_name} (${data.roll}).`);
       setStudent((s) => ({ ...s, section: data.section }));
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function handleSaveAcademicInfo() {
+    setError("");
+    setMessage("");
+    try {
+      const data = await api.setStudentAcademicInfo(roll, department, {
+        session: editSession || null,
+        yearSemester: editTerm || null,
+      });
+      setMessage(`Session/term updated to "${data.session}" / "${data.year_semester}" for ${data.full_name} (${data.roll}).`);
+      setStudent((s) => ({ ...s, session: data.session, year_semester: data.year_semester }));
     } catch (err) {
       setError(err.message);
     }
@@ -453,8 +494,9 @@ function StudentStatusForm() {
       {student && (
         <div style={{ marginTop: "14px" }}>
           <p>
-            Found: <strong>{student.full_name}</strong> ({student.roll}) — session {student.session} —
-            current section: <strong>{student.section || "(none)"}</strong> — status:{" "}
+            Found: <strong>{student.full_name}</strong> ({student.roll}) — session:{" "}
+            <strong>{student.session || "(none)"}</strong> — term: <strong>{student.year_semester || "(none)"}</strong> —
+            section: <strong>{student.section || "(none)"}</strong> — status:{" "}
             <strong>{student.student_status}</strong>
           </p>
 
@@ -471,6 +513,24 @@ function StudentStatusForm() {
           </button>
 
           <label style={{ marginTop: "10px" }}>
+            Session (admission batch year)
+            <input value={editSession} onChange={(e) => setEditSession(e.target.value)} />
+          </label>
+          <label>
+            Current Term
+            <select value={editTerm} onChange={(e) => setEditTerm(e.target.value)}>
+              {TERM_CODES.map((t) => (
+                <option key={t} value={t}>
+                  {t}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button type="button" onClick={handleSaveAcademicInfo}>
+            Save Session / Term
+          </button>
+
+          <label style={{ marginTop: "10px" }}>
             Status
             <select value={status} onChange={(e) => setStatus(e.target.value)}>
               <option value="active">Active</option>
@@ -484,6 +544,89 @@ function StudentStatusForm() {
           {message && <p className="success">{message}</p>}
         </div>
       )}
+    </section>
+  );
+}
+
+function PromoteStudentsForm() {
+  const [department, setDepartment] = useState("");
+  const [session, setSession] = useState("");
+  const [fromTerm, setFromTerm] = useState("1-1");
+  const [result, setResult] = useState(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const [departmentGroups, setDepartmentGroups] = useState(null);
+  useEffect(() => {
+    api.referenceDepartments().then(setDepartmentGroups).catch(() => {});
+  }, []);
+  const allDepartments = departmentGroups
+    ? [
+        ...departmentGroups.faculties.flatMap((g) => g.departments.map((d) => d.name)),
+        ...departmentGroups.institutes.map((inst) => inst.name),
+      ]
+    : [];
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setError("");
+    setResult(null);
+    setLoading(true);
+    try {
+      const data = await api.promoteStudents({ department, session, fromTerm });
+      setResult(data);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <section>
+      <h3>Promote Students to Next Term</h3>
+      <p className="hint">
+        Once a batch has finished its exams for a term (e.g. all 1-1 students are done), use this to
+        move every active student in that department + session + term to the next term in sequence
+        (e.g. 1-1 → 1-2) in one action. A student who needs to repeat a term can be corrected
+        individually via "Edit an Already-Registered Student" above.
+      </p>
+      <form onSubmit={handleSubmit}>
+        <label>
+          Department
+          <select value={department} onChange={(e) => setDepartment(e.target.value)} required>
+            <option value="">Select department</option>
+            {allDepartments.map((d) => (
+              <option key={d} value={d}>
+                {d}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Session (admission batch, e.g. 2022)
+          <input value={session} onChange={(e) => setSession(e.target.value)} required />
+        </label>
+        <label>
+          Promote FROM term
+          <select value={fromTerm} onChange={(e) => setFromTerm(e.target.value)}>
+            {TERM_CODES.map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </select>
+        </label>
+        {error && <p className="error">{error}</p>}
+        {result && (
+          <p className="success">
+            Promoted {result.promotedCount} student(s) from {result.fromTerm} to {result.toTerm}.
+          </p>
+        )}
+        <button type="submit" disabled={loading}>
+          {loading ? "Promoting..." : "Promote This Batch"}
+        </button>
+      </form>
     </section>
   );
 }

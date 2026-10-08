@@ -122,6 +122,12 @@ export const api = {
       method: "PATCH",
       body: { currentDepartment, newDepartment },
     }),
+  setStudentAcademicInfo: (roll, department, { session, yearSemester }) =>
+    request(`/admin/students/${encodeURIComponent(roll)}/academic-info`, {
+      method: "PATCH",
+      body: { department, session, yearSemester },
+    }),
+  promoteStudents: (payload) => request("/admin/promote-students", { method: "POST", body: payload }),
 
   // Public reference data (no auth) — needed on the Register page,
   // before the person has an account.
