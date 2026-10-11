@@ -1,0 +1,1168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>KUET — Khulna University of Engineering & Technology</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f0f4f8;--surface:#fff;--surface2:#f8fafc;--border:#e2e8f0;
+  --navy:#003d7a;--navy2:#0056a8;--navy3:#1e3a5f;
+  --text:#1a2744;--muted:#64748b;--light:#94a3b8;
+  --green:#16a34a;--amber:#d97706;--red:#dc2626;--teal:#0891b2;--purple:#7c3aed;
+  --accent:#003d7a;--accent-h:#0056a8;
+  --r:8px;--r2:12px;--r3:16px;
+  --shadow:0 2px 12px rgba(0,61,122,.08);--shadow2:0 8px 32px rgba(0,61,122,.14);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.65;min-height:100vh}
+
+/* ── LAYOUT ── */
+#app{display:flex;flex-direction:column;min-height:100vh}
+.page{flex:1;display:none}
+.page.active{display:block}
+
+/* ── NAV ── */
+header{background:var(--navy);position:sticky;top:0;z-index:200;box-shadow:0 2px 16px rgba(0,0,0,.25)}
+.nav-top{background:#002654;padding:4px 24px;display:flex;align-items:center;justify-content:space-between}
+.nav-top span{font-size:.72rem;color:rgba(255,255,255,.55)}
+.nav-top a{color:rgba(255,255,255,.55);font-size:.72rem;text-decoration:none}
+.nav-top a:hover{color:#fff}
+.nav-main{display:flex;align-items:center;justify-content:space-between;padding:0 24px;height:58px}
+.brand{display:flex;align-items:center;gap:10px;cursor:pointer;text-decoration:none}
+.brand-logo{width:38px;height:38px;background:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.2rem}
+.brand-text{color:#fff;font-family:'Outfit',sans-serif;font-size:1rem;font-weight:700;line-height:1.2}
+.brand-text small{display:block;font-size:.65rem;font-weight:400;opacity:.7;font-family:'Inter',sans-serif}
+nav{display:flex;align-items:center;gap:2px}
+nav a{color:rgba(255,255,255,.8);text-decoration:none;font-size:.78rem;padding:6px 10px;border-radius:6px;transition:.15s;cursor:pointer;white-space:nowrap}
+nav a:hover{background:rgba(255,255,255,.12);color:#fff}
+nav a.active{background:rgba(255,255,255,.18);color:#fff;font-weight:600}
+.nav-search{display:flex;align-items:center;gap:8px}
+.nav-search input{padding:6px 12px;border-radius:20px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.1);color:#fff;font-size:.78rem;width:180px;outline:none}
+.nav-search input::placeholder{color:rgba(255,255,255,.45)}
+.nav-search input:focus{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.4)}
+
+/* ── HERO ── */
+.hero{background:linear-gradient(135deg,#003d7a 0%,#005baa 50%,#0072d4 100%);color:#fff;padding:64px 40px;text-align:center;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.04'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")}
+.hero-badge{display:inline-block;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.25);border-radius:20px;padding:4px 14px;font-size:.72rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;margin-bottom:16px}
+.hero h1{font-family:'Outfit',sans-serif;font-size:2.4rem;font-weight:800;margin-bottom:12px;line-height:1.2}
+.hero p{font-size:1rem;opacity:.85;max-width:580px;margin:0 auto}
+.hero-stats{display:flex;justify-content:center;gap:40px;margin-top:36px;flex-wrap:wrap}
+.hero-stat{text-align:center}
+.hero-stat-num{font-family:'Outfit',sans-serif;font-size:2rem;font-weight:800}
+.hero-stat-label{font-size:.72rem;opacity:.65;text-transform:uppercase;letter-spacing:.06em;margin-top:2px}
+
+/* ── CONTAINERS ── */
+.container{max-width:1160px;margin:0 auto;padding:0 24px}
+.section{padding:40px 0}
+.section-header{margin-bottom:24px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.section-title{font-family:'Outfit',sans-serif;font-size:1.4rem;font-weight:700;color:var(--navy)}
+.section-title span{color:var(--teal)}
+.section-subtitle{font-size:.85rem;color:var(--muted);margin-top:4px}
+.see-all{font-size:.78rem;color:var(--navy);text-decoration:none;font-weight:600;white-space:nowrap;padding:5px 12px;border:1px solid var(--border);border-radius:6px;transition:.15s;cursor:pointer}
+.see-all:hover{background:var(--navy);color:#fff;border-color:var(--navy)}
+
+/* ── CARDS ── */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);padding:20px;transition:.2s}
+.card:hover{box-shadow:var(--shadow2);transform:translateY(-2px)}
+.card-sm{padding:14px 16px}
+.grid{display:grid;gap:16px}
+.grid-2{grid-template-columns:repeat(auto-fill,minmax(480px,1fr))}
+.grid-3{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.grid-4{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+
+/* ── BADGES ── */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:20px;font-size:.7rem;font-weight:600}
+.badge-blue{background:#dbeafe;color:#1d4ed8}
+.badge-green{background:#dcfce7;color:#15803d}
+.badge-amber{background:#fef3c7;color:#b45309}
+.badge-red{background:#fee2e2;color:#b91c1c}
+.badge-teal{background:#ccfbf1;color:#0f766e}
+.badge-purple{background:#ede9fe;color:#7c3aed}
+.badge-gray{background:#f1f5f9;color:#475569}
+
+/* ── NOTICES ── */
+.notice{border-left:3px solid var(--navy);background:var(--surface);border-radius:0 var(--r) var(--r) 0;padding:12px 16px;transition:.15s}
+.notice:hover{box-shadow:var(--shadow);transform:translateX(2px)}
+.notice.result{border-color:var(--green)}
+.notice.schedule{border-color:var(--amber)}
+.notice.circular{border-color:var(--purple)}
+.notice.event{border-color:var(--teal)}
+.notice-meta{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.notice-type{font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.notice-date{font-size:.7rem;color:var(--light)}
+.notice-title{font-size:.88rem;font-weight:600;color:var(--text);line-height:1.35}
+.notice-body{font-size:.82rem;color:var(--muted);margin-top:4px;line-height:1.5}
+
+/* ── TABLES ── */
+.table-wrap{overflow-x:auto;border-radius:var(--r)}
+table{width:100%;border-collapse:collapse;font-size:.85rem}
+th{background:var(--navy);color:#fff;padding:9px 14px;text-align:left;font-size:.78rem;font-weight:600}
+td{padding:9px 14px;border-bottom:1px solid var(--border)}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#f8fafc}
+td a{color:var(--navy);text-decoration:none;font-weight:500}
+td a:hover{text-decoration:underline}
+
+/* ── BREADCRUMB ── */
+.breadcrumb{display:flex;align-items:center;gap:6px;font-size:.75rem;color:var(--muted);margin-bottom:20px;flex-wrap:wrap}
+.breadcrumb a{color:var(--navy);text-decoration:none;cursor:pointer}
+.breadcrumb a:hover{text-decoration:underline}
+.breadcrumb span{color:var(--light)}
+
+/* ── TAGS ── */
+.tag{display:inline-block;background:#e8f0fe;color:#1a3c74;border-radius:4px;padding:2px 8px;font-size:.72rem;margin:2px;font-weight:500}
+
+/* ── STAT BOX ── */
+.stat-box{background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);padding:20px;text-align:center}
+.stat-num{font-family:'Outfit',sans-serif;font-size:2.2rem;font-weight:800;color:var(--navy);line-height:1}
+.stat-label{font-size:.72rem;color:var(--muted);margin-top:6px;text-transform:uppercase;letter-spacing:.05em}
+
+/* ── SIDEBAR LAYOUT ── */
+.with-sidebar{display:grid;grid-template-columns:240px 1fr;gap:24px;align-items:start}
+.sidebar-nav{background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);padding:12px;position:sticky;top:76px}
+.sidebar-nav h4{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:8px 8px 4px}
+.sidebar-nav a{display:block;padding:7px 10px;border-radius:6px;font-size:.82rem;color:var(--text);text-decoration:none;cursor:pointer;transition:.12s}
+.sidebar-nav a:hover{background:var(--bg);color:var(--navy)}
+.sidebar-nav a.active{background:#dbeafe;color:#1d4ed8;font-weight:600}
+.sidebar-nav hr{border:none;border-top:1px solid var(--border);margin:6px 0}
+
+/* ── PERSON CARD ── */
+.person-card{display:flex;align-items:flex-start;gap:14px}
+.person-avatar{width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,var(--navy),var(--teal));display:flex;align-items:center;justify-content:center;color:#fff;font-family:'Outfit',sans-serif;font-size:1.1rem;font-weight:700;flex-shrink:0}
+.person-info h4{font-size:.88rem;font-weight:600;color:var(--text)}
+.person-info p{font-size:.78rem;color:var(--muted);margin-top:2px}
+.person-info .contact{font-size:.75rem;color:var(--teal);margin-top:4px}
+
+/* ── DEPT PAGE ── */
+.dept-hero{background:linear-gradient(135deg,var(--navy),#0072d4);color:#fff;padding:40px;border-radius:var(--r3);margin-bottom:24px}
+.dept-hero h1{font-family:'Outfit',sans-serif;font-size:1.8rem;font-weight:800;margin-bottom:8px}
+.dept-hero p{opacity:.8;font-size:.9rem}
+.dept-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+
+/* ── SEARCH RESULTS ── */
+.search-result{padding:14px 16px;border-bottom:1px solid var(--border);cursor:pointer;transition:.12s}
+.search-result:hover{background:var(--bg)}
+.search-result-type{font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--teal)}
+.search-result-title{font-size:.92rem;font-weight:600;color:var(--navy);margin:2px 0}
+.search-result-snippet{font-size:.8rem;color:var(--muted)}
+
+/* ── FOOTER ── */
+footer{background:var(--navy3);color:rgba(255,255,255,.6);padding:40px 24px 24px;margin-top:40px}
+.footer-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:32px;max-width:1160px;margin:0 auto 32px}
+.footer-brand p{font-size:.8rem;margin-top:10px;line-height:1.6;color:rgba(255,255,255,.5)}
+footer h4{font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,255,255,.8);margin-bottom:12px}
+footer ul{list-style:none}
+footer ul li{margin-bottom:8px}
+footer ul a{color:rgba(255,255,255,.5);text-decoration:none;font-size:.8rem;cursor:pointer;transition:.12s}
+footer ul a:hover{color:#fff}
+.footer-bottom{border-top:1px solid rgba(255,255,255,.1);padding-top:20px;text-align:center;font-size:.75rem;max-width:1160px;margin:0 auto}
+
+/* ── AI CHAT ── */
+#ai-chat-btn{position:fixed;bottom:24px;right:24px;z-index:500;background:var(--navy);color:#fff;border:none;border-radius:50%;width:52px;height:52px;font-size:1.4rem;cursor:pointer;box-shadow:var(--shadow2);transition:.2s}
+#ai-chat-btn:hover{background:var(--navy2);transform:scale(1.08)}
+#ai-panel{position:fixed;bottom:88px;right:24px;z-index:500;width:360px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);box-shadow:var(--shadow2);display:none;flex-direction:column;max-height:480px}
+#ai-panel.open{display:flex}
+.ai-header{background:var(--navy);color:#fff;padding:12px 16px;border-radius:var(--r2) var(--r2) 0 0;display:flex;align-items:center;justify-content:space-between}
+.ai-header h3{font-size:.88rem;font-weight:600}
+.ai-header button{background:none;border:none;color:rgba(255,255,255,.7);cursor:pointer;font-size:1.1rem;line-height:1}
+#ai-messages{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+.ai-msg{padding:8px 12px;border-radius:var(--r);font-size:.82rem;line-height:1.5;max-width:88%}
+.ai-msg.user{background:#dbeafe;color:#1e3a5f;margin-left:auto;text-align:right}
+.ai-msg.bot{background:var(--bg);color:var(--text);border:1px solid var(--border)}
+.ai-msg.bot.loading{color:var(--muted);font-style:italic}
+.ai-input-row{display:flex;gap:6px;padding:10px;border-top:1px solid var(--border)}
+.ai-input-row input{flex:1;padding:7px 10px;border:1px solid var(--border);border-radius:6px;font-size:.82rem;outline:none}
+.ai-input-row input:focus{border-color:var(--navy)}
+.ai-input-row button{background:var(--navy);color:#fff;border:none;border-radius:6px;padding:7px 12px;cursor:pointer;font-size:.82rem;transition:.15s}
+.ai-input-row button:hover{background:var(--navy2)}
+
+/* ── MISC ── */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 18px;border-radius:6px;font-size:.82rem;font-weight:600;cursor:pointer;text-decoration:none;border:none;transition:.15s}
+.btn-primary{background:var(--navy);color:#fff}
+.btn-primary:hover{background:var(--navy2)}
+.btn-outline{background:transparent;color:var(--navy);border:1.5px solid var(--navy)}
+.btn-outline:hover{background:var(--navy);color:#fff}
+.divider{border:none;border-top:1px solid var(--border);margin:20px 0}
+.empty{text-align:center;padding:40px;color:var(--muted);font-size:.88rem}
+.highlight{background:#fef9c3;padding:1px 3px;border-radius:2px}
+
+@media(max-width:900px){
+  .grid-2,.grid-3,.grid-4,.with-sidebar,.footer-grid{grid-template-columns:1fr}
+  .sidebar-nav{position:relative;top:0}
+  nav a{font-size:.72rem;padding:5px 7px}
+  .hero h1{font-size:1.6rem}
+  .nav-search input{width:120px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- ═══════════════════════ HEADER ═══════════════════════ -->
+<header>
+  <div class="nav-top">
+    <span>Khulna University of Engineering & Technology — Est. 1967</span>
+    <div style="display:flex;gap:14px">
+      <a onclick="showPage('page-mykuet')">MyKUET Portal</a>
+      <a href="mailto:registrar@kuet.ac.bd">Webmail</a>
+      <a onclick="showPage('page-library')">E-Library</a>
+      <a onclick="showPage('page-notices')">Notices</a>
+    </div>
+  </div>
+  <div class="nav-main">
+    <a class="brand" onclick="showPage('page-home')">
+      <div class="brand-logo">🦉</div>
+      <div class="brand-text">KUET<small>Khulna University of Eng. & Tech.</small></div>
+    </a>
+    <nav id="main-nav">
+      <a onclick="showPage('page-home')" class="active" data-page="page-home">Home</a>
+      <a onclick="showPage('page-about')" data-page="page-about">About</a>
+      <a onclick="showPage('page-administration')" data-page="page-administration">Administration</a>
+      <a onclick="showPage('page-departments')" data-page="page-departments">Departments</a>
+      <a onclick="showPage('page-institutes')" data-page="page-institutes">Institutes</a>
+      <a onclick="showPage('page-research')" data-page="page-research">Research</a>
+      <a onclick="showPage('page-admission')" data-page="page-admission">Admission</a>
+      <a onclick="showPage('page-notices')" data-page="page-notices">Notices</a>
+      <a onclick="showPage('page-student')" data-page="page-student">Student Life</a>
+    </nav>
+    <div class="nav-search">
+      <input type="text" id="global-search" placeholder="🔍 Search KUET..." oninput="liveSearch(this.value)" onkeydown="if(event.key==='Enter')doSearch()">
+    </div>
+  </div>
+</header>
+
+<!-- ═══════════════════════ SEARCH RESULTS PAGE ═══════════════════════ -->
+<div class="page" id="page-search">
+  <div class="container" style="padding-top:32px">
+    <div class="breadcrumb"><a onclick="showPage('page-home')">Home</a><span>/</span><span>Search Results</span></div>
+    <h2 id="search-heading" style="font-family:'Outfit',sans-serif;font-size:1.3rem;color:var(--navy);margin-bottom:16px"></h2>
+    <div id="search-results" style="background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);overflow:hidden"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════ HOME PAGE ═══════════════════════ -->
+<div class="page active" id="page-home">
+  <div class="hero">
+    <div class="hero-badge">🇧🇩 Public Engineering University · Khulna, Bangladesh</div>
+    <h1>Khulna University of Engineering<br>&amp; Technology</h1>
+    <p>প্রভু! আমায় জ্ঞান দাও — Bestow me with Knowledge</p>
+    <div class="hero-stats">
+      <div class="hero-stat"><div class="hero-stat-num">5,800+</div><div class="hero-stat-label">Students</div></div>
+      <div class="hero-stat"><div class="hero-stat-num">350+</div><div class="hero-stat-label">Faculty</div></div>
+      <div class="hero-stat"><div class="hero-stat-num">20</div><div class="hero-stat-label">Departments</div></div>
+      <div class="hero-stat"><div class="hero-stat-num">3</div><div class="hero-stat-label">Institutes</div></div>
+      <div class="hero-stat"><div class="hero-stat-num">117</div><div class="hero-stat-label">Acre Campus</div></div>
+      <div class="hero-stat"><div class="hero-stat-num">1967</div><div class="hero-stat-label">Established</div></div>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="section">
+      <div class="section-header">
+        <div><div class="section-title">Latest <span>Notices & Circulars</span></div><div class="section-subtitle">Official announcements from KUET</div></div>
+        <a class="see-all" onclick="showPage('page-notices')">View all →</a>
+      </div>
+      <div class="grid" id="home-notices"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-header">
+        <div><div class="section-title">Academic <span>Departments</span></div><div class="section-subtitle">20 departments across 4 faculties</div></div>
+        <a class="see-all" onclick="showPage('page-departments')">All departments →</a>
+      </div>
+      <div class="grid grid-3" id="home-depts"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-header">
+        <div><div class="section-title">KUET <span>Achievements</span></div><div class="section-subtitle">Recognition and milestones</div></div>
+      </div>
+      <div class="grid grid-2">
+        <div class="card" style="border-left:4px solid #f59e0b">
+          <div style="font-size:1.8rem;margin-bottom:8px">🏆</div>
+          <h4 style="color:var(--navy);margin-bottom:6px">ICPC World Final 2024</h4>
+          <p style="font-size:.85rem;color:var(--muted)">Honorable Mention at ICPC World Finals in Kazakhstan — CSE + IEM team</p>
+        </div>
+        <div class="card" style="border-left:4px solid #16a34a">
+          <div style="font-size:1.8rem;margin-bottom:8px">🚀</div>
+          <h4 style="color:var(--navy);margin-bottom:6px">NASA Space Apps 2021</h4>
+          <p style="font-size:.85rem;color:var(--muted)">Global Winner "Best Mission Concept" — Team Mohakash (KUET + BAUET)</p>
+        </div>
+        <div class="card" style="border-left:4px solid #7c3aed">
+          <div style="font-size:1.8rem;margin-bottom:8px">🔬</div>
+          <h4 style="color:var(--navy);margin-bottom:6px">Stanford Top 2% Scientists</h4>
+          <p style="font-size:.85rem;color:var(--muted)">3 KUET faculty members ranked among World's Top 2% Scientists 2024 by Stanford University</p>
+        </div>
+        <div class="card" style="border-left:4px solid #0891b2">
+          <div style="font-size:1.8rem;margin-bottom:8px">🤝</div>
+          <h4 style="color:var(--navy);margin-bottom:6px">Huawei ICT Academy</h4>
+          <p style="font-size:.85rem;color:var(--muted)">Huawei and KUET partnered to establish an ICT Academy at KUET campus</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-header">
+        <div><div class="section-title">Quick <span>Links</span></div></div>
+      </div>
+      <div class="grid grid-4">
+        <div class="card card-sm" style="cursor:pointer;text-align:center" onclick="showPage('page-admission')"><div style="font-size:1.6rem;margin-bottom:6px">📋</div><strong style="font-size:.85rem">Admission</strong></div>
+        <div class="card card-sm" style="cursor:pointer;text-align:center" onclick="showPage('page-notices')"><div style="font-size:1.6rem;margin-bottom:6px">📢</div><strong style="font-size:.85rem">Notices</strong></div>
+        <div class="card card-sm" style="cursor:pointer;text-align:center" onclick="showPage('page-library')"><div style="font-size:1.6rem;margin-bottom:6px">📚</div><strong style="font-size:.85rem">Library</strong></div>
+        <div class="card card-sm" style="cursor:pointer;text-align:center" onclick="showPage('page-research')"><div style="font-size:1.6rem;margin-bottom:6px">🔬</div><strong style="font-size:.85rem">Research</strong></div>
+        <div class="card card-sm" style="cursor:pointer;text-align:center" onclick="showPage('page-halls')"><div style="font-size:1.6rem;margin-bottom:6px">🏠</div><strong style="font-size:.85rem">Halls</strong></div>
+        <div class="card card-sm" style="cursor:pointer;text-align:center" onclick="showPage('page-student')"><div style="font-size:1.6rem;margin-bottom:6px">🎓</div><strong style="font-size:.85rem">Student Life</strong></div>
+        <div class="card card-sm" style="cursor:pointer;text-align:center" onclick="showPage('page-careers')"><div style="font-size:1.6rem;margin-bottom:6px">💼</div><strong style="font-size:.85rem">Careers</strong></div>
+        <div class="card card-sm" style="cursor:pointer;text-align:center" onclick="showPage('page-mykuet')"><div style="font-size:1.6rem;margin-bottom:6px">🖥️</div><strong style="font-size:.85rem">MyKUET</strong></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════ ABOUT PAGE ═══════════════════════ -->
+<div class="page" id="page-about">
+  <div class="hero" style="padding:40px"><h1>About KUET</h1><p>History, vision, mission & achievements of KUET</p></div>
+  <div class="container section">
+    <div class="breadcrumb"><a onclick="showPage('page-home')">Home</a><span>/</span><span>About</span></div>
+    <div class="with-sidebar">
+      <div class="sidebar-nav">
+        <h4>About</h4>
+        <a href="#history" onclick="scrollTo('#history')">History</a>
+        <a href="#vision" onclick="scrollTo('#vision')">Vision & Mission</a>
+        <a href="#location" onclick="scrollTo('#location')">Location</a>
+        <a href="#rankings" onclick="scrollTo('#rankings')">Rankings</a>
+        <a href="#achievements" onclick="scrollTo('#achievements')">Achievements</a>
+        <hr>
+        <a onclick="showPage('page-administration')">Administration</a>
+        <a onclick="showPage('page-departments')">Departments</a>
+      </div>
+      <div>
+        <div class="grid grid-4" style="margin-bottom:24px">
+          <div class="stat-box"><div class="stat-num">1967</div><div class="stat-label">Established</div></div>
+          <div class="stat-box"><div class="stat-num">117</div><div class="stat-label">Acres</div></div>
+          <div class="stat-box"><div class="stat-num">20</div><div class="stat-label">Departments</div></div>
+          <div class="stat-box"><div class="stat-num">5,800+</div><div class="stat-label">Students</div></div>
+        </div>
+        <div class="card" id="history" style="margin-bottom:16px">
+          <h3 style="color:var(--navy);margin-bottom:10px">History</h3>
+          <p style="font-size:.88rem;color:var(--muted);line-height:1.7">Khulna University of Engineering & Technology (KUET) was established in 1967 as 'Khulna Engineering College' under the University of Rajshahi. During the Liberation War of 1971, development activities were suspended. After independence, academic activities restarted on <strong>June 03, 1974</strong>. In 1986, it was upgraded to <strong>Bangladesh Institute of Technology (BIT), Khulna</strong>. In <strong>2003</strong>, it attained full university status as KUET by an Act of Parliament.</p>
+        </div>
+        <div class="grid grid-2" style="margin-bottom:16px" id="vision">
+          <div class="card">
+            <h3 style="color:var(--navy);margin-bottom:8px">🎯 Vision</h3>
+            <p style="font-size:.85rem;color:var(--muted)">To be a center of excellence in engineering education and research, producing competent engineers and scientists who contribute to national development and global technological advancement.</p>
+          </div>
+          <div class="card">
+            <h3 style="color:var(--navy);margin-bottom:8px">🚀 Mission</h3>
+            <p style="font-size:.85rem;color:var(--muted)">To provide quality education, foster innovation, and conduct impactful research in engineering, science, and technology for sustainable development.</p>
+          </div>
+        </div>
+        <div class="card" id="location" style="margin-bottom:16px">
+          <h3 style="color:var(--navy);margin-bottom:8px">📍 Location</h3>
+          <p style="font-size:.85rem;color:var(--muted)">KUET Road, Teligati, Fulbarigate, Khulna-9203, Bangladesh. Coordinates: 22°54′00″N 89°30′07″E. The campus covers <strong>117 acres</strong>, approximately 15 km from Khulna city center.<br><br><strong>Phone:</strong> +880 41 769468-75 &nbsp;|&nbsp; <strong>Email:</strong> registrar@kuet.ac.bd</p>
+        </div>
+        <div class="card" id="rankings" style="margin-bottom:16px">
+          <h3 style="color:var(--navy);margin-bottom:10px">🏅 Rankings</h3>
+          <div class="table-wrap"><table>
+            <tr><th>Ranking Body</th><th>Year</th><th>Position</th></tr>
+            <tr><td>QS World University Rankings Asia</td><td>2025</td><td>601–650</td></tr>
+            <tr><td>UI GreenMetric</td><td>2024</td><td>Top 100 in Asia</td></tr>
+            <tr><td>Times Higher Education (Emerging Economies)</td><td>2024</td><td>301–400</td></tr>
+          </table></div>
+        </div>
+        <div class="card" id="achievements">
+          <h3 style="color:var(--navy);margin-bottom:10px">🏆 Key Achievements</h3>
+          <ul style="font-size:.85rem;color:var(--muted);padding-left:18px;line-height:2">
+            <li>ICPC World Final 2024 — Honorable Mention (CSE+IEM team, Kazakhstan)</li>
+            <li>NASA Space Apps Challenge 2021 — Global Winner "Best Mission Concept" (Team Mohakash)</li>
+            <li>3 faculty ranked in Stanford World Top 2% Scientists 2024</li>
+            <li>Huawei ICT Academy established at KUET</li>
+            <li>Motto: প্রভু! আমায় জ্ঞান দাও (Bestow me with Knowledge)</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════ ADMINISTRATION PAGE ═══════════════════════ -->
+<div class="page" id="page-administration">
+  <div class="hero" style="padding:40px"><h1>Administration</h1><p>Offices, authorities and governing bodies of KUET</p></div>
+  <div class="container section">
+    <div class="breadcrumb"><a onclick="showPage('page-home')">Home</a><span>/</span><span>Administration</span></div>
+    <h2 class="section-title" style="margin-bottom:16px">Statutory Offices</h2>
+    <div class="grid grid-3" id="offices-grid"></div>
+    <h2 class="section-title" style="margin:28px 0 16px">Directorates</h2>
+    <div class="grid grid-3" id="dirs-grid"></div>
+    <h2 class="section-title" style="margin:28px 0 16px">Committees & Authorities</h2>
+    <div class="card"><div class="table-wrap"><table id="committees-table">
+      <tr><th>Committee</th><th>Role</th></tr>
+    </table></div></div>
+    <h2 class="section-title" style="margin:28px 0 16px">Office of Deans</h2>
+    <div class="grid grid-3">
+      <div class="card"><div class="person-card"><div class="person-avatar">CE</div><div class="person-info"><h4>Dean, Faculty of Civil Engineering</h4><p class="contact">dean.civil@kuet.ac.bd</p></div></div></div>
+      <div class="card"><div class="person-card"><div class="person-avatar">EE</div><div class="person-info"><h4>Dean, Faculty of EEE</h4><p class="contact">dean.eee@kuet.ac.bd</p></div></div></div>
+      <div class="card"><div class="person-card"><div class="person-avatar">ME</div><div class="person-info"><h4>Dean, Faculty of Mechanical Eng.</h4><p class="contact">dean.me@kuet.ac.bd</p></div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════ DEPARTMENTS LIST PAGE ═══════════════════════ -->
+<div class="page" id="page-departments">
+  <div class="hero" style="padding:40px"><h1>Departments</h1><p>20 departments across 4 faculties</p></div>
+  <div class="container section">
+    <div class="breadcrumb"><a onclick="showPage('page-home')">Home</a><span>/</span><span>Departments</span></div>
+    <div id="all-depts"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════ SINGLE DEPARTMENT PAGE ═══════════════════════ -->
+<div class="page" id="page-dept">
+  <div class="container section">
+    <div class="breadcrumb"><a onclick="showPage('page-home')">Home</a><span>/</span><a onclick="showPage('page-departments')">Departments</a><span>/</span><span id="dept-bc"></span></div>
+    <div id="dept-content"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════ INSTITUTES PAGE ═══════════════════════ -->
+<div class="page" id="page-institutes">
+  <div class="hero" style="padding:40px"><h1>Institutes</h1><p>Advanced research institutes at KUET</p></div>
+  <div class="container section">
+    <div class="breadcrumb"><a onclick="showPage('page-home')">Home</a><span>/</span><span>Institutes</span></div>
+    <div class="grid grid-3" id="institutes-grid"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════ RESEARCH PAGE ═══════════════════════ -->
+<div class="page" id="page-research">
+  <div class="hero" style="padding:40px"><h1>Research</h1><p>Publications, journals, funded projects & CRTS</p></div>
+  <div class="container section">
+    <div class="breadcrumb"><a onclick="showPage('page-home')">Home</a><span>/</span><span>Research</span></div>
+    <div class="grid grid-2">
+      <div class="card">
+        <h3 style="color:var(--navy);margin-bottom:10px">📰 Journal of Engineering Science (JES)</h3>
+        <div class="table-wrap"><table>
+          <tr><td><strong>ISSN</strong></td><td>2075-4914</td></tr>
+          <tr><td><strong>Frequency</strong></td><td>Twice yearly (June & December)</td></tr>
+          <tr><td><strong>Publisher</strong></td><td>Faculty of Civil Engineering, KUET</td></tr>
+          <tr><td><strong>Scope</strong></td><td>Engineering and Technology</td></tr>
+        </table></div>
+      </div>
+      <div class="card">
+        <h3 style="color:var(--navy);margin-bottom:10px">🏛 CRTS — Consultancy, Research & Testing</h3>
+        <p style="font-size:.85rem;color:var(--muted);margin-bottom:10px">Est. 1999 · Director: Professor Dr. Md. Mashiur Rahman</p>
+        <p style="font-size:.8rem;color:var(--muted)">Email: crts@kuet.ac.bd · Ext. 300</p>
+        <div style="margin-top:10px">
+          <span class="tag">Material testing</span><span class="tag">Soil testing</span><span class="tag">Water quality</span>
+          <span class="tag">Structural analysis</span><span class="tag">Environmental impact</span><span class="tag">Industrial consultancy</span>
+        </div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h3 style="color:var(--navy);margin-bottom:10px">📄 Recent Publications</h3>
+      <div class="table-wrap"><table>
+        <tr><th>Title</th><th>Authors</th><th>Year</th></tr>
+        <tr><td>Low-cost desktop FDM 3D printer for drawing optical fibre</td><td>KUET researchers</td><td>2026</td></tr>
+        <tr><td>Microplastic/nanoplastic toxicity in plants – Review</td><td>KUET researchers</td><td>2026</td></tr>
+        <tr><td>Quad beam smartphone spectrometer for water contaminant detection</td><td>KUET researchers</td><td>2025</td></tr>
+        <tr><td>Wearable biosensor for detecting biosignals (BME)</td><td>BME Department</td><td>2025</td></tr>
+        <tr><td>3D-printed smartphone colorimeter for water contaminant detection</td><td>KUET researchers</td><td>2025</td></tr>
+      </table></div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h3 style="color:var(--navy);margin-bottom:10px">💰 Funded Research Projects</h3>
+      <div class="table-wrap"><table>
+        <tr><th>Title</th><th>PI</th><th>Year</th><th>Amount</th></tr>
+        <tr><td>UGC-funded Smart Grid Optimization Research</td><td>Prof. Dr. Md. Abdur Rahim (EEE)</td><td>2025</td><td>BDT 15,00,000</td></tr>
+        <tr><td>KRP: AI-based Flood Prediction System</td><td>Prof. Dr. Md. Al Mamun (CSE)</td><td>2026</td><td>BDT 12,00,000</td></tr>
+        <tr><td>UGC: Nanomaterial-based Solar Cell Efficiency</td><td>Prof. Dr. Md. Zakir Hossain (MSE)</td><td>2025</td><td>BDT 10,00,000</td></tr>
+      </table></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════ ADMISSION PAGE ═══════════════════════ -->
+<div class="page" id="page-admission">
+  <div class="hero" style="padding:40px"><h1>Admission</h1><p>Undergraduate & Postgraduate programs</p></div>
+  <div class="container section">
+    <div class="breadcrumb"><a onclick="showPage('page-home')">Home</a><span>/</span><span>Admission</span></div>
+    <div class="grid grid-2">
+      <div class="card">
+        <h3 style="color:var(--navy);margin-bottom:10px">🎓 Undergraduate Admission</h3>
+        <p style="font-size:.85rem;color:var(--muted);margin-bottom:10px">Undergraduate admission at KUET is highly competitive. Approximately <strong>10,000 applicants</strong> are invited for admission tests each year for <strong>1,065 seats</strong> across 16 departments.</p>
+        <h4 style="margin:10px 0 6px;font-size:.82rem">Eligibility</h4>
+        <p style="font-size:.82rem;color:var(--muted)">Minimum GPA 3.5 in both SSC and HSC (or equivalent) with Physics, Chemistry, and Mathematics.</p>
+        <h4 style="margin:10px 0 6px;font-size:.82rem">Process</h4>
+        <ol style="font-size:.82rem;color:var(--muted);padding-left:18px;line-height:1.9">
+          <li>Online application via admission.kuet.ac.bd</li>
+          <li>Written admission test (Physics, Chemistry, Math, English)</li>
+          <li>Merit-based department allocation</li>
+          <li>Final enrollment with documents</li>
+        </ol>
+        <p style="font-size:.8rem;color:var(--muted);margin-top:8px">Exam: Usually held in <strong>March–April</strong> each year</p>
+      </div>
+      <div class="card">
+        <h3 style="color:var(--navy);margin-bottom:10px">📘 Postgraduate Admission</h3>
+        <p style="font-size:.85rem;color:var(--muted);margin-bottom:10px">PG admission is conducted per semester (January and July sessions). Available programs: M.Sc., M.Engg., M.URP, M.Arch, and Ph.D.</p>
+        <h4 style="margin:10px 0 6px;font-size:.82rem">Eligibility</h4>
+        <p style="font-size:.82rem;color:var(--muted)">B.Sc. Engineering or equivalent with minimum CGPA 2.25/4.00</p>
+        <h4 style="margin:10px 0 6px;font-size:.82rem">Sessions</h4>
+        <p style="font-size:.82rem;color:var(--muted)">January · July</p>
+        <h4 style="margin:10px 0 6px;font-size:.82rem">Process</h4>
+        <ol style="font-size:.82rem;color:var(--muted);padding-left:18px;line-height:1.9">
+          <li>Online application via admission.kuet.ac.bd/pgadm</li>
+          <li>Written test and interview</li>
+          <li>Merit-based selection</li>
+          <li>Enrollment with supervisor assignment</li>
+        </ol>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h3 style="color:var(--navy);margin-bottom:10px">📊 UG Seats by Department</h3>
+      <div class="table-wrap"><table>
+        <tr><th>Department</th><th>Short</th><th>Seats</th><th>Program</th></tr>
+        <tr><td>Civil Engineering</td><td>CE</td><td>120</td><td>B.Sc. Engineering</td></tr>
+        <tr><td>Mechanical Engineering</td><td>ME</td><td>120</td><td>B.Sc. Engineering</td></tr>
+        <tr><td>Computer Science & Engineering</td><td>CSE</td><td>120</td><td>B.Sc. Engineering</td></tr>
+        <tr><td>Electrical & Electronic Engineering</td><td>EEE</td><td>120</td><td>B.Sc. Engineering</td></tr>
+        <tr><td>Urban & Regional Planning</td><td>URP</td><td>60</td><td>B.URP</td></tr>
+        <tr><td>Electronics & Communication Eng.</td><td>ECE</td><td>60</td><td>B.Sc. Engineering</td></tr>
+        <tr><td>Textile Engineering</td><td>TE</td><td>60</td><td>B.Sc. Engineering</td></tr>
+        <tr><td>Biomedical Engineering</td><td>BME</td><td>30</td><td>B.Sc. Engineering</td></tr>
+        <tr><td>Materials Science & Engineering</td><td>MSE</td><td>60</td><td>B.Sc. Engineering</td></tr>
+        <tr><td>Industrial Eng. & Management</td><td>IEM</td><td>60</td><td>B.Sc. Engineering (IPE)</td></tr>
+        <tr><td>Building Eng. & Construction Mgmt</td><td>BECM</td><td>60</td><td>B.Sc. Engineering</td></tr>
+        <tr><td>Architecture</td><td>ARCH</td><td>30</td><td>B.Arch (5-year)</td></tr>
+        <tr><td>Energy Science & Engineering</td><td>ESE</td><td>60</td><td>B.Sc. Engineering</td></tr>
+        <tr><td>Leather Engineering</td><td>LE</td><td>60</td><td>B.Sc. Engineering</td></tr>
+        <tr><td>Chemical Engineering</td><td>ChE</td><td>60</td><td>B.Sc. Engineering</td></tr>
+        <tr><td>Mechatronics Engineering</td><td>MTE</td><td>60</td><td>B.Sc. Engineering</td></tr>
+        <tr><td style="font-weight:700;background:#f0f7ff" colspan="2">Total</td><td style="font-weight:700;background:#f0f7ff">1,065</td><td style="background:#f0f7ff"></td></tr>
+      </table></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════ NOTICES PAGE ═══════════════════════ -->
+<div class="page" id="page-notices">
+  <div class="hero" style="padding:40px"><h1>Notices & Circulars</h1><p>Official announcements from KUET</p></div>
+  <div class="container section">
+    <div class="breadcrumb"><a onclick="showPage('page-home')">Home</a><span>/</span><span>Notices</span></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px">
+      <button class="btn btn-primary" onclick="filterNotices('all')">All</button>
+      <button class="btn btn-outline" onclick="filterNotices('notice')">Notice</button>
+      <button class="btn btn-outline" onclick="filterNotices('result')">Result</button>
+      <button class="btn btn-outline" onclick="filterNotices('schedule')">Schedule</button>
+      <button class="btn btn-outline" onclick="filterNotices('circular')">Circular</button>
+      <button class="btn btn-outline" onclick="filterNotices('event')">Event</button>
+    </div>
+    <div id="all-notices"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════ STUDENT LIFE PAGE ═══════════════════════ -->
+<div class="page" id="page-student">
+  <div class="hero" style="padding:40px"><h1>Student Life</h1><p>Welfare facilities, transport, scholarships & campus life</p></div>
+  <div class="container section">
+    <div class="breadcrumb"><a onclick="showPage('page-home')">Home</a><span>/</span><span>Student Life</span></div>
+    <h2 class="section-title" style="margin-bottom:16px">Welfare Centre Facilities</h2>
+    <div class="grid grid-3" id="welfare-grid"></div>
+    <h2 class="section-title" style="margin:28px 0 16px">Bus Schedule</h2>
+    <div class="card"><div class="table-wrap"><table>
+      <tr><th>Route</th><th>Departure Times</th></tr>
+      <tr><td>KUET – Khulna City (Royel Crossing)</td><td>7:00 AM · 8:00 AM · 2:00 PM · 5:00 PM</td></tr>
+      <tr><td>KUET – Khalishpur</td><td>7:30 AM · 8:30 AM · 2:30 PM · 5:30 PM</td></tr>
+      <tr><td>KUET – Daulatpur</td><td>7:15 AM · 8:15 AM · 2:15 PM · 5:15 PM</td></tr>
+    </table></div></div>
+    <h2 class="section-title" style="margin:28px 0 16px">Scholarships</h2>
+    <div class="card"><div class="table-wrap"><table>
+      <tr><th>Scholarship</th><th>Eligibility</th><th>Amount</th></tr>
+      <tr><td>Government Merit Scholarship</td><td>Top 5% CGPA per session</td><td>BDT 2,000/month</td></tr>
+      <tr><td>UGC Scholarship</td><td>Academic merit + financial need</td><td>Variable</td></tr>
+      <tr><td>KUET Stipend</td><td>Financial hardship</td><td>BDT 1,500/month</td></tr>
+    </table></div></div>
+    <h2 class="section-title" style="margin:28px 0 16px">Halls of Residence</h2>
+    <div class="grid grid-3" id="halls-mini"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════ HALLS PAGE ═══════════════════════ -->
+<div class="page" id="page-halls">
+  <div class="hero" style="padding:40px"><h1>Halls of Residence</h1><p>7 residential halls for KUET students</p></div>
+  <div class="container section">
+    <div class="breadcrumb"><a onclick="showPage('page-home')">Home</a><span>/</span><span>Halls</span></div>
+    <div class="grid grid-3" id="halls-grid"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════ LIBRARY PAGE ═══════════════════════ -->
+<div class="page" id="page-library">
+  <div class="hero" style="padding:40px"><h1>KUET Central Library</h1><p>Knowledge resources for the KUET community</p></div>
+  <div class="container section">
+    <div class="breadcrumb"><a onclick="showPage('page-home')">Home</a><span>/</span><span>Library</span></div>
+    <div class="grid grid-2">
+      <div class="card">
+        <h3 style="color:var(--navy);margin-bottom:10px">📖 About the Library</h3>
+        <div class="table-wrap"><table>
+          <tr><td><strong>Email</strong></td><td>librarian@kuet.ac.bd</td></tr>
+          <tr><td><strong>Phone</strong></td><td>+8801711280824</td></tr>
+          <tr><td><strong>UG Borrowing</strong></td><td>3 volumes · 1 month</td></tr>
+          <tr><td><strong>PG Borrowing</strong></td><td>5 volumes · 2 months</td></tr>
+          <tr><td><strong>Faculty</strong></td><td>10 volumes · 3 months</td></tr>
+          <tr><td><strong>E-Library</strong></td><td>KUET network only</td></tr>
+        </table></div>
+      </div>
+      <div>
+        <div class="card" style="margin-bottom:12px">
+          <h3 style="color:var(--navy);margin-bottom:8px">📚 Collections</h3>
+          <div class="tag">Books</div><div class="tag">Journals</div><div class="tag">Newsletters</div>
+          <div class="tag">Thesis works</div><div class="tag">CDs/DVDs</div>
+        </div>
+        <div class="card">
+          <h3 style="color:var(--navy);margin-bottom:8px">⭐ Special Sections</h3>
+          <ul style="font-size:.83rem;color:var(--muted);padding-left:18px;line-height:1.9">
+            <li>Newspaper Section (10 national/local dailies)</li>
+            <li>Career Development Corner (BCS, IELTS, GRE)</li>
+            <li>E-Library (KUET network only)</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h3 style="color:var(--navy);margin-bottom:10px">🌐 Online Journal Access</h3>
+      <p style="font-size:.85rem;color:var(--muted)">IEEE Xplore · Elsevier ScienceDirect · Springer · Taylor & Francis (via UGC subscription)</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════ CAREERS PAGE ═══════════════════════ -->
+<div class="page" id="page-careers">
+  <div class="hero" style="padding:40px"><h1>Careers at KUET</h1><p>Faculty and staff recruitment</p></div>
+  <div class="container section">
+    <div class="breadcrumb"><a onclick="showPage('page-home')">Home</a><span>/</span><span>Careers</span></div>
+    <div class="card" style="margin-bottom:16px">
+      <h3 style="color:var(--navy);margin-bottom:10px">📋 Active Job Circulars</h3>
+      <div class="notice circular" style="margin-bottom:10px">
+        <div class="notice-meta"><span class="notice-type">Circular</span><span class="notice-date">2026-01-19</span></div>
+        <div class="notice-title">Job Circular for Various Posts</div>
+        <div class="notice-body">Applications are invited from eligible candidates for various posts at KUET. Qualification details available below.</div>
+      </div>
+      <div class="notice circular">
+        <div class="notice-meta"><span class="notice-type">Circular</span><span class="notice-date">2026-01-19</span></div>
+        <div class="notice-title">Qualification for job circular — Jan 19, 2026</div>
+        <div class="notice-body">Detailed qualification requirements for the announced positions.</div>
+      </div>
+    </div>
+    <div class="card">
+      <h3 style="color:var(--navy);margin-bottom:10px">📄 Application Forms</h3>
+      <div class="table-wrap"><table>
+        <tr><th>#</th><th>Form Name</th><th>Format</th></tr>
+        <tr><td>1</td><td>Application Form (Associate Professor & Professor)</td><td><span class="badge badge-red">PDF</span></td></tr>
+        <tr><td>2</td><td>Application Form (Lecturer & Assistant Professor)</td><td><span class="badge badge-red">PDF</span></td></tr>
+      </table></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════ MYKUET PAGE ═══════════════════════ -->
+<div class="page" id="page-mykuet">
+  <div class="hero" style="padding:40px"><h1>MyKUET Portal</h1><p>Student academic management system</p></div>
+  <div class="container section">
+    <div class="breadcrumb"><a onclick="showPage('page-home')">Home</a><span>/</span><span>MyKUET</span></div>
+    <div class="grid grid-2">
+      <div class="card" style="text-align:center;padding:36px">
+        <div style="font-size:3rem;margin-bottom:12px">🎓</div>
+        <h3 style="color:var(--navy);margin-bottom:8px">Student Login</h3>
+        <p style="font-size:.85rem;color:var(--muted);margin-bottom:16px">Access course registration, results, and schedules</p>
+        <button class="btn btn-primary" style="width:100%">Login as Student</button>
+      </div>
+      <div class="card" style="text-align:center;padding:36px">
+        <div style="font-size:3rem;margin-bottom:12px">📚</div>
+        <h3 style="color:var(--navy);margin-bottom:8px">Faculty Login</h3>
+        <p style="font-size:.85rem;color:var(--muted);margin-bottom:16px">Access grade entry, timetables, and announcements</p>
+        <button class="btn btn-primary" style="width:100%">Login as Faculty</button>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h3 style="color:var(--navy);margin-bottom:10px">📥 Downloads</h3>
+      <div class="table-wrap"><table>
+        <tr><th>#</th><th>Document</th></tr>
+        <tr><td>1</td><td>KUET ACT — <span class="badge badge-red">PDF</span></td></tr>
+        <tr><td>2</td><td>Academic Ordinance (UG) — <span class="badge badge-red">PDF</span></td></tr>
+        <tr><td>3</td><td>Academic Ordinance (PG) — <span class="badge badge-red">PDF</span></td></tr>
+      </table></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════ FOOTER ═══════════════════════ -->
+<footer>
+  <div class="footer-grid">
+    <div class="footer-brand">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+        <div style="width:36px;height:36px;background:rgba(255,255,255,.15);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.1rem">🦉</div>
+        <span style="font-family:'Outfit',sans-serif;font-size:1.05rem;font-weight:700;color:#fff">KUET</span>
+      </div>
+      <p>Khulna University of Engineering & Technology, KUET Road, Teligati, Fulbarigate, Khulna-9203, Bangladesh</p>
+      <p style="margin-top:8px">📞 +880 41 769468-75 &nbsp;|&nbsp; ✉️ registrar@kuet.ac.bd</p>
+    </div>
+    <div>
+      <h4>Academics</h4>
+      <ul>
+        <li><a onclick="showPage('page-departments')">Departments</a></li>
+        <li><a onclick="showPage('page-institutes')">Institutes</a></li>
+        <li><a onclick="showPage('page-admission')">Admission</a></li>
+        <li><a onclick="showPage('page-research')">Research</a></li>
+        <li><a onclick="showPage('page-library')">Library</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Administration</h4>
+      <ul>
+        <li><a onclick="showPage('page-administration')">Offices</a></li>
+        <li><a onclick="showPage('page-halls')">Halls</a></li>
+        <li><a onclick="showPage('page-student')">Student Welfare</a></li>
+        <li><a onclick="showPage('page-careers')">Careers</a></li>
+        <li><a onclick="showPage('page-mykuet')">MyKUET</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Subdomains</h4>
+      <ul>
+        <li><a>admission.kuet.ac.bd</a></li>
+        <li><a>library.kuet.ac.bd</a></li>
+        <li><a>iict.kuet.ac.bd</a></li>
+        <li><a>webmail.kuet.ac.bd</a></li>
+        <li><a>new.kuet.ac.bd</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <p>© 2026 Khulna University of Engineering & Technology (KUET). All rights reserved.</p>
+    <p style="margin-top:4px">This is a structured dummy replica for RAG pipeline development.</p>
+  </div>
+</footer>
+
+</div><!-- #app -->
+
+<!-- ═══════════════════════ AI CHAT BUTTON ═══════════════════════ -->
+<button id="ai-chat-btn" onclick="toggleChat()" title="Ask KUET AI Assistant">🤖</button>
+<div id="ai-panel">
+  <div class="ai-header">
+    <h3>🦉 KUET AI Assistant</h3>
+    <button onclick="toggleChat()">×</button>
+  </div>
+  <div id="ai-messages">
+    <div class="ai-msg bot">Hi! I'm the KUET AI Assistant. Ask me anything about departments, admission, notices, faculty, halls, or campus life.</div>
+  </div>
+  <div class="ai-input-row">
+    <input type="text" id="ai-input" placeholder="Ask about KUET..." onkeydown="if(event.key==='Enter')sendChat()">
+    <button onclick="sendChat()">Send</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════ DATA & LOGIC ═══════════════════════ -->
+<script>
+const DATA = {
+  notices:[
+    {id:'n001',date:'2026-08-31',type:'event',title:'University Day 2026 Rally',content:'University Day 2026 rally will begin at 9:30 AM from the Auditorium. All faculty, staff, and students are requested to attend.',dept:'General'},
+    {id:'n002',date:'2026-07-27',type:'notice',title:'Notice for Course Registration in Postgraduate Programs',content:'All postgraduate students are requested to complete course registration for the July 2026 session within the stipulated time.',dept:'General'},
+    {id:'n003',date:'2026-06-24',type:'event',title:'Orientation Programme – New Batch 2025-26',content:'Orientation Programme for First Year B.Sc. Engineering, B.URP and B.Arch students of Academic Session 2025-26.',dept:'General'},
+    {id:'n004',date:'2026-06-22',type:'result',title:'PG Admission Result of July 2026',content:'Postgraduate Admission Result for July 2026 session for all Departments has been published. Candidates can check results at admission.kuet.ac.bd.',dept:'General'},
+    {id:'n005',date:'2026-05-25',type:'notice',title:'Extension of Summer Vacation 2026',content:'The Summer Vacation for 2026 has been extended. New schedule will be notified separately.',dept:'General'},
+    {id:'n006',date:'2026-01-19',type:'circular',title:'Job Circular for Various Posts',content:'Applications are invited from eligible candidates for various posts at KUET.',dept:'Administration'},
+    {id:'n007',date:'2025-11-27',type:'schedule',title:'B.Sc. Engineering 4th Year 1st Term Examination Routine (Revised) – 2024 (EEE)',content:'Revised examination schedule for 4th Year 1st Term has been published for EEE department.',dept:'EEE'},
+    {id:'n008',date:'2025-08-17',type:'schedule',title:'Program for B.Sc. Engineering 2nd Year 1st Term Examination 2024 (EEE)',content:'Examination schedule for 2nd Year 1st Term 2024 has been published.',dept:'EEE'},
+    {id:'n009',date:'2026-03-15',type:'notice',title:'Notice Regarding Award of Research Grants for KUET Research Projects (KRP)',content:'Faculty members interested in applying for KUET Research Project grants are requested to submit proposals to the Directorate of Research & Extension.',dept:'Research'},
+    {id:'n010',date:'2026-08-20',type:'notice',title:'Hall Seat Allotment Application (Deadline: 29/08/2026)',content:'Application form for hall seat allotment is now available. Students must submit applications by 29 August 2026.',dept:'DSW'},
+  ],
+  departments:[
+    {slug:'ce',name:'Civil Engineering',short:'CE',faculty:'Faculty of Civil Engineering',ugSeats:120,hasPG:true,est:1974,head:'Prof. Dr. Md. Mizanur Rahman',email:'head@ce.kuet.ac.bd',labs:['Geotechnical Engineering Lab','Environmental Engineering Lab','Water Resources Engineering Lab','Computer, Computation & Modelling Lab','Transportation Engineering Lab','Concrete Lab','Survey Lab'],research:['Structural Engineering','Geotechnical Engineering','Environmental Engineering','Transportation Engineering','Water Resources Management'],ug:'B.Sc. in Civil Engineering (4-year, 8-term)',pg:'M.Sc. in Civil Engineering; Ph.D.'},
+    {slug:'urp',name:'Urban and Regional Planning',short:'URP',faculty:'Faculty of Civil Engineering',ugSeats:60,hasPG:true,est:2002,head:'Prof. Dr. Md. Shakil Akther',email:'head@urp.kuet.ac.bd',labs:['Planning Studio','GIS Lab','Remote Sensing Lab'],research:['Urban Planning','Regional Development','Land Use Planning','Housing & Settlement'],ug:'B.URP (4-year, 8-term)',pg:'M.URP; Ph.D.'},
+    {slug:'becm',name:'Building Engineering and Construction Management',short:'BECM',faculty:'Faculty of Civil Engineering',ugSeats:60,hasPG:false,est:2010,head:'Prof. Dr. Md. Nurul Amin',email:'head@becm.kuet.ac.bd',labs:['Construction Management Lab','Building Materials Lab','CAD Lab'],research:['Project Management','Green Building','BIM','Construction Technology'],ug:'B.Sc. in BECM (4-year, 8-term)'},
+    {slug:'arch',name:'Architecture',short:'ARCH',faculty:'Faculty of Civil Engineering',ugSeats:30,hasPG:false,est:2012,head:'Prof. Dr. Md. Khalilur Rahman',email:'head@arch.kuet.ac.bd',labs:['Design Studio','Model Workshop','Digital Fabrication Lab'],research:['Sustainable Architecture','Urban Design','Heritage Conservation'],ug:'B.Arch (5-year, 10-term)'},
+    {slug:'eee',name:'Electrical and Electronic Engineering',short:'EEE',faculty:'Faculty of Electrical and Electronic Engineering',ugSeats:120,hasPG:true,est:1974,head:'Prof. Dr. Md. Abdur Rahim',email:'head@eee.kuet.ac.bd',labs:['Electrical Machine Lab','High Voltage Engineering Lab','Microprocessor & Interfacing Lab','Digital Electronics Lab','Power System & Protection Lab','Control Engineering Lab','Power Electronics Lab','Communication Lab'],research:['Power Systems','Renewable Energy','Control Systems','Signal Processing','VLSI Design','Wireless Communication'],ug:'B.Sc. in EEE (4-year, 8-term)',pg:'M.Sc. in EEE; Ph.D.'},
+    {slug:'cse',name:'Computer Science and Engineering',short:'CSE',faculty:'Faculty of Electrical and Electronic Engineering',ugSeats:120,hasPG:true,est:1998,head:'Prof. Dr. Md. Al Mamun',email:'head@cse.kuet.ac.bd',labs:['Programming Lab','IoT Lab','Networking Lab','AI & Machine Learning Lab','Embedded Systems Lab','VLSI & IoT Research Lab','Software Engineering Lab','Database Lab','Microprocessor Lab'],research:['Machine Learning & AI','Internet of Things','Cybersecurity','Computer Vision','Natural Language Processing','Network Security','Software Engineering'],ug:'B.Sc. in CSE (4-year, 8-term)',pg:'M.Sc. in CSE; Ph.D.'},
+    {slug:'ece',name:'Electronics and Communication Engineering',short:'ECE',faculty:'Faculty of Electrical and Electronic Engineering',ugSeats:60,hasPG:true,est:2004,head:'Prof. Dr. Md. Shoriful Islam',email:'head@ece.kuet.ac.bd',labs:['Analog Electronics Lab','Digital Signal Processing Lab','Antenna & RF Lab','Communication Systems Lab','Optical Fiber Lab'],research:['Antenna Design','Wireless Communication','Signal Processing','Optical Communication','Embedded Systems'],ug:'B.Sc. in ECE (4-year, 8-term)',pg:'M.Sc. in ECE; Ph.D.'},
+    {slug:'bme',name:'Biomedical Engineering',short:'BME',faculty:'Faculty of Electrical and Electronic Engineering',ugSeats:30,hasPG:true,est:2008,head:'Prof. Dr. Md. Kamrul Hasan',email:'head@bme.kuet.ac.bd',labs:['Bioinstrumentation Lab','Medical Imaging Lab','Biosignal Processing Lab'],research:['Medical Image Processing','Wearable Sensors','Biomechanics','Neural Engineering'],ug:'B.Sc. in BME (4-year, 8-term)',pg:'M.Sc. in BME; Ph.D.'},
+    {slug:'mse',name:'Materials Science and Engineering',short:'MSE',faculty:'Faculty of Electrical and Electronic Engineering',ugSeats:30,hasPG:false,est:2012,head:'Prof. Dr. Md. Zakir Hossain',email:'head@mse.kuet.ac.bd',labs:['Characterization Lab','Thin Film Lab','Nanomaterials Lab'],research:['Nanomaterials','Semiconductor Devices','Thin Films','Corrosion Engineering'],ug:'B.Sc. in MSE (4-year, 8-term)'},
+    {slug:'me',name:'Mechanical Engineering',short:'ME',faculty:'Faculty of Mechanical Engineering',ugSeats:120,hasPG:true,est:1974,head:'Prof. Dr. Md. Zahidul Islam Khan',email:'head@me.kuet.ac.bd',labs:['Fluid Mechanics Lab','Heat Transfer Lab','Machine Design Lab','Manufacturing Processes Lab','Metrology Lab','Thermal Engineering Lab','3D Printing & Rapid Prototyping Lab'],research:['Computational Fluid Dynamics','Renewable Energy Systems','Manufacturing Technology','Robotics & Automation','Thermal Engineering'],ug:'B.Sc. in ME (4-year, 8-term)',pg:'M.Sc. in ME; Ph.D.'},
+    {slug:'iem',name:'Industrial Engineering and Management',short:'IEM',faculty:'Faculty of Mechanical Engineering',ugSeats:60,hasPG:true,est:2002,head:'Prof. Dr. Md. Amzad Hossain',email:'head@iem.kuet.ac.bd',labs:['Operations Research Lab','Quality Engineering Lab','Simulation Lab','Ergonomics Lab'],research:['Supply Chain Management','Quality Management','Production Planning','Human Factors Engineering'],ug:'B.Sc. in IPE (4-year)',pg:'M.Sc. in IEM; Ph.D.'},
+    {slug:'ese',name:'Energy Science and Engineering',short:'ESE',faculty:'Faculty of Mechanical Engineering',ugSeats:60,hasPG:true,est:2010,head:'Prof. Dr. Md. Hasan',email:'head@ese.kuet.ac.bd',labs:['Solar Energy Lab','Wind Energy Lab','Fuel Cell Lab','Energy Audit Lab'],research:['Solar Energy','Wind Power','Biomass Energy','Energy Efficiency'],ug:'B.Sc. in ESE (4-year, 8-term)',pg:'M.Sc. in ESE; Ph.D.'},
+    {slug:'le',name:'Leather Engineering',short:'LE',faculty:'Faculty of Mechanical Engineering',ugSeats:60,hasPG:false,est:2004,head:'Prof. Dr. Md. Saiful Islam',email:'head@le.kuet.ac.bd',labs:['Wet Processing Lab','Finishing Lab','Footwear Design Lab','Leather Testing Lab'],research:['Leather Processing','Footwear Technology','Sustainable Leather'],ug:'B.Sc. in LE (4-year, 8-term)'},
+    {slug:'te',name:'Textile Engineering',short:'TE',faculty:'Faculty of Mechanical Engineering',ugSeats:60,hasPG:false,est:2004,head:'Prof. Dr. Md. Nazmul Ahsan',email:'head@te.kuet.ac.bd',labs:['Spinning Lab','Weaving Lab','Wet Processing Lab','Quality Control Lab'],research:['Textile Dyeing','Technical Textiles','Fiber Technology'],ug:'B.Sc. in TE (4-year, 8-term)'},
+    {slug:'che',name:'Chemical Engineering',short:'ChE',faculty:'Faculty of Mechanical Engineering',ugSeats:60,hasPG:false,est:2006,head:'Prof. Dr. Md. Rafiqul Islam',email:'head@che.kuet.ac.bd',labs:['Process Engineering Lab','Reaction Engineering Lab','Mass Transfer Lab','Heat Transfer Lab','Polymer Lab'],research:['Process Design','Environmental Engineering','Polymer Technology'],ug:'B.Sc. in ChE (4-year, 8-term)'},
+    {slug:'mte',name:'Mechatronics Engineering',short:'MTE',faculty:'Faculty of Mechanical Engineering',ugSeats:60,hasPG:false,est:2012,head:'Prof. Dr. Md. Ahsanul Haque',email:'head@mte.kuet.ac.bd',labs:['Robotics Lab','PLC & Automation Lab','CNC Lab','Sensor & Actuator Lab'],research:['Robotics','Automation','Control Systems','Smart Manufacturing'],ug:'B.Sc. in MTE (4-year, 8-term)'},
+    {slug:'math',name:'Mathematics',short:'MATH',faculty:'Faculty of Science and Humanities',ugSeats:0,hasPG:true,est:1974,head:'Prof. Dr. Md. Abdus Salam',email:'head@math.kuet.ac.bd',labs:[],research:['Applied Mathematics','Fluid Dynamics','Numerical Analysis','Graph Theory'],pg:'M.Sc. in Mathematics; Ph.D.'},
+    {slug:'chem',name:'Chemistry',short:'CHEM',faculty:'Faculty of Science and Humanities',ugSeats:0,hasPG:true,est:1974,head:'Prof. Dr. Md. Abdur Rahim',email:'head@chem.kuet.ac.bd',labs:['Organic Chemistry Lab','Physical Chemistry Lab','Analytical Chemistry Lab'],research:['Organic Synthesis','Electrochemistry','Nanomaterials','Environmental Chemistry'],pg:'M.Sc. in Chemistry; Ph.D.'},
+    {slug:'phy',name:'Physics',short:'PHY',faculty:'Faculty of Science and Humanities',ugSeats:0,hasPG:true,est:1974,head:'Prof. Dr. Md. Suman',email:'suman@phy.kuet.ac.bd',labs:['Optics Lab','Solid State Physics Lab','Nuclear Physics Lab'],research:['Solid State Physics','Condensed Matter','Photonics','Nuclear Physics'],pg:'M.Sc. in Physics; Ph.D.'},
+    {slug:'hum',name:'Humanities',short:'HUM',faculty:'Faculty of Science and Humanities',ugSeats:0,hasPG:false,est:1974,head:'Prof. Dr. Md. Hafizur Rahman',email:'head@hum.kuet.ac.bd',labs:[],research:[],desc:'Provides foundational courses in English, Sociology, Economics, and Management.'},
+  ],
+  halls:[
+    {slug:'fhh',name:'Fazlul Haque Hall',type:'Male',cap:600,provost:'Prof. Dr. Md. Rezaul Karim',email:'fhh@kuet.ac.bd',phone:'Ext. 200',fac:['Common room','Reading room','TV room','Generator backup']},
+    {slug:'lsh',name:'Lalan Shah Hall',type:'Male',cap:550,provost:'Prof. Dr. Md. Jahangir Alam',email:'lsh@kuet.ac.bd',phone:'Ext. 210',fac:['Common room','Reading room','Generator backup']},
+    {slug:'kjah',name:'Khan Jahan Ali Hall',type:'Male',cap:600,provost:'Prof. Dr. Md. Sirajul Islam',email:'kjah@kuet.ac.bd',phone:'Ext. 220',fac:['Common room','Reading room','TV room']},
+    {slug:'marh',name:'Dr. M.A. Rashid Hall',type:'Male',cap:500,provost:'Prof. Dr. Md. Nazrul Islam',email:'marh@kuet.ac.bd',phone:'Ext. 230',fac:['Common room','Reading room']},
+    {slug:'rh',name:'Rokeya Hall',type:'Female',cap:300,provost:'Prof. Dr. Shamima Akter',email:'rh@kuet.ac.bd',phone:'Ext. 240',fac:['Common room','Reading room','24hr security','Generator backup']},
+    {slug:'aeh',name:'Amar Ekushey Hall',type:'Male',cap:650,provost:'Dr. Md. Salah Uddin Yusuf',email:'aeh@kuet.ac.bd',phone:'Ext. 250',fac:['Common room','TV room','Generator backup','Submersible pump']},
+    {slug:'bsmrh',name:'Bangabandhu Sheikh Mujibur Rahman Hall',type:'Male',cap:700,provost:'Prof. Dr. Md. Rafiqul Islam',email:'bsmrh@kuet.ac.bd',phone:'Ext. 260',fac:['Common room','Reading room','Generator backup']},
+  ],
+  institutes:[
+    {slug:'iict',name:'Institute of Information and Communication Technology',short:'IICT',est:'2010',dir:'Prof. Dr. Md. Touhidul Islam',email:'iict@kuet.ac.bd',web:'iict.kuet.ac.bd',programs:['Ph.D. in ICT','M.Sc. in ICT','Postgraduate Diploma (PGD)','Professional Diploma','Professional Training'],desc:'The first institute at KUET, established to promote postgraduate education and research in ICT.'},
+    {slug:'idm',name:'Institute of Disaster Management',short:'IDM',est:'2012',dir:'Prof. Dr. Md. Jahir Uddin Khan',email:'idm@kuet.ac.bd',programs:['M.Sc. in Disaster Management','Professional Training on WASH in Emergency'],desc:'Conducts research, education, and training in disaster risk reduction and emergency response.'},
+    {slug:'iept',name:'Institute of Environment and Power Technology',short:'IEPT',est:'2013',dir:'Prof. Dr. Md. Aminul Islam',email:'iept@kuet.ac.bd',programs:['M.Sc. in Environmental Science','M.Sc. in Power Technology','Ph.D.'],desc:'Focuses on environmental sustainability, clean energy, and power technology research.'},
+  ],
+  offices:[
+    {title:'Vice Chancellor',name:'Prof. Dr. Mohammad Shahidul Islam',email:'vc@kuet.ac.bd',phone:'Ext. 100'},
+    {title:'Pro-Vice Chancellor',name:'Prof. Dr. Md. Aminul Haque Khan',email:'provc@kuet.ac.bd',phone:'Ext. 101'},
+    {title:'Registrar',name:'Md. Anisur Rahman',email:'registrar@kuet.ac.bd',phone:'Ext. 120'},
+    {title:'Treasurer',name:'Prof. Dr. Md. Zahangir Alam',email:'treasurer@kuet.ac.bd',phone:'Ext. 125'},
+    {title:'Controller of Examinations',name:'Prof. Dr. Md. Moshiur Rahman',email:'coe@kuet.ac.bd',phone:'Ext. 130'},
+    {title:'Librarian',name:'Md. Habibur Rahman',email:'librarian@kuet.ac.bd',phone:'Ext. 140'},
+    {title:'Chief Engineer',name:'Md. Rafiqul Islam',email:'ce.office@kuet.ac.bd',phone:'Ext. 150'},
+    {title:'Chief Medical Officer',name:'Dr. Md. Shahjahan',email:'medical@kuet.ac.bd',phone:'Ext. 160'},
+  ],
+  dirs:[
+    {title:'Director, Student Welfare (DSW)',name:'Prof. Dr. Mohammad Sultan Mahmud',email:'dsw@kuet.ac.bd',phone:'Ext. 165'},
+    {title:'Director, Research & Extension',name:'Prof. Dr. Md. Abdur Razzak',email:'research@kuet.ac.bd',phone:'Ext. 170'},
+    {title:'Director, Planning & Development',name:'Prof. Dr. Md. Rafiqul Islam Khan',email:'planning@kuet.ac.bd',phone:'Ext. 175'},
+    {title:'Director, IQAC',name:'Prof. Dr. Md. Mahbubul Alam',email:'iqac@kuet.ac.bd',phone:'Ext. 180'},
+    {title:'Director, CRTS',name:'Prof. Dr. Md. Mashiur Rahman',email:'crts@kuet.ac.bd',phone:'Ext. 300'},
+    {title:'Central Computer Center',name:'Md. Shafiqul Islam',email:'ccc@kuet.ac.bd',phone:'Ext. 185'},
+  ],
+  committees:[
+    {name:'Syndicate',role:'Highest governing body; approves policies and budgets'},
+    {name:'Academic Council',role:'Oversees academic programs, curriculum, and examinations'},
+    {name:'Finance Committee',role:'Reviews and recommends budget and financial matters'},
+    {name:'Planning & Development Committee',role:'Reviews infrastructure and development projects'},
+    {name:'Committee for Advanced Studies & Research (CASR)',role:'Oversees PG programs and research grants'},
+    {name:'Budget Management Committee',role:'Controls budget allocation across departments'},
+    {name:'Library Committee',role:'Oversees library acquisitions and policy'},
+    {name:'Disciplinary Committee',role:'Handles student and faculty disciplinary matters'},
+    {name:'Sexual Harassment Complaint Committee (SHCC)',role:'Receives and investigates SHCC complaints'},
+  ],
+  welfare:[
+    {name:'Central Cafeteria',icon:'🍽️',desc:'Open 7 AM – 10 PM. Subsidized meals for students.'},
+    {name:'Open Stage',icon:'🎭',desc:'Outdoor amphitheatre for cultural events and programs.'},
+    {name:'Indoor Games',icon:'🏓',desc:'Table tennis, chess, carrom. Open 4 PM – 9 PM.'},
+    {name:'Gymnasium & Swimming Pool',icon:'🏊',desc:'Fully equipped gym and seasonal swimming pool.'},
+    {name:'KUET Archive',icon:'🗄️',desc:'Historical documents, photos, and records.'},
+    {name:'KUET Brand Shop',icon:'🛍️',desc:'Official KUET merchandise and stationery.'},
+    {name:'Conference Room',icon:'🎤',desc:'Available for student club events and seminars.'},
+    {name:'BNCC Unit',icon:'🪖',desc:'Bangladesh National Cadet Corps — open to all students.'},
+  ]
+};
+
+// ─── PAGE NAVIGATION ───────────────────────────────────────────
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  const pg = document.getElementById(id);
+  if(pg){ pg.classList.add('active'); window.scrollTo(0,0); }
+  document.querySelectorAll('nav a').forEach(a=>{
+    a.classList.toggle('active', a.dataset.page===id);
+  });
+}
+
+// ─── RENDER: HOME NOTICES ──────────────────────────────────────
+function renderHomeNotices(){
+  const el = document.getElementById('home-notices');
+  if(!el) return;
+  el.innerHTML = DATA.notices.slice(0,6).map(n=>`
+    <div class="notice ${n.type}">
+      <div class="notice-meta"><span class="notice-type">${n.type}</span><span class="notice-date">${n.date}</span><span class="badge badge-gray" style="font-size:.65rem">${n.dept}</span></div>
+      <div class="notice-title">${n.title}</div>
+      <div class="notice-body">${n.content}</div>
+    </div>`).join('');
+}
+
+// ─── RENDER: HOME DEPTS ──────────────────────────────────────
+function renderHomeDepts(){
+  const el = document.getElementById('home-depts');
+  if(!el) return;
+  el.innerHTML = DATA.departments.slice(0,9).map(d=>`
+    <div class="card" style="cursor:pointer" onclick="showDept('${d.slug}')">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+        <span class="badge badge-blue">${d.short}</span>
+        <span style="font-size:.75rem;color:var(--muted)">${d.est}</span>
+      </div>
+      <h4 style="font-size:.88rem;color:var(--navy);line-height:1.3;margin-bottom:6px">${d.name}</h4>
+      <p style="font-size:.75rem;color:var(--muted);margin-bottom:8px">${d.faculty}</p>
+      <div>
+        ${d.ugSeats?`<span class="badge badge-green">UG: ${d.ugSeats}</span>`:''}
+        ${d.hasPG?`<span class="badge badge-amber">PG</span>`:''}
+      </div>
+    </div>`).join('');
+}
+
+// ─── RENDER: ALL DEPARTMENTS ─────────────────────────────────
+function renderAllDepts(){
+  const el = document.getElementById('all-depts');
+  if(!el) return;
+  const faculties = [...new Set(DATA.departments.map(d=>d.faculty))];
+  el.innerHTML = faculties.map(fac=>{
+    const depts = DATA.departments.filter(d=>d.faculty===fac);
+    return `<div style="margin-bottom:28px">
+      <h2 class="section-title" style="margin-bottom:14px">${fac}</h2>
+      <div class="grid grid-3">
+      ${depts.map(d=>`
+        <div class="card" style="cursor:pointer" onclick="showDept('${d.slug}')">
+          <div style="display:flex;gap:6px;margin-bottom:8px">
+            <span class="badge badge-blue">${d.short}</span>
+            ${d.ugSeats?`<span class="badge badge-green">UG: ${d.ugSeats}</span>`:''}
+            ${d.hasPG?`<span class="badge badge-amber">PG</span>`:''}
+          </div>
+          <h4 style="font-size:.9rem;color:var(--navy);margin-bottom:4px">${d.name}</h4>
+          <p style="font-size:.78rem;color:var(--muted)">Head: ${d.head}</p>
+          <p style="font-size:.75rem;color:var(--teal);margin-top:4px">${d.email}</p>
+        </div>`).join('')}
+      </div></div>`;
+  }).join('');
+}
+
+// ─── RENDER: SINGLE DEPT ─────────────────────────────────────
+function showDept(slug){
+  const d = DATA.departments.find(x=>x.slug===slug);
+  if(!d) return;
+  document.getElementById('dept-bc').textContent = d.short;
+  document.getElementById('dept-content').innerHTML = `
+    <div class="dept-hero">
+      <h1>Department of ${d.name}</h1>
+      <p>${d.faculty}</p>
+      <div class="dept-meta">
+        <span class="badge badge-blue" style="background:rgba(255,255,255,.2);color:#fff">${d.short}</span>
+        ${d.ugSeats?`<span class="badge" style="background:rgba(22,163,74,.3);color:#d1fae5">UG: ${d.ugSeats} seats</span>`:''}
+        ${d.hasPG?`<span class="badge" style="background:rgba(217,119,6,.3);color:#fef3c7">PG Available</span>`:''}
+        <span class="badge" style="background:rgba(255,255,255,.15);color:#fff">Est. ${d.est}</span>
+      </div>
+    </div>
+    <div class="grid grid-2" style="margin-bottom:16px">
+      <div class="card">
+        <h3 style="color:var(--navy);margin-bottom:10px">Department Info</h3>
+        <div class="table-wrap"><table>
+          <tr><td><strong>Head</strong></td><td>${d.head||'—'}</td></tr>
+          <tr><td><strong>Email</strong></td><td>${d.email||'—'}</td></tr>
+          <tr><td><strong>UG Seats</strong></td><td>${d.ugSeats||'No UG program'}</td></tr>
+          <tr><td><strong>PG Program</strong></td><td>${d.hasPG?'Yes':'No'}</td></tr>
+          <tr><td><strong>Established</strong></td><td>${d.est||'—'}</td></tr>
+        </table></div>
+      </div>
+      <div>
+        ${d.ug?`<div class="card" style="margin-bottom:12px"><h4 style="color:var(--navy);margin-bottom:6px">UG Program</h4><p style="font-size:.85rem;color:var(--muted)">${d.ug}</p></div>`:''}
+        ${d.pg?`<div class="card"><h4 style="color:var(--navy);margin-bottom:6px">PG Program</h4><p style="font-size:.85rem;color:var(--muted)">${d.pg}</p></div>`:''}
+        ${d.desc?`<div class="card"><p style="font-size:.85rem;color:var(--muted)">${d.desc}</p></div>`:''}
+      </div>
+    </div>
+    ${d.labs&&d.labs.length?`<div class="card" style="margin-bottom:16px"><h3 style="color:var(--navy);margin-bottom:10px">Laboratories</h3><div>${d.labs.map(l=>`<span class="tag">🔬 ${l}</span>`).join('')}</div></div>`:''}
+    ${d.research&&d.research.length?`<div class="card" style="margin-bottom:16px"><h3 style="color:var(--navy);margin-bottom:10px">Research Areas</h3><div>${d.research.map(r=>`<span class="tag">📌 ${r}</span>`).join('')}</div></div>`:''}
+    <div class="card">
+      <h3 style="color:var(--navy);margin-bottom:8px">Contact</h3>
+      <p style="font-size:.85rem;color:var(--muted)">Department of ${d.name}, KUET, Khulna-9203, Bangladesh</p>
+      ${d.email?`<p style="font-size:.85rem;margin-top:4px">📧 ${d.email}</p>`:''}
+    </div>`;
+  showPage('page-dept');
+}
+
+// ─── RENDER: NOTICES ─────────────────────────────────────────
+let _noticeFilter = 'all';
+function filterNotices(type){
+  _noticeFilter = type;
+  renderNotices();
+}
+function renderNotices(){
+  const el = document.getElementById('all-notices');
+  if(!el) return;
+  const list = _noticeFilter==='all' ? DATA.notices : DATA.notices.filter(n=>n.type===_noticeFilter);
+  el.innerHTML = list.length ? list.map(n=>`
+    <div class="notice ${n.type}" style="margin-bottom:10px">
+      <div class="notice-meta"><span class="notice-type">${n.type}</span><span class="notice-date">${n.date}</span><span class="badge badge-gray" style="font-size:.65rem">${n.dept}</span></div>
+      <div class="notice-title">${n.title}</div>
+      <div class="notice-body">${n.content}</div>
+    </div>`).join('') : '<div class="empty">No notices for this filter.</div>';
+}
+
+// ─── RENDER: HALLS ───────────────────────────────────────────
+function renderHalls(){
+  ['halls-grid','halls-mini'].forEach(id=>{
+    const el = document.getElementById(id);
+    if(!el) return;
+    el.innerHTML = DATA.halls.map(h=>`
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px">
+          <h4 style="font-size:.88rem;color:var(--navy);line-height:1.3">${h.name}</h4>
+          <span class="badge ${h.type==='Female'?'badge-red':'badge-blue'}">${h.type}</span>
+        </div>
+        <div class="table-wrap" style="font-size:.82rem">
+          <table style="font-size:.8rem">
+            <tr><td>Capacity</td><td><strong>${h.cap}</strong> students</td></tr>
+            <tr><td>Provost</td><td>${h.provost}</td></tr>
+            <tr><td>Email</td><td>${h.email}</td></tr>
+            <tr><td>Phone</td><td>${h.phone}</td></tr>
+          </table>
+        </div>
+        <div style="margin-top:8px">${h.fac.map(f=>`<span class="tag">${f}</span>`).join('')}</div>
+      </div>`).join('');
+  });
+}
+
+// ─── RENDER: INSTITUTES ──────────────────────────────────────
+function renderInstitutes(){
+  const el = document.getElementById('institutes-grid');
+  if(!el) return;
+  el.innerHTML = DATA.institutes.map(i=>`
+    <div class="card">
+      <span class="badge badge-teal" style="margin-bottom:8px;display:inline-block">${i.short}</span>
+      <h3 style="color:var(--navy);font-size:.92rem;margin-bottom:6px">${i.name}</h3>
+      <p style="font-size:.8rem;color:var(--muted);margin-bottom:10px">${i.desc}</p>
+      <p style="font-size:.78rem;color:var(--muted)">Est. ${i.est} · Director: <strong>${i.dir}</strong></p>
+      <p style="font-size:.75rem;color:var(--teal);margin:4px 0 10px">${i.email}${i.web?` · ${i.web}`:''}</p>
+      <h4 style="font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:6px">Programs</h4>
+      <ul style="font-size:.8rem;color:var(--muted);padding-left:16px;line-height:1.9">${i.programs.map(p=>`<li>${p}</li>`).join('')}</ul>
+    </div>`).join('');
+}
+
+// ─── RENDER: ADMINISTRATION ──────────────────────────────────
+function renderAdmin(){
+  ['offices-grid','dirs-grid'].forEach((id,idx)=>{
+    const el = document.getElementById(id);
+    if(!el) return;
+    const list = idx===0 ? DATA.offices : DATA.dirs;
+    el.innerHTML = list.map(o=>`
+      <div class="card">
+        <div class="person-card">
+          <div class="person-avatar" style="font-size:.65rem;text-align:center;line-height:1.2;padding:4px">${o.title.split(' ').slice(-1)[0].slice(0,2).toUpperCase()}</div>
+          <div class="person-info">
+            <h4>${o.title}</h4>
+            <p>${o.name}</p>
+            <p class="contact">${o.email} · ${o.phone}</p>
+          </div>
+        </div>
+      </div>`).join('');
+  });
+  const ct = document.getElementById('committees-table');
+  if(ct) ct.innerHTML = '<tr><th>Committee</th><th>Role</th></tr>' + DATA.committees.map(c=>`<tr><td><strong>${c.name}</strong></td><td>${c.role}</td></tr>`).join('');
+}
+
+// ─── RENDER: WELFARE ─────────────────────────────────────────
+function renderWelfare(){
+  const el = document.getElementById('welfare-grid');
+  if(!el) return;
+  el.innerHTML = DATA.welfare.map(w=>`
+    <div class="card" style="text-align:center">
+      <div style="font-size:2rem;margin-bottom:8px">${w.icon}</div>
+      <h4 style="color:var(--navy);margin-bottom:6px;font-size:.88rem">${w.name}</h4>
+      <p style="font-size:.8rem;color:var(--muted)">${w.desc}</p>
+    </div>`).join('');
+}
+
+// ─── SEARCH ──────────────────────────────────────────────────
+function doSearch(){
+  const q = document.getElementById('global-search').value.trim().toLowerCase();
+  if(!q) return;
+  const results = [];
+  DATA.departments.forEach(d=>{
+    if([d.name,d.short,d.faculty,...(d.research||[]),...(d.labs||[])].join(' ').toLowerCase().includes(q))
+      results.push({type:'Department',title:d.name,snippet:`${d.faculty} · Est. ${d.est}`,action:()=>showDept(d.slug)});
+  });
+  DATA.notices.forEach(n=>{
+    if((n.title+' '+n.content).toLowerCase().includes(q))
+      results.push({type:'Notice',title:n.title,snippet:n.content.slice(0,100),action:()=>showPage('page-notices')});
+  });
+  DATA.halls.forEach(h=>{
+    if(h.name.toLowerCase().includes(q))
+      results.push({type:'Hall',title:h.name,snippet:`${h.type} · Capacity: ${h.cap}`,action:()=>showPage('page-halls')});
+  });
+  DATA.institutes.forEach(i=>{
+    if((i.name+' '+i.short+' '+i.desc).toLowerCase().includes(q))
+      results.push({type:'Institute',title:i.name,snippet:i.desc,action:()=>showPage('page-institutes')});
+  });
+  DATA.offices.concat(DATA.dirs).forEach(o=>{
+    if((o.name+' '+o.title).toLowerCase().includes(q))
+      results.push({type:'Office',title:`${o.title}: ${o.name}`,snippet:o.email,action:()=>showPage('page-administration')});
+  });
+  document.getElementById('search-heading').textContent = `${results.length} result${results.length!==1?'s':''} for "${q}"`;
+  document.getElementById('search-results').innerHTML = results.length
+    ? results.map((r,i)=>`<div class="search-result" onclick="_sr[${i}]()">
+        <div class="search-result-type">${r.type}</div>
+        <div class="search-result-title">${r.title}</div>
+        <div class="search-result-snippet">${r.snippet}</div>
+      </div>`).join('')
+    : '<div class="empty">No results found. Try a different keyword.</div>';
+  window._sr = results.map(r=>r.action);
+  showPage('page-search');
+}
+function liveSearch(v){ if(!v) return; if(v.length>2 && event?.key==='Enter') doSearch(); }
+
+// ─── AI CHAT ─────────────────────────────────────────────────
+function toggleChat(){
+  document.getElementById('ai-panel').classList.toggle('open');
+}
+async function sendChat(){
+  const input = document.getElementById('ai-input');
+  const q = input.value.trim();
+  if(!q) return;
+  input.value='';
+  addMsg(q,'user');
+  const loading = addMsg('Thinking…','bot loading');
+
+  try{
+    const sample = await window.claude?.use('sample');
+    if(!sample){ loading.textContent='AI not available in this context.'; loading.classList.remove('loading'); return; }
+    const context = `You are the KUET (Khulna University of Engineering & Technology) AI Assistant. Answer questions about KUET using this data:
+
+ABOUT: Est 1967, Khulna-9203 Bangladesh, 117 acres, 5800+ students, 350+ faculty, 20 departments, 3 institutes (IICT, IDM, IEPT). Phone: +880 41 769468-75. Email: registrar@kuet.ac.bd. Rankings: QS Asia 601-650 (2025), THE Emerging 301-400 (2024).
+
+FACULTIES & DEPARTMENTS:
+- Faculty of Civil Engineering: CE (120 seats), URP (60), BECM (60), ARCH (30)
+- Faculty of EEE: EEE (120), CSE (120), ECE (60), BME (30), MSE (30)  
+- Faculty of ME: ME (120), IEM (60), ESE (60), LE (60), TE (60), ChE (60), MTE (60)
+- Faculty of Science & Humanities: MATH, CHEM, PHY, HUM (PG only)
+
+INSTITUTES: IICT (est 2010, PhD/MSc/PGD/Training in ICT), IDM (est 2012, disaster management), IEPT (est 2013, environment & power)
+
+HALLS (7): Fazlul Haque Hall (600, Male), Lalan Shah Hall (550, Male), Khan Jahan Ali Hall (600, Male), Dr. M.A. Rashid Hall (500, Male), Rokeya Hall (300, Female), Amar Ekushey Hall (650, Male), Bangabandhu Sheikh Mujibur Rahman Hall (700, Male)
+
+ADMISSION: UG — 1065 seats, ~10000 applicants. Eligibility: GPA 3.5 SSC+HSC. Exam: March-April. PG — January & July sessions, CGPA 2.25 min.
+
+RECENT NOTICES: University Day 2026 (Aug 31), PG Course Registration (Jul 27), Orientation New Batch (Jun 24), PG Admission Result Jul 2026 (Jun 22).
+
+LIBRARY: librarian@kuet.ac.bd. UG borrow: 3 books/1 month. Online access: IEEE, Elsevier, Springer.
+
+Answer concisely and helpfully. If asked something not in the data, say you don't have that specific info and suggest contacting registrar@kuet.ac.bd.
+
+User question: ${q}`;
+    const res = await sample(context,{modelTier:'quick'});
+    loading.textContent = res.text;
+    loading.classList.remove('loading');
+  } catch(e){
+    loading.textContent='Sorry, I could not get a response right now.';
+    loading.classList.remove('loading');
+  }
+}
+function addMsg(text,cls){
+  const msgs = document.getElementById('ai-messages');
+  const div = document.createElement('div');
+  div.className = `ai-msg ${cls}`;
+  div.textContent = text;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+  return div;
+}
+
+// ─── INIT ────────────────────────────────────────────────────
+(function init(){
+  renderHomeNotices();
+  renderHomeDepts();
+  renderAllDepts();
+  renderNotices();
+  renderHalls();
+  renderInstitutes();
+  renderAdmin();
+  renderWelfare();
+})();
+</script>
+</body>
+</html>
