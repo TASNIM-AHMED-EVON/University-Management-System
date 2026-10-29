@@ -129,3 +129,36 @@ university-rag-system/
 ```
 
 All backend JS files pass `node --check`, the server boots and responds on `/health`, and the client builds successfully with `npm run build` — this was verified before delivery. The embedding microservice's syntax was checked with `python3 -m py_compile`; it wasn't run end-to-end here since installing `sentence-transformers`/PyTorch is a multi-hundred-MB download best done in your own environment.
+
+---
+
+## Document verification (category-based routing)
+
+Documents uploaded by an administrator can be sent through a review step so they are only treated as **official** once the responsible authority has authenticated them.
+
+**How it works**
+
+1. An administrator submits a document (Admin tab → *Document Verification*) and picks a **category**, plus an optional **department** and **section**.
+2. The system matches the submission against the **routing rules** and forwards it to the responsible reviewer. When several rules fit, the most specific wins: *category + department + section* → *category + department* → *category + section* → *category only*.
+3. The reviewer is notified and finds it in their **Review Queue** tab. They open the original file, then approve or reject it (a reason is required to reject).
+4. Approval is **sealed**: the file's SHA-256 plus the reviewer, decision and timestamp are signed with an HMAC, and a public **verification code** (`KUET-XXXX-XXXX-XXXX`) is issued.
+5. Approved documents appear under **Official Documents** for everyone allowed to see them, and (unless the uploader opted out) are ingested into the RAG knowledge base through the same pipeline as every other document.
+
+**Safeguards**
+
+- **Four-eyes rule** — nobody reviews their own upload. Enforced in routing, in the API, and by database `CHECK` constraints.
+- **Tamper evidence** — `GET /api/verification/verify/:code` (public, no login) recomputes the seal and re-hashes the stored file. Editing the approval record or swapping the file makes the check fail. Logged-in users can also upload a copy they hold to confirm it is byte-identical to the approved original.
+- **Unrouted documents** (no rule matches) wait visibly as *Needs a reviewer*; adding a matching rule routes them automatically, or an admin can assign one by hand.
+- Every step is recorded in a per-document **timeline**; reviewers and uploaders are notified at each stage.
+- Public verification of restricted documents (visibility other than *Everyone*) hides the title and category.
+
+**Setup for this feature**
+
+1. Run `db/migrations/008_document_verification.sql` in the Supabase SQL editor (after 007).
+2. Add a secret to `server/.env` used to seal approvals — keep it stable, since changing it invalidates existing seals:
+   ```
+   VERIFICATION_SEAL_SECRET=<long random string>   # falls back to JWT_SECRET if unset
+   ```
+3. In the Admin tab, add at least one routing rule (category → reviewer). Reviewers can be any verified admin, faculty, or staff account.
+
+Files are stored in the database (`bytea`, max 15 MB each; PDF, DOCX, TXT, PNG, JPG) so nothing depends on server disk. The existing *Publish Notice / Upload Document* form is unchanged and still publishes immediately without review.

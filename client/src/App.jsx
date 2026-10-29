@@ -4,6 +4,7 @@ import Login from "./pages/Login";
 import Register from "./pages/Register";
 import VerifyCode from "./pages/VerifyCode";
 import Dashboard from "./pages/Dashboard";
+import VerifyDocument from "./pages/VerifyDocument";
 
 function ProtectedRoute({ children }) {
   const { user } = useAuth();
@@ -17,6 +18,7 @@ function AppRoutes() {
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route path="/verify" element={<VerifyCode />} />
+      <Route path="/verify-document/:code?" element={<VerifyDocument />} />
       <Route
         path="/dashboard"
         element={

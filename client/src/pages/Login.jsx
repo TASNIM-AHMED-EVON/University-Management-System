@@ -57,6 +57,9 @@ export default function Login() {
       <p>
         No account? <Link to="/register">Register</Link>
       </p>
+      <p>
+        <Link to="/verify-document">Verify a document</Link>
+      </p>
     </div>
   );
 }

@@ -46,6 +46,20 @@ async function requestForm(path, formData) {
   return data;
 }
 
+/** For authenticated file downloads — returns a Blob (the Authorization header can't be sent by a plain <a href>). */
+async function requestBlob(path) {
+  const headers = {};
+  const token = getToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  const res = await fetch(`${BASE_URL}${path}`, { headers });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.error || `Request failed (${res.status})`);
+  }
+  return res.blob();
+}
+
 export const api = {
   register: (payload) => request("/auth/register", { method: "POST", body: payload, auth: false }),
   verify: (payload) => request("/auth/verify", { method: "POST", body: payload, auth: false }),
@@ -128,6 +142,40 @@ export const api = {
       body: { department, session, yearSemester },
     }),
   promoteStudents: (payload) => request("/admin/promote-students", { method: "POST", body: payload }),
+
+  // Document verification (category-based routing)
+  verificationCategories: () => request("/verification/categories"),
+  addVerificationCategory: (payload) => request("/verification/categories", { method: "POST", body: payload }),
+  deleteVerificationCategory: (id) => request(`/verification/categories/${id}`, { method: "DELETE" }),
+  verificationReviewers: () => request("/verification/reviewers"),
+  verificationRules: () => request("/verification/rules"),
+  addVerificationRule: (payload) => request("/verification/rules", { method: "POST", body: payload }),
+  deleteVerificationRule: (id) => request(`/verification/rules/${id}`, { method: "DELETE" }),
+  submitForVerification: (file, meta) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    Object.entries(meta).forEach(([key, value]) => {
+      if (value !== "" && value !== undefined && value !== null) formData.append(key, value);
+    });
+    return requestForm("/verification/requests", formData);
+  },
+  verificationRequests: (status) => request(`/verification/requests${status ? `?status=${status}` : ""}`),
+  verificationInbox: () => request("/verification/inbox"),
+  verificationRequest: (id) => request(`/verification/requests/${id}`),
+  verificationFile: (id) => requestBlob(`/verification/requests/${id}/file`),
+  approveDocument: (id, note) => request(`/verification/requests/${id}/approve`, { method: "POST", body: { note } }),
+  rejectDocument: (id, note) => request(`/verification/requests/${id}/reject`, { method: "POST", body: { note } }),
+  reassignDocument: (id, reviewerUserId, note) =>
+    request(`/verification/requests/${id}/reassign`, { method: "POST", body: { reviewerUserId, note } }),
+  publishVerifiedDocument: (id) => request(`/verification/requests/${id}/publish`, { method: "POST" }),
+  officialDocuments: (department) =>
+    request(`/verification/official${department ? `?department=${encodeURIComponent(department)}` : ""}`),
+  verifyCode: (code) => request(`/verification/verify/${encodeURIComponent(code)}`, { auth: false }),
+  checkCopyAgainstCode: (code, file) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    return requestForm(`/verification/verify/${encodeURIComponent(code)}/check-file`, formData);
+  },
 
   // Public reference data (no auth) — needed on the Register page,
   // before the person has an account.

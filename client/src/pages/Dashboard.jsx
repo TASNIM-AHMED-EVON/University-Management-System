@@ -8,6 +8,8 @@ import EquipmentPanel from "./EquipmentPanel";
 import AdminPanel from "./AdminPanel";
 import TeacherAttendancePanel from "./TeacherAttendancePanel";
 import StudentAttendancePanel from "./StudentAttendancePanel";
+import OfficialDocumentsPanel from "./OfficialDocumentsPanel";
+import ReviewQueuePanel from "./ReviewQueuePanel";
 
 export default function Dashboard() {
   const { user, logout } = useAuth();
@@ -25,6 +27,8 @@ export default function Dashboard() {
     ...(user.role === "student" ? [{ id: "attendance", label: "My Attendance" }] : []),
     ...(user.role === "faculty" ? [{ id: "take-attendance", label: "Take Attendance" }] : []),
     { id: "notifications", label: "Notifications" },
+    { id: "official", label: "Official Documents" },
+    ...(["admin", "faculty", "other"].includes(user.role) ? [{ id: "review", label: "Review Queue" }] : []),
     { id: "equipment", label: "Equipment Finder" },
     ...(user.role === "admin" ? [{ id: "admin", label: "Admin" }] : []),
   ];
@@ -57,6 +61,8 @@ export default function Dashboard() {
         {tab === "attendance" && user.role === "student" && <StudentAttendancePanel />}
         {tab === "take-attendance" && user.role === "faculty" && <TeacherAttendancePanel />}
         {tab === "notifications" && <NotificationsPanel />}
+        {tab === "official" && <OfficialDocumentsPanel />}
+        {tab === "review" && ["admin", "faculty", "other"].includes(user.role) && <ReviewQueuePanel />}
         {tab === "equipment" && <EquipmentPanel />}
         {tab === "admin" && user.role === "admin" && <AdminPanel />}
       </main>

@@ -12,6 +12,7 @@ const equipmentRoutes = require("./routes/equipment");
 const analyticsRoutes = require("./routes/analytics");
 const referenceRoutes = require("./routes/reference");
 const attendanceRoutes = require("./routes/attendance");
+const verificationRoutes = require("./routes/verification");
 
 const app = express();
 app.use(cors());
@@ -29,6 +30,7 @@ app.use("/api/equipment", equipmentRoutes);
 app.use("/api/analytics", analyticsRoutes);
 app.use("/api/reference", referenceRoutes);
 app.use("/api/attendance", attendanceRoutes);
+app.use("/api/verification", verificationRoutes);
 
 // Fallback error handler
 app.use((err, req, res, next) => {

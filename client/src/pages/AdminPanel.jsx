@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { api } from "../api/client";
+import DocumentVerificationAdmin from "./DocumentVerificationAdmin";
 
 export default function AdminPanel() {
   return (
@@ -14,6 +15,8 @@ export default function AdminPanel() {
       <PromoteStudentsForm />
       <hr />
       <DocumentUploadForm />
+      <hr />
+      <DocumentVerificationAdmin />
       <hr />
       <AcademicResultsManager />
       <hr />
@@ -683,6 +686,10 @@ function DocumentUploadForm() {
   return (
     <section>
       <h3>Publish Notice / Upload Document</h3>
+      <p className="hint">
+        Publishes immediately, with no review. For documents that must be authenticated by the responsible
+        authority first, use Document Verification below.
+      </p>
       <div className="mode-toggle">
         <button type="button" className={mode === "text" ? "active" : ""} onClick={() => setMode("text")}>
           Paste text
