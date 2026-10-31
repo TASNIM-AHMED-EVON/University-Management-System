@@ -2,6 +2,20 @@ const express = require("express");
 const multer = require("multer");
 const pool = require("../config/db");
 const { requireAuth, requireRole } = require("../middleware/auth");
+
+/**
+ * Publishing straight to the knowledge base, with no review, is for the main
+ * admin (and faculty). Department and administrative admins submit their
+ * notices for verification instead — that is the whole point of the head's check.
+ */
+function directPublishGuard(req, res, next) {
+  if (req.adminScope && req.adminScope.level !== "main") {
+    return res.status(403).json({
+      error: "Only the main admin can publish directly. Submit this notice for verification instead (Admin tab → Document verification).",
+    });
+  }
+  next();
+}
 const { extractText } = require("../utils/textExtractor");
 const { ingestDocumentRecord, VALID_DOC_TYPES } = require("../services/documentIngestion");
 
@@ -18,7 +32,7 @@ const upload = multer({
  * POST /api/documents
  * Admin/faculty only. Raw-text ingestion — paste content directly.
  */
-router.post("/", requireAuth, requireRole("admin", "faculty"), async (req, res) => {
+router.post("/", requireAuth, requireRole("admin", "faculty"), directPublishGuard, async (req, res) => {
   const { title, docType, department, session, yearSemester, roleVisibility, content } = req.body;
 
   if (!title || !docType || !content) {
@@ -59,6 +73,7 @@ router.post(
   "/upload",
   requireAuth,
   requireRole("admin", "faculty"),
+  directPublishGuard,
   upload.single("file"),
   async (req, res) => {
     const { title, docType, department, session, yearSemester, roleVisibility } = req.body;
@@ -102,7 +117,12 @@ router.get("/", requireAuth, requireRole("admin", "faculty"), async (req, res) =
   try {
     const result = await pool.query(
       `SELECT id, title, doc_type, department, session, year_semester, role_visibility, created_at
-       FROM documents ORDER BY created_at DESC LIMIT 200`
+       FROM documents
+       WHERE $1 = 'all'
+          OR ($1 = 'department' AND department = $2)
+          OR ($1 = 'administrative' AND department IS NULL)
+       ORDER BY created_at DESC LIMIT 200`,
+      [req.adminScope && req.adminScope.level !== "main" ? req.adminScope.level : "all", req.adminScope?.department || null]
     );
     return res.json(result.rows);
   } catch (err) {

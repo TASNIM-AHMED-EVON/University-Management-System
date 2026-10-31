@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { api } from "../api/client";
+import { api, getAdminScope } from "../api/client";
 import { StatusBadge, RequestDetail, formatDate } from "./verificationShared";
 
 const TERM_CODES = ["1-1", "1-2", "2-1", "2-2", "3-1", "3-2", "4-1", "4-2"];
@@ -19,6 +19,11 @@ export default function DocumentVerificationAdmin() {
   const [departmentGroups, setDepartmentGroups] = useState(null);
   const [heads, setHeads] = useState([]);
 
+  // What this admin may do here: main = everything; administrative = university-level notices + managing
+  // heads/rules; department = only their own department's notices.
+  const scope = getAdminScope() || { level: "main" };
+  const canManageRouting = scope.level !== "department";
+
   function loadCategories() {
     api.verificationCategories().then(setCategories).catch(() => {});
   }
@@ -29,32 +34,37 @@ export default function DocumentVerificationAdmin() {
   useEffect(() => {
     loadCategories();
     loadHeads();
-    api.referenceDepartments().then(setDepartmentGroups).catch(() => {});
+    api.adminDepartments({ all: true }).then(setDepartmentGroups).catch(() => {});
   }, []);
 
   return (
     <section>
       <h3>Document Verification</h3>
       <p className="hint">
-        A notice for a department goes to that department's head. The head opens it from their own account and clicks{" "}
-        <strong>Verify</strong>; only then is it published to that department's students. Step 1: assign each
-        department's head. Step 2: submit notices.
+        {scope.level === "department"
+          ? `Submit notices for ${scope.department}. Each goes to the head of your department, who opens it from their own account and clicks Verify; only then is it published to your department's students.`
+          : scope.level === "administrative"
+          ? "Submit whole-university notices, and manage who verifies what. A department's own notices are submitted by that department's admin and verified by its head."
+          : "A notice for a department goes to that department's head. The head opens it from their own account and clicks Verify; only then is it published to that department's students. Step 1: assign each department's head. Step 2: submit notices."}
       </p>
 
-      <DepartmentHeadsManager heads={heads} onChanged={() => { loadHeads(); bump(); }} />
+      {canManageRouting && <DepartmentHeadsManager heads={heads} onChanged={() => { loadHeads(); bump(); }} />}
       <SubmitDocumentForm
         categories={categories}
         departmentGroups={departmentGroups}
         heads={heads}
+        scope={scope}
         onSubmitted={bump}
       />
-      <RequestMonitor refreshKey={refreshKey} />
-      <RoutingManager
-        categories={categories}
-        departmentGroups={departmentGroups}
-        onCategoriesChanged={loadCategories}
-        onRulesChanged={bump}
-      />
+      <RequestMonitor refreshKey={refreshKey} scope={scope} />
+      {canManageRouting && (
+        <RoutingManager
+          categories={categories}
+          departmentGroups={departmentGroups}
+          onCategoriesChanged={loadCategories}
+          onRulesChanged={bump}
+        />
+      )}
     </section>
   );
 }
@@ -215,11 +225,11 @@ function HeadRow({ head, reviewers, onAssign, onRemove }) {
 
 /* ------------------------------------------------------------------ */
 
-function SubmitDocumentForm({ categories, departmentGroups, heads, onSubmitted }) {
+function SubmitDocumentForm({ categories, departmentGroups, heads, scope, onSubmitted }) {
   const [form, setForm] = useState({
     title: "",
     docType: "notice",
-    department: "",
+    department: scope.level === "department" ? scope.department : "", // fixed for a department admin
     categoryId: "",
     section: "",
     session: "",
@@ -296,15 +306,23 @@ function SubmitDocumentForm({ categories, departmentGroups, heads, onSubmitted }
           File (PDF, DOCX, TXT, PNG, JPG — max 15 MB)
           <input type="file" accept=".pdf,.docx,.txt,.png,.jpg,.jpeg" onChange={(e) => setFile(e.target.files?.[0] || null)} />
         </label>
-        <label>
-          Which department is this notice for?
-          <DepartmentSelect
-            value={form.department}
-            onChange={(v) => update("department", v)}
-            departmentGroups={departmentGroups}
-            anyLabel="Whole university (all students)"
-          />
-        </label>
+        {scope.level === "main" ? (
+          <label>
+            Which department is this notice for?
+            <DepartmentSelect
+              value={form.department}
+              onChange={(v) => update("department", v)}
+              departmentGroups={departmentGroups}
+              anyLabel="Whole university (all students)"
+            />
+          </label>
+        ) : (
+          <p>
+            <span className="hint">This notice is for</span>
+            <br />
+            <strong>{scope.level === "department" ? scope.department : "The whole university (all students)"}</strong>
+          </p>
+        )}
         <p className={routingPreview.ok ? "success" : "hint warning"}>{routingPreview.text}</p>
 
         <label>
@@ -342,6 +360,7 @@ function SubmitDocumentForm({ categories, departmentGroups, heads, onSubmitted }
           Also let the AI assistant answer questions from this notice (only for that department's students)
         </label>
 
+        {scope.level !== "department" && (
         <details className="more-options">
           <summary>More options — fallback routing for whole-university documents</summary>
           <label>
@@ -364,6 +383,7 @@ function SubmitDocumentForm({ categories, departmentGroups, heads, onSubmitted }
             </select>
           </label>
         </details>
+        )}
 
         {error && <p className="error">{error}</p>}
         {message && <p className={messageIsWarning ? "hint warning" : "success"}>{message}</p>}
@@ -385,7 +405,7 @@ const STATUS_FILTERS = [
   { value: "rejected", label: "Rejected" },
 ];
 
-function RequestMonitor({ refreshKey }) {
+function RequestMonitor({ refreshKey, scope }) {
   const [status, setStatus] = useState("");
   const [rows, setRows] = useState([]);
   const [error, setError] = useState("");
@@ -405,7 +425,7 @@ function RequestMonitor({ refreshKey }) {
 
   return (
     <div className="subsection">
-      <h4>All verification requests</h4>
+      <h4>{scope.level === "department" ? `Verification requests for ${scope.department}` : "All verification requests"}</h4>
       <div className="mode-toggle">
         {STATUS_FILTERS.map((f) => (
           <button

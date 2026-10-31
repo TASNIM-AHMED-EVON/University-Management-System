@@ -60,6 +60,35 @@ async function requestBlob(path) {
   return res.blob();
 }
 
+/**
+ * The logged-in admin's type, cached after the Admin tab loads it. Department
+ * admins only get their own department in dropdowns (the server enforces the
+ * same limits regardless — this just keeps the UI honest).
+ */
+let adminScope = null;
+export function setAdminScope(scope) {
+  adminScope = scope;
+}
+export function getAdminScope() {
+  return adminScope;
+}
+
+async function adminDepartments({ all = false } = {}) {
+  const data = await request("/reference/departments", { auth: false });
+  if (adminScope?.level === "department") {
+    const keep = adminScope.department;
+    return {
+      faculties: data.faculties
+        .map((f) => ({ ...f, departments: f.departments.filter((d) => d.name === keep) }))
+        .filter((f) => f.departments.length > 0),
+      institutes: data.institutes.filter((i) => i.name === keep),
+    };
+  }
+  // Administrative admins handle no department's records, so most forms offer none.
+  if (adminScope?.level === "administrative" && !all) return { faculties: [], institutes: [] };
+  return data;
+}
+
 export const api = {
   register: (payload) => request("/auth/register", { method: "POST", body: payload, auth: false }),
   verify: (payload) => request("/auth/verify", { method: "POST", body: payload, auth: false }),
@@ -142,6 +171,14 @@ export const api = {
       body: { department, session, yearSemester },
     }),
   promoteStudents: (payload) => request("/admin/promote-students", { method: "POST", body: payload }),
+
+  // Admin types
+  adminScope: () => request("/admin/scope"),
+  adminDepartments,
+  adminAccounts: () => request("/admin/accounts"),
+  adminCandidates: (q) => request(`/admin/accounts/candidates?q=${encodeURIComponent(q)}`),
+  grantAdminAccess: (payload) => request("/admin/accounts", { method: "POST", body: payload }),
+  revokeAdminAccess: (id) => request(`/admin/accounts/${id}`, { method: "DELETE" }),
 
   // Document verification (category-based routing)
   verificationCategories: () => request("/verification/categories"),

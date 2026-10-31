@@ -164,3 +164,30 @@ Whole-university notices (no department) are published to all students. They are
 3. In the Admin tab, assign a head for each department. Heads can be any verified admin, faculty, or staff account.
 
 Files are stored in the database (`bytea`, max 15 MB; PDF, DOCX, TXT, PNG, JPG). The existing *Publish Notice / Upload Document* form is unchanged and still publishes immediately without review.
+
+---
+
+## Admin types
+
+There are three kinds of admin. The **main admin** is the original admin account and is unchanged — it can do everything. Two new kinds share its Admin tab but see and do less:
+
+| | Main admin | Department admin | Administrative admin |
+|---|---|---|---|
+| Pre-verification records | any | own department only | university-level staff (no department) |
+| Manage students / promote terms | any | own department | — |
+| Academic results | any | own department | — |
+| Equipment: add / bulk import | any | own department | university-level |
+| Analytics, equipment demand | yes | — | yes |
+| Publish a notice directly (no review) | yes | — (submits for verification) | — (submits for verification) |
+| Submit a notice for verification | any department, or whole university | own department | whole university only |
+| Department heads, routing rules, reassigning reviewers | yes | — | yes |
+| Appoint / remove admins | **only the main admin** | — | — |
+
+- **One department admin per department** (enforced by the database). Administrative admins can be several.
+- **Appointing:** Admin tab → *Admin Accounts* (main admin only). Pick an existing, verified faculty or staff account — never a student — then choose the type. The person's role becomes `admin`; their old role is remembered and restored if access is removed. While someone is an admin they can't use faculty-only features such as taking attendance, so staff accounts are the natural fit.
+- **Revoking is immediate.** Every request re-reads the account's current role and admin type from the database (not the login token), so a removed admin loses access straight away, and a newly appointed one has it without waiting for their token to expire. They need to log out and back in once to see the Admin tab.
+- **Main admin accounts can't be created or changed from the app** — only by SQL, as before. An admin row with no `admin_level` (such as the one the seed SQL above creates) is a main admin.
+- All limits are enforced on the server, not just hidden in the UI. Each route declares which admin types may call it (`requireAdminLevel(...)`, right next to the route), and department/university scoping is checked inside the handler. `server/src/services/adminScope.js` holds the capability list that decides which sections the Admin tab shows, plus the shared scope checks — if you change what an admin type may do, update both the route's gate and that list.
+
+**Setup:** run `db/migrations/010_admin_levels.sql` after 009. Existing admins automatically become main admins.
+

@@ -2,7 +2,8 @@ const express = require("express");
 const multer = require("multer");
 const path = require("path");
 const pool = require("../config/db");
-const { requireAuth, requireRole } = require("../middleware/auth");
+const { requireAuth, requireRole, requireAdminLevel } = require("../middleware/auth");
+const { canActOnDepartment, denialMessage } = require("../services/adminScope");
 const { extractText } = require("../utils/textExtractor");
 const { ingestDocumentRecord, VALID_DOC_TYPES } = require("../services/documentIngestion");
 const { findReviewer, resolveReviewer, REVIEWER_ROLES } = require("../services/documentRouter");
@@ -114,9 +115,12 @@ async function notifyUser(db, userId, title, body) {
 }
 
 /** Can this user see the request's details, timeline and original file? */
-function canViewRequest(row, user) {
+function canViewRequest(row, user, scope) {
+  if (user.role === "admin") {
+    if (!scope || scope.level !== "department") return true; // main + administrative: everything
+    if (row.department === scope.department) return true;     // department admin: their own department
+  }
   return (
-    user.role === "admin" ||
     row.uploaded_by === user.id ||
     row.assigned_reviewer_id === user.id ||
     row.decided_by === user.id
@@ -214,7 +218,7 @@ router.get("/categories", requireAuth, requireRole(...STAFF_ROLES), async (req, 
 });
 
 /** POST /api/verification/categories — admin. body: { name, description? } */
-router.post("/categories", requireAuth, requireRole("admin"), async (req, res) => {
+router.post("/categories", requireAuth, requireAdminLevel("main", "administrative"), async (req, res) => {
   const name = clean(req.body.name);
   const description = clean(req.body.description);
   if (!name) return res.status(400).json({ error: "name is required" });
@@ -234,7 +238,7 @@ router.post("/categories", requireAuth, requireRole("admin"), async (req, res) =
 });
 
 /** DELETE /api/verification/categories/:id — admin. Blocked while rules or documents use it. */
-router.delete("/categories/:id", requireAuth, requireRole("admin"), async (req, res) => {
+router.delete("/categories/:id", requireAuth, requireAdminLevel("main", "administrative"), async (req, res) => {
   const id = parseId(req.params.id);
   if (!id) return res.status(400).json({ error: "Invalid category id" });
 
@@ -258,7 +262,7 @@ router.delete("/categories/:id", requireAuth, requireRole("admin"), async (req, 
  * ============================================================ */
 
 /** GET /api/verification/department-heads — every department with its head (or none). */
-router.get("/department-heads", requireAuth, requireRole("admin"), async (req, res) => {
+router.get("/department-heads", requireAuth, requireAdminLevel("main", "department", "administrative"), async (req, res) => {
   try {
     const result = await pool.query(
       `SELECT d.name AS department, d.kind, f.name AS faculty,
@@ -269,7 +273,11 @@ router.get("/department-heads", requireAuth, requireRole("admin"), async (req, r
        LEFT JOIN users u ON u.id = h.user_id
        ORDER BY f.name NULLS LAST, d.name`
     );
-    return res.json(result.rows);
+    const rows =
+      req.adminScope.level === "department"
+        ? result.rows.filter((r) => r.department === req.adminScope.department)
+        : result.rows;
+    return res.json(rows);
   } catch (err) {
     console.error(err);
     return res.status(500).json({ error: "Could not load department heads" });
@@ -281,7 +289,7 @@ router.get("/department-heads", requireAuth, requireRole("admin"), async (req, r
  * Assigns (or replaces) a department's head. Documents still waiting with the
  * previous head move to the new one; documents with no reviewer get routed.
  */
-router.put("/department-heads", requireAuth, requireRole("admin"), async (req, res) => {
+router.put("/department-heads", requireAuth, requireAdminLevel("main", "administrative"), async (req, res) => {
   const department = clean(req.body.department);
   const userId = parseId(req.body.userId);
   if (!department || !userId) return res.status(400).json({ error: "department and userId are required" });
@@ -346,7 +354,7 @@ router.put("/department-heads", requireAuth, requireRole("admin"), async (req, r
 });
 
 /** DELETE /api/verification/department-heads?department= — admin. Documents already routed keep their reviewer. */
-router.delete("/department-heads", requireAuth, requireRole("admin"), async (req, res) => {
+router.delete("/department-heads", requireAuth, requireAdminLevel("main", "administrative"), async (req, res) => {
   const department = clean(req.query.department);
   if (!department) return res.status(400).json({ error: "department is required" });
   try {
@@ -364,7 +372,7 @@ router.delete("/department-heads", requireAuth, requireRole("admin"), async (req
  * ============================================================ */
 
 /** GET /api/verification/reviewers — admin. Everyone who may be assigned as a reviewer. */
-router.get("/reviewers", requireAuth, requireRole("admin"), async (req, res) => {
+router.get("/reviewers", requireAuth, requireAdminLevel("main", "administrative"), async (req, res) => {
   try {
     const result = await pool.query(
       `SELECT id, full_name, role, position, department
@@ -380,7 +388,7 @@ router.get("/reviewers", requireAuth, requireRole("admin"), async (req, res) => 
 });
 
 /** GET /api/verification/rules — admin. */
-router.get("/rules", requireAuth, requireRole("admin"), async (req, res) => {
+router.get("/rules", requireAuth, requireAdminLevel("main", "administrative"), async (req, res) => {
   try {
     const result = await pool.query(
       `SELECT r.id, r.category_id, c.name AS category_name, r.department, r.section,
@@ -403,7 +411,7 @@ router.get("/rules", requireAuth, requireRole("admin"), async (req, res) => {
  * body: { categoryId, department?, section?, reviewerUserId }
  * Leave department/section blank for "any".
  */
-router.post("/rules", requireAuth, requireRole("admin"), async (req, res) => {
+router.post("/rules", requireAuth, requireAdminLevel("main", "administrative"), async (req, res) => {
   const categoryId = parseId(req.body.categoryId);
   const reviewerUserId = parseId(req.body.reviewerUserId);
   const department = clean(req.body.department);
@@ -461,7 +469,7 @@ router.post("/rules", requireAuth, requireRole("admin"), async (req, res) => {
 });
 
 /** DELETE /api/verification/rules/:id — admin. Documents already routed keep their reviewer. */
-router.delete("/rules/:id", requireAuth, requireRole("admin"), async (req, res) => {
+router.delete("/rules/:id", requireAuth, requireAdminLevel("main", "administrative"), async (req, res) => {
   const id = parseId(req.params.id);
   if (!id) return res.status(400).json({ error: "Invalid rule id" });
 
@@ -484,7 +492,7 @@ router.delete("/rules/:id", requireAuth, requireRole("admin"), async (req, res) 
  *   file, title, docType, categoryId, department?, section?,
  *   session?, yearSemester?, roleVisibility?, addToKnowledgeBase?
  */
-router.post("/requests", requireAuth, requireRole("admin"), uploadSingleFile, async (req, res) => {
+router.post("/requests", requireAuth, requireAdminLevel("main", "department", "administrative"), uploadSingleFile, async (req, res) => {
   const title = clean(req.body.title);
   const docType = clean(req.body.docType);
   const categoryId = parseId(req.body.categoryId); // optional — only used by the fallback rules
@@ -496,6 +504,14 @@ router.post("/requests", requireAuth, requireRole("admin"), uploadSingleFile, as
   const addToKnowledgeBase = String(req.body.addToKnowledgeBase ?? "true") !== "false";
 
   if (!req.file) return res.status(400).json({ error: "A file is required (field name: file)" });
+  if (!canActOnDepartment(req.adminScope, department)) {
+    return res.status(403).json({
+      error:
+        req.adminScope.level === "administrative"
+          ? "Administrative admins submit whole-university notices (leave the department blank). A department's own notices are submitted by that department's admin."
+          : denialMessage(req.adminScope),
+    });
+  }
   if (!title || !docType) {
     return res.status(400).json({ error: "title and docType are required" });
   }
@@ -644,7 +660,7 @@ const LIST_JOINS = `
   LEFT JOIN users rv ON rv.id = v.assigned_reviewer_id`;
 
 /** GET /api/verification/requests?status= — admin. Every request, for monitoring. */
-router.get("/requests", requireAuth, requireRole("admin"), async (req, res) => {
+router.get("/requests", requireAuth, requireAdminLevel("main", "department", "administrative"), async (req, res) => {
   const status = clean(req.query.status);
   if (status && !["pending_review", "unrouted", "approved", "rejected"].includes(status)) {
     return res.status(400).json({ error: "Invalid status filter" });
@@ -652,9 +668,11 @@ router.get("/requests", requireAuth, requireRole("admin"), async (req, res) => {
   try {
     const result = await pool.query(
       `SELECT ${LIST_COLUMNS} ${LIST_JOINS}
-       ${status ? "WHERE v.status = $1" : ""}
+       WHERE ($1::text IS NULL OR v.status = $1)
+         AND ($2::text IS NULL OR v.department = $2)
        ORDER BY v.created_at DESC LIMIT 200`,
-      status ? [status] : []
+      // a department admin only sees their own department's requests
+      [status || null, req.adminScope.level === "department" ? req.adminScope.department : null]
     );
     return res.json(result.rows);
   } catch (err) {
@@ -681,7 +699,7 @@ router.get("/inbox", requireAuth, requireRole(...STAFF_ROLES), async (req, res) 
 });
 
 /** GET /api/verification/mine — documents the current user submitted, with their status. */
-router.get("/mine", requireAuth, requireRole("admin"), async (req, res) => {
+router.get("/mine", requireAuth, requireAdminLevel("main", "department", "administrative"), async (req, res) => {
   try {
     const result = await pool.query(
       `SELECT ${LIST_COLUMNS} ${LIST_JOINS}
@@ -717,7 +735,7 @@ router.get("/requests/:id", requireAuth, async (req, res) => {
     );
     const row = result.rows[0];
     // 404 (not 403) for strangers, so request ids can't be probed for existence.
-    if (!row || !canViewRequest(row, req.user)) {
+    if (!row || !canViewRequest(row, req.user, req.adminScope)) {
       return res.status(404).json({ error: "Request not found" });
     }
 
@@ -737,7 +755,7 @@ router.get("/requests/:id", requireAuth, async (req, res) => {
         row.status === "pending_review" &&
         row.assigned_reviewer_id === req.user.id &&
         row.uploaded_by !== req.user.id,
-      canManage: req.user.role === "admin",
+      canManage: req.user.role === "admin" && req.adminScope.level !== "department",
       events: events.rows,
     });
   } catch (err) {
@@ -765,7 +783,7 @@ router.get("/requests/:id/file", requireAuth, async (req, res) => {
     const inScope = !scope.isStudent || row?.department == null || row?.department === scope.department;
     const allowed =
       row &&
-      (canViewRequest(row, req.user) ||
+      (canViewRequest(row, req.user, req.adminScope) ||
         (row.status === "approved" && visibleToRole(row.role_visibility, req.user.role) && inScope));
     if (!allowed) return res.status(404).json({ error: "File not found" });
 
@@ -953,7 +971,7 @@ router.post("/requests/:id/reject", requireAuth, requireRole(...STAFF_ROLES), as
  * For documents that are unrouted (no rule matched) or need a different
  * reviewer (e.g. the assigned reviewer is on leave).
  */
-router.post("/requests/:id/reassign", requireAuth, requireRole("admin"), async (req, res) => {
+router.post("/requests/:id/reassign", requireAuth, requireAdminLevel("main", "administrative"), async (req, res) => {
   const id = parseId(req.params.id);
   const reviewerUserId = parseId(req.body.reviewerUserId);
   const note = clean(req.body.note);
@@ -1097,7 +1115,7 @@ async function publishToKnowledgeBase(requestId, actorId, { onlyIfRequested = fa
 }
 
 /** POST /api/verification/requests/:id/publish — admin. Retry adding an approved document to the knowledge base. */
-router.post("/requests/:id/publish", requireAuth, requireRole("admin"), async (req, res) => {
+router.post("/requests/:id/publish", requireAuth, requireAdminLevel("main", "administrative"), async (req, res) => {
   const id = parseId(req.params.id);
   if (!id) return res.status(400).json({ error: "Invalid request id" });
 

@@ -1,7 +1,35 @@
 const express = require("express");
 const { parse } = require("csv-parse/sync");
 const pool = require("../config/db");
-const { requireAuth, requireRole } = require("../middleware/auth");
+const { requireAuth, requireRole, requireAdminLevel } = require("../middleware/auth");
+const { blockedForDepartment, denialMessage } = require("../services/adminScope");
+
+/** True (and a 403 is sent) if a non-main admin tries to touch a result batch of another department. */
+async function batchBlocked(req, res, id) {
+  if (req.adminScope.level === "main") return false;
+  if (!Number.isInteger(Number(id))) return false; // the handler reports a bad id itself
+  try {
+    const r = await pool.query(`SELECT department FROM result_batches WHERE id = $1`, [id]);
+    if (r.rows.length === 0) return false; // the handler returns its usual "not found"
+    return blockedForDepartment(req, res, r.rows[0].department);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Could not check access to this batch" });
+    return true;
+  }
+}
+
+/** True if another department already owns this course code (stops a department admin overwriting it). */
+async function otherDepartmentOwnsCourse(req, courseCode, department) {
+  if (req.adminScope.level === "main" || !courseCode) return false;
+  try {
+    const r = await pool.query(`SELECT department FROM courses WHERE course_code = $1`, [courseCode]);
+    return r.rows.length > 0 && r.rows[0].department !== department;
+  } catch (err) {
+    console.error(err);
+    return true; // can't prove it's safe -> don't allow
+  }
+}
 
 const router = express.Router();
 
@@ -10,8 +38,12 @@ const router = express.Router();
  * ============================================================ */
 
 /** POST /api/results/courses — admin only. Add a course to the curriculum. */
-router.post("/courses", requireAuth, requireRole("admin"), async (req, res) => {
+router.post("/courses", requireAuth, requireAdminLevel("main", "department"), async (req, res) => {
   const { courseCode, title, credit, courseType, department } = req.body;
+  if (blockedForDepartment(req, res, department)) return;
+  if (await otherDepartmentOwnsCourse(req, courseCode, department)) {
+    return res.status(403).json({ error: `Course ${courseCode} belongs to another department and can't be changed from yours.` });
+  }
   if (!courseCode || credit === undefined || !courseType || !department) {
     return res.status(400).json({ error: "courseCode, credit, courseType, and department are required" });
   }
@@ -37,7 +69,16 @@ router.post("/courses", requireAuth, requireRole("admin"), async (req, res) => {
 
 /** GET /api/results/courses?department=X — list curriculum courses, for building offerings. */
 router.get("/courses", requireAuth, requireRole("admin", "faculty"), async (req, res) => {
-  const { department } = req.query;
+  let { department } = req.query;
+  if (req.adminScope) {
+    if (req.adminScope.level === "administrative") return res.status(403).json({ error: denialMessage(req.adminScope) });
+    if (req.adminScope.level === "department") {
+      if (department && department !== req.adminScope.department) {
+        return res.status(403).json({ error: denialMessage(req.adminScope) });
+      }
+      department = req.adminScope.department; // a department admin only ever sees their own curriculum
+    }
+  }
   try {
     const result = await pool.query(
       department
@@ -61,8 +102,9 @@ router.get("/courses", requireAuth, requireRole("admin", "faculty"), async (req,
  * POST /api/results/offerings — admin only.
  * body: { courseCode, department, session, termCode, examinationYear, teacherEmails: [email1, email2?] }
  */
-router.post("/offerings", requireAuth, requireRole("admin"), async (req, res) => {
+router.post("/offerings", requireAuth, requireAdminLevel("main", "department"), async (req, res) => {
   const { courseCode, department, session, termCode, examinationYear, teacherEmails } = req.body;
+  if (blockedForDepartment(req, res, department)) return;
   if (!courseCode || !department || !session || !termCode || !examinationYear) {
     return res.status(400).json({
       error: "courseCode, department, session, termCode, and examinationYear are required",
@@ -76,12 +118,22 @@ router.post("/offerings", requireAuth, requireRole("admin"), async (req, res) =>
   try {
     await client.query("BEGIN");
 
-    const courseResult = await client.query(`SELECT id FROM courses WHERE course_code = $1`, [courseCode]);
+    const courseResult = await client.query(`SELECT id, department FROM courses WHERE course_code = $1`, [courseCode]);
     if (courseResult.rows.length === 0) {
       await client.query("ROLLBACK");
       return res.status(404).json({ error: `No course found with code "${courseCode}" — add it first` });
     }
     const courseId = courseResult.rows[0].id;
+    if (req.adminScope.level !== "main") {
+      const existing = await client.query(
+        `SELECT department FROM course_offerings WHERE course_id = $1 AND session = $2 AND term_code = $3 AND examination_year = $4`,
+        [courseId, session, termCode, examinationYear]
+      );
+      if (courseResult.rows[0].department !== department || (existing.rows.length > 0 && existing.rows[0].department !== department)) {
+        await client.query("ROLLBACK");
+        return res.status(403).json({ error: "That course belongs to another department and can't be offered from yours." });
+      }
+    }
 
     const offeringResult = await client.query(
       `INSERT INTO course_offerings (course_id, department, session, term_code, examination_year)
@@ -128,6 +180,10 @@ router.post("/offerings", requireAuth, requireRole("admin"), async (req, res) =>
 /** GET /api/results/offerings?department=&session=&termCode=&examinationYear= */
 router.get("/offerings", requireAuth, requireRole("admin", "faculty"), async (req, res) => {
   const { department, session, termCode, examinationYear } = req.query;
+  if (req.adminScope && (req.adminScope.level === "administrative" || blockedForDepartment(req, res, department))) {
+    if (!res.headersSent) res.status(403).json({ error: denialMessage(req.adminScope) });
+    return;
+  }
   if (!department || !session || !termCode || !examinationYear) {
     return res.status(400).json({ error: "department, session, termCode, and examinationYear are required" });
   }
@@ -156,8 +212,9 @@ router.get("/offerings", requireAuth, requireRole("admin", "faculty"), async (re
  * ============================================================ */
 
 /** POST /api/results/batches — admin only. Get-or-create a draft batch. */
-router.post("/batches", requireAuth, requireRole("admin"), async (req, res) => {
+router.post("/batches", requireAuth, requireAdminLevel("main", "department"), async (req, res) => {
   const { department, session, termCode, examinationYear } = req.body;
+  if (blockedForDepartment(req, res, department)) return;
   if (!department || !session || !termCode || !examinationYear) {
     return res.status(400).json({ error: "department, session, termCode, and examinationYear are required" });
   }
@@ -177,11 +234,14 @@ router.post("/batches", requireAuth, requireRole("admin"), async (req, res) => {
 });
 
 /** GET /api/results/batches — admin only. List all batches with status. */
-router.get("/batches", requireAuth, requireRole("admin"), async (req, res) => {
+router.get("/batches", requireAuth, requireAdminLevel("main", "department"), async (req, res) => {
   try {
     const result = await pool.query(
       `SELECT id, department, session, term_code, examination_year, status, locked_at, published_at
-       FROM result_batches ORDER BY created_at DESC LIMIT 200`
+       FROM result_batches
+       WHERE ($1::text IS NULL OR department = $1)
+       ORDER BY created_at DESC LIMIT 200`,
+      [req.adminScope.level === "department" ? req.adminScope.department : null]
     );
     return res.json(result.rows);
   } catch (err) {
@@ -194,7 +254,8 @@ router.get("/batches", requireAuth, requireRole("admin"), async (req, res) => {
  * POST /api/results/batches/:id/grades — admin only. Draft batches only.
  * body: { csv: "roll,courseCode,grade\n..." }
  */
-router.post("/batches/:id/grades", requireAuth, requireRole("admin"), async (req, res) => {
+router.post("/batches/:id/grades", requireAuth, requireAdminLevel("main", "department"), async (req, res) => {
+  if (await batchBlocked(req, res, req.params.id)) return;
   const { csv } = req.body;
   if (!csv) return res.status(400).json({ error: "csv text is required" });
 
@@ -267,7 +328,8 @@ router.post("/batches/:id/grades", requireAuth, requireRole("admin"), async (req
 });
 
 /** PATCH /api/results/batches/:id/lock — admin (acting as Head of Department). */
-router.patch("/batches/:id/lock", requireAuth, requireRole("admin"), async (req, res) => {
+router.patch("/batches/:id/lock", requireAuth, requireAdminLevel("main", "department"), async (req, res) => {
+  if (await batchBlocked(req, res, req.params.id)) return;
   try {
     const result = await pool.query(
       `UPDATE result_batches SET status = 'locked', locked_by = $1, locked_at = now()
@@ -290,7 +352,8 @@ router.patch("/batches/:id/lock", requireAuth, requireRole("admin"), async (req,
  * Notifies every student who has a result in this batch, with their
  * term GPA included.
  */
-router.patch("/batches/:id/publish", requireAuth, requireRole("admin"), async (req, res) => {
+router.patch("/batches/:id/publish", requireAuth, requireAdminLevel("main", "department"), async (req, res) => {
+  if (await batchBlocked(req, res, req.params.id)) return;
   const client = await pool.connect();
   try {
     await client.query("BEGIN");

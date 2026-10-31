@@ -1,6 +1,6 @@
 const express = require("express");
 const pool = require("../config/db");
-const { requireAuth, requireRole } = require("../middleware/auth");
+const { requireAuth, requireAdminLevel } = require("../middleware/auth");
 
 const router = express.Router();
 
@@ -13,7 +13,7 @@ const router = express.Router();
  *   - the cache hit rate (how much Gemini quota is being saved)
  *   - overall query volume and distinct users asking
  */
-router.get("/overview", requireAuth, requireRole("admin"), async (req, res) => {
+router.get("/overview", requireAuth, requireAdminLevel("main", "administrative"), async (req, res) => {
   try {
     const [totals, unanswered, cacheStats, mostAsked, recentLowConfidence] = await Promise.all([
       pool.query(

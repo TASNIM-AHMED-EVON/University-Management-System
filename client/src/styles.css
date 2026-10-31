@@ -244,3 +244,7 @@ button.danger { background: #c0392b; }
 .more-options { margin: 6px 0; padding: 8px 12px; border: 1px dashed #cfd5e3; border-radius: 8px; }
 .more-options summary { cursor: pointer; color: #555; font-size: 14px; }
 .more-options label { margin-top: 10px; }
+
+.scope-banner { background: #eef4ff; border: 1px solid #c9dafc; border-radius: 8px; padding: 10px 14px; margin: 0 0 16px; font-size: 14px; }
+.candidate-list { list-style: none; padding: 0; margin: 6px 0; }
+.candidate-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #eee; }

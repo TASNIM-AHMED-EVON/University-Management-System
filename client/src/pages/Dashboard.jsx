@@ -23,6 +23,13 @@ function readCollapsed() {
   }
 }
 
+function roleLabel(user) {
+  if (user.role !== "admin") return user.role;
+  if (user.adminLevel === "department") return "Department admin";
+  if (user.adminLevel === "administrative") return "Administrative admin";
+  return "admin"; // the main admin looks exactly as before
+}
+
 function initials(name = "") {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   return ((parts[0]?.[0] || "") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase() || "?";
@@ -154,7 +161,7 @@ export default function Dashboard() {
           </span>
           <div className="user-meta">
             <div className="user-name">{user.fullName}</div>
-            <div className="user-role">{user.role}</div>
+            <div className="user-role">{roleLabel(user)}</div>
           </div>
           <button
             type="button"

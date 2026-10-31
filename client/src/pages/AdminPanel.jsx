@@ -1,28 +1,76 @@
-import { useState, useEffect } from "react";
-import { api } from "../api/client";
+import { Fragment, useState, useEffect } from "react";
+import { api, getAdminScope, setAdminScope } from "../api/client";
 import DocumentVerificationAdmin from "./DocumentVerificationAdmin";
+import AdminAccounts from "./AdminAccounts";
 
 export default function AdminPanel() {
+  const [scope, setScope] = useState(null);
+  const [error, setError] = useState("");
+
+  // Ask the server what kind of admin this is — it decides which sections appear.
+  useEffect(() => {
+    api
+      .adminScope()
+      .then((s) => {
+        setAdminScope(s);
+        setScope(s);
+      })
+      .catch((err) => setError(err.message));
+  }, []);
+
+  if (error) {
+    return (
+      <div className="panel">
+        <h2>Admin</h2>
+        <p className="error">{error}</p>
+      </div>
+    );
+  }
+  if (!scope) {
+    return (
+      <div className="panel">
+        <h2>Admin</h2>
+        <p className="hint">Loading…</p>
+      </div>
+    );
+  }
+
+  const has = (capability) => scope.capabilities.includes(capability);
+  // Same sections, same order as before for the main admin; others see only what they may use.
+  const sections = [
+    has("analytics") && <AnalyticsDashboard key="analytics" />,
+    has("preverify") && <PreVerificationForm key="preverify" />,
+    has("students") && <StudentStatusForm key="students" />,
+    has("students") && <PromoteStudentsForm key="promote" />,
+    has("publish_direct") && <DocumentUploadForm key="direct" />,
+    has("verification_submit") && <DocumentVerificationAdmin key="verification" />,
+    has("results") && <AcademicResultsManager key="results" />,
+    has("equipment_add") && <EquipmentBulkImportForm key="equipment" />,
+    has("equipment_demand") && <EquipmentDemandList key="demand" />,
+    has("admin_accounts") && <AdminAccounts key="accounts" />,
+  ].filter(Boolean);
+
   return (
     <div className="panel">
       <h2>Admin</h2>
-      <AnalyticsDashboard />
-      <hr />
-      <PreVerificationForm />
-      <hr />
-      <StudentStatusForm />
-      <hr />
-      <PromoteStudentsForm />
-      <hr />
-      <DocumentUploadForm />
-      <hr />
-      <DocumentVerificationAdmin />
-      <hr />
-      <AcademicResultsManager />
-      <hr />
-      <EquipmentBulkImportForm />
-      <hr />
-      <EquipmentDemandList />
+      {scope.level === "department" && (
+        <p className="scope-banner">
+          You are the <strong>Department admin</strong> of <strong>{scope.department}</strong>. You can manage this
+          department only.
+        </p>
+      )}
+      {scope.level === "administrative" && (
+        <p className="scope-banner">
+          You are an <strong>Administrative admin</strong>: you handle university-level work. Department matters belong
+          to each department's own admin.
+        </p>
+      )}
+      {sections.map((section, i) => (
+        <Fragment key={section.key}>
+          {i > 0 && <hr />}
+          {section}
+        </Fragment>
+      ))}
     </div>
   );
 }
@@ -129,9 +177,12 @@ function AnalyticsDashboard() {
 }
 
 function PreVerificationForm() {
-  const [role, setRole] = useState("student");
+  const scope = getAdminScope();
+  const staffOnly = scope?.level === "administrative"; // university-level staff only: no students, no department
+  const lockedDepartment = scope?.level === "department" ? scope.department : ""; // department admin: their own department
+  const [role, setRole] = useState(staffOnly ? "other" : "student");
   const [form, setForm] = useState({
-    fullName: "", roll: "", hallName: "", mobile: "", position: "", department: "", section: "",
+    fullName: "", roll: "", hallName: "", mobile: "", position: "", department: lockedDepartment, section: "",
     session: "", yearSemester: "1-1",
   });
   const [message, setMessage] = useState("");
@@ -143,7 +194,7 @@ function PreVerificationForm() {
   const [refError, setRefError] = useState("");
 
   useEffect(() => {
-    Promise.all([api.referenceDepartments(), api.referenceHalls(), api.referencePositions()])
+    Promise.all([api.adminDepartments(), api.referenceHalls(), api.referencePositions()])
       .then(([deps, hallList, positionList]) => {
         setDepartmentGroups(deps);
         setHalls(hallList);
@@ -164,7 +215,7 @@ function PreVerificationForm() {
       await api.addPreVerification({ ...form, role });
       setMessage("Pre-verification record added.");
       setForm({
-        fullName: "", roll: "", hallName: "", mobile: "", position: "", department: "", section: "",
+        fullName: "", roll: "", hallName: "", mobile: "", position: "", department: lockedDepartment, section: "",
         session: "", yearSemester: "1-1",
       });
     } catch (err) {
@@ -194,8 +245,8 @@ function PreVerificationForm() {
         <label>
           Role
           <select value={role} onChange={(e) => setRole(e.target.value)}>
-            <option value="student">Student</option>
-            <option value="faculty">Faculty</option>
+            {!staffOnly && <option value="student">Student</option>}
+            {!staffOnly && <option value="faculty">Faculty</option>}
             <option value="other">Other staff</option>
           </select>
         </label>
@@ -204,6 +255,7 @@ function PreVerificationForm() {
           <input value={form.fullName} onChange={(e) => update("fullName", e.target.value)} required />
         </label>
 
+        {!staffOnly && (
         <label>
           Department / Institute
           <select value={form.department} onChange={(e) => update("department", e.target.value)}>
@@ -228,6 +280,7 @@ function PreVerificationForm() {
             )}
           </select>
         </label>
+        )}
 
         {role === "student" ? (
           <>
@@ -314,7 +367,7 @@ function StudentStatusForm() {
 
   const [departmentGroups, setDepartmentGroups] = useState(null);
   useEffect(() => {
-    api.referenceDepartments().then(setDepartmentGroups).catch(() => {});
+    api.adminDepartments().then(setDepartmentGroups).catch(() => {});
   }, []);
   const allDepartments = departmentGroups
     ? [
@@ -561,7 +614,7 @@ function PromoteStudentsForm() {
 
   const [departmentGroups, setDepartmentGroups] = useState(null);
   useEffect(() => {
-    api.referenceDepartments().then(setDepartmentGroups).catch(() => {});
+    api.adminDepartments().then(setDepartmentGroups).catch(() => {});
   }, []);
   const allDepartments = departmentGroups
     ? [
@@ -645,7 +698,7 @@ function DocumentUploadForm() {
   const [departmentGroups, setDepartmentGroups] = useState(null);
 
   useEffect(() => {
-    api.referenceDepartments().then(setDepartmentGroups).catch(() => {});
+    api.adminDepartments().then(setDepartmentGroups).catch(() => {});
   }, []);
 
   function update(field, value) {
@@ -775,7 +828,7 @@ const TERM_CODES = ["1-1", "1-2", "2-1", "2-2", "3-1", "3-2", "4-1", "4-2"];
 function AcademicResultsManager() {
   const [departmentGroups, setDepartmentGroups] = useState(null);
   useEffect(() => {
-    api.referenceDepartments().then(setDepartmentGroups).catch(() => {});
+    api.adminDepartments().then(setDepartmentGroups).catch(() => {});
   }, []);
 
   const allDepartments = departmentGroups
@@ -1151,7 +1204,7 @@ function EquipmentBulkImportForm() {
 
   const [departmentGroups, setDepartmentGroups] = useState(null);
   useEffect(() => {
-    api.referenceDepartments().then(setDepartmentGroups).catch(() => {});
+    api.adminDepartments().then(setDepartmentGroups).catch(() => {});
   }, []);
 
   async function handleSubmit(e) {

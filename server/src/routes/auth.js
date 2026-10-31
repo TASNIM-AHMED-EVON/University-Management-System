@@ -206,6 +206,9 @@ router.post("/verify", async (req, res) => {
         role: user.role,
         roll: user.roll,
         department: user.department,
+        // Only meaningful for admins: which kind of admin this is (a department admin's department is in adminDepartment).
+        adminLevel: user.role === "admin" ? user.admin_level || "main" : null,
+        adminDepartment: user.role === "admin" ? user.admin_department || null : null,
       },
     });
   } catch (err) {
@@ -278,6 +281,9 @@ router.post("/login", async (req, res) => {
         role: user.role,
         roll: user.roll,
         department: user.department,
+        // Only meaningful for admins: which kind of admin this is (a department admin's department is in adminDepartment).
+        adminLevel: user.role === "admin" ? user.admin_level || "main" : null,
+        adminDepartment: user.role === "admin" ? user.admin_department || null : null,
       },
     });
   } catch (err) {

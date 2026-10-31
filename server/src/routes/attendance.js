@@ -1,6 +1,7 @@
 const express = require("express");
 const pool = require("../config/db");
 const { requireAuth, requireRole } = require("../middleware/auth");
+const { blockedForDepartment, denialMessage } = require("../services/adminScope");
 const { checkAndNotifyBands } = require("../services/attendanceNotifier");
 
 const router = express.Router();
@@ -200,6 +201,22 @@ router.get("/summary", requireAuth, requireRole("faculty", "admin"), async (req,
 
   if (req.user.role === "faculty" && !(await assertOwnsOfferingTeacher(offeringTeacherId, req.user.id))) {
     return res.status(403).json({ error: "You are not assigned to this course offering" });
+  }
+  if (req.adminScope && req.adminScope.level !== "main") {
+    // Department admins see their own department's courses; administrative admins have no part in this.
+    if (req.adminScope.level === "administrative") return res.status(403).json({ error: denialMessage(req.adminScope) });
+    if (Number.isInteger(Number(offeringTeacherId))) {
+      try {
+        const o = await pool.query(
+          `SELECT co.department FROM course_offering_teachers cot JOIN course_offerings co ON co.id = cot.offering_id WHERE cot.id = $1`,
+          [offeringTeacherId]
+        );
+        if (o.rows.length > 0 && blockedForDepartment(req, res, o.rows[0].department)) return;
+      } catch (err) {
+        console.error(err);
+        return res.status(500).json({ error: "Could not check access to this course" });
+      }
+    }
   }
 
   try {

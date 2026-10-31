@@ -1,7 +1,8 @@
 const express = require("express");
 const multer = require("multer");
 const pool = require("../config/db");
-const { requireAuth, requireRole } = require("../middleware/auth");
+const { requireAuth, requireRole, requireAdminLevel } = require("../middleware/auth");
+const { blockedForDepartment } = require("../services/adminScope");
 const { embedText, embedTexts, toVectorLiteral } = require("../services/embeddingService");
 const { recordSearchOutcome, fulfillMatchingDemand } = require("../services/equipmentDemandService");
 const { extractText } = require("../utils/textExtractor");
@@ -15,7 +16,7 @@ const upload = multer({
 });
 
 /** POST /api/equipment — admin only, register a new equipment/lab record. */
-router.post("/", requireAuth, requireRole("admin"), async (req, res) => {
+router.post("/", requireAuth, requireAdminLevel("main", "department", "administrative"), async (req, res) => {
   const {
     name,
     category,
@@ -27,6 +28,7 @@ router.post("/", requireAuth, requireRole("admin"), async (req, res) => {
     contactPerson,
   } = req.body;
 
+  if (blockedForDepartment(req, res, department || null)) return;
   if (!name || !labRoom) {
     return res.status(400).json({ error: "name and labRoom are required" });
   }
@@ -93,10 +95,11 @@ router.post("/", requireAuth, requireRole("admin"), async (req, res) => {
 router.post(
   "/bulk-upload",
   requireAuth,
-  requireRole("admin"),
+  requireAdminLevel("main", "department", "administrative"),
   upload.single("file"),
   async (req, res) => {
     const { text, labRoom, department, borrowProcedure, contactPerson } = req.body;
+    if (blockedForDepartment(req, res, department || null)) return;
 
     if (!labRoom) {
       return res.status(400).json({ error: "labRoom is required (which lab these items belong to)" });
@@ -256,6 +259,18 @@ router.patch(
   requireRole("admin", "faculty"),
   async (req, res) => {
     const { status } = req.body; // 'approved' | 'rejected' | 'borrowed' | 'returned'
+    if (req.adminScope && Number.isInteger(Number(req.params.id))) {
+      try {
+        const owner = await pool.query(
+          `SELECT e.department FROM equipment_borrow_requests r JOIN equipment e ON e.id = r.equipment_id WHERE r.id = $1`,
+          [req.params.id]
+        );
+        if (owner.rows.length > 0 && blockedForDepartment(req, res, owner.rows[0].department)) return;
+      } catch (err) {
+        console.error(err);
+        return res.status(500).json({ error: "Could not check access to this request" });
+      }
+    }
     const validStatuses = ["approved", "rejected", "borrowed", "returned"];
     if (!validStatuses.includes(status)) {
       return res.status(400).json({ error: `status must be one of: ${validStatuses.join(", ")}` });
