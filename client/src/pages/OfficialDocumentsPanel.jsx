@@ -27,8 +27,8 @@ export default function OfficialDocumentsPanel() {
     <div className="panel">
       <h2>Official Documents</h2>
       <p className="hint">
-        Documents that have been reviewed and approved by the responsible university authority. Each carries a
-        verification code anyone can check.
+        Documents that have been checked and verified by the responsible authority (for department notices, the
+        department head). Each carries a verification code anyone can check.
       </p>
       {error && <p className="error">{error}</p>}
       {rows === null && !error && <p className="hint">Loading…</p>}
@@ -41,12 +41,11 @@ export default function OfficialDocumentsPanel() {
               <div>
                 <strong>{d.title}</strong> <span className="badge badge-approved">Verified</span>
                 <div className="hint">
-                  {d.category_name}
-                  {d.department ? ` · ${d.department}` : ""}
-                  {d.section ? ` · Sec ${d.section}` : ""}
+                  {d.department || "Whole university"}
+                  {d.category_name ? ` · ${d.category_name}` : ""}
                 </div>
                 <div className="hint">
-                  Approved by {d.reviewer_name}
+                  Verified by {d.reviewer_name}
                   {d.reviewer_position ? ` (${d.reviewer_position})` : ""} · {formatDate(d.decided_at)}
                 </div>
                 <div className="hint">

@@ -20,6 +20,8 @@ async function ingestDocumentRecord({
   roleVisibility,
   content,
   uploadedBy,
+  departmentOnly = false, // true => only this department's students may see it (verified department notices)
+  notifyAudience = true,  // false => caller already notified the audience (the verification flow does it itself)
 }) {
   const client = await pool.connect();
   try {
@@ -27,8 +29,8 @@ async function ingestDocumentRecord({
 
     const docResult = await client.query(
       `INSERT INTO documents
-        (title, doc_type, department, session, year_semester, role_visibility, uploaded_by)
-       VALUES ($1,$2,$3,$4,$5,$6,$7)
+        (title, doc_type, department, session, year_semester, role_visibility, uploaded_by, department_only)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
        RETURNING id`,
       [
         title,
@@ -38,6 +40,7 @@ async function ingestDocumentRecord({
         yearSemester || null,
         roleVisibility || "all",
         uploadedBy,
+        Boolean(departmentOnly && department),
       ]
     );
     const documentId = docResult.rows[0].id;
@@ -56,7 +59,7 @@ async function ingestDocumentRecord({
     await client.query("COMMIT");
 
     let metadataNotifiedIds = [];
-    if (docType === "notice") {
+    if (docType === "notice" && notifyAudience) {
       metadataNotifiedIds = await notifyMatchingUsers(documentId, title, department, session, yearSemester);
     }
 

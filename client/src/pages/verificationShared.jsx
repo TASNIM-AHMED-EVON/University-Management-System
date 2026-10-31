@@ -12,7 +12,7 @@ import { api } from "../api/client";
 const STATUS_LABELS = {
   pending_review: "Pending review",
   unrouted: "Needs a reviewer",
-  approved: "Approved",
+  approved: "Verified",
   rejected: "Rejected",
 };
 
@@ -28,10 +28,10 @@ const EVENT_LABELS = {
   routed: "Routed to reviewer",
   unrouted: "No reviewer found",
   reassigned: "Reassigned",
-  approved: "Approved",
+  approved: "Verified",
   rejected: "Rejected",
-  published: "Added to knowledge base",
-  publish_skipped: "Not added to knowledge base",
+  published: "Added to AI assistant",
+  publish_skipped: "Not added to AI assistant",
 };
 
 export function StatusBadge({ status }) {
@@ -137,11 +137,11 @@ export function RequestDetail({ id, onChanged }) {
   const approveMessage = (r) => {
     const kb = r.knowledgeBase;
     const kbText = kb?.published
-      ? " It has been added to the knowledge base."
+      ? " The AI assistant can now answer from it."
       : kb?.reason
-      ? ` Not added to the knowledge base: ${kb.reason}`
+      ? ` (AI assistant not updated: ${kb.reason})`
       : "";
-    return `Approved. Verification code: ${r.verificationCode}.${kbText}`;
+    return `Verified and published. ${r.studentsNotified} student(s) notified. Verification code: ${r.verificationCode}.${kbText}`;
   };
 
   return (
@@ -155,12 +155,12 @@ export function RequestDetail({ id, onChanged }) {
         </div>
         <div>
           <span className="hint">Category</span>
-          <div>{data.category_name}</div>
+          <div>{data.category_name || "—"}</div>
         </div>
         <div>
           <span className="hint">Department / section</span>
           <div>
-            {data.department || "Any department"}
+            {data.department || "Whole university"}
             {data.section ? ` · Section ${data.section}` : ""}
           </div>
         </div>
@@ -195,7 +195,7 @@ export function RequestDetail({ id, onChanged }) {
 
       {data.status === "approved" && (
         <p className="success">
-          Approved by {data.decider_name}
+          Verified by {data.decider_name}
           {data.decider_position ? ` (${data.decider_position})` : ""} on {formatDate(data.decided_at)}. Verification
           code: <strong className="code">{data.verification_code}</strong>
         </p>
@@ -213,18 +213,19 @@ export function RequestDetail({ id, onChanged }) {
         <div className="decision-box">
           <h4>Your decision</h4>
           <p className="hint">
-            Open and read the original file first. Approving seals this exact file under your name and issues a public
-            verification code — it can't be undone.
+            Open and read the original file first. Clicking Verify confirms it is genuine, seals this exact file under
+            your name, and publishes it to {data.department ? `the students of ${data.department}` : "all students"}.
+            This can't be undone.
           </p>
           <textarea
             rows={3}
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="Note (optional when approving, required when rejecting)"
+            placeholder="Note (optional when verifying, required when rejecting)"
           />
           <div className="row-actions">
             <button type="button" disabled={busy} onClick={() => act(() => api.approveDocument(data.id, note), approveMessage)}>
-              Approve
+              Verify
             </button>
             <button
               type="button"
@@ -271,8 +272,8 @@ export function RequestDetail({ id, onChanged }) {
         <div className="decision-box">
           <p className="hint">
             {data.add_to_knowledge_base
-              ? "This approved document hasn't been added to the knowledge base yet."
-              : "The uploader chose not to add this document to the knowledge base."}
+              ? "This verified document hasn't been added to the AI assistant yet."
+              : "The uploader chose not to let the AI assistant use this document."}
           </p>
           <button
             type="button"
@@ -281,11 +282,11 @@ export function RequestDetail({ id, onChanged }) {
             onClick={() =>
               act(
                 () => api.publishVerifiedDocument(data.id),
-                (r) => (r.published ? "Added to the knowledge base." : `Not added: ${r.reason}`)
+                (r) => (r.published ? "Added to the AI assistant." : `Not added: ${r.reason}`)
               )
             }
           >
-            Add to knowledge base
+            Add to AI assistant
           </button>
         </div>
       )}
@@ -388,7 +389,7 @@ export function VerificationLookup({ initialCode = "", canCheckFile = false }) {
                 </>
               )}
               <p>
-                Approved by <strong>{result.reviewer.name}</strong>
+                Verified by <strong>{result.reviewer.name}</strong>
                 {result.reviewer.position ? ` (${result.reviewer.position})` : ""} on {formatDate(result.approvedAt)}.
               </p>
             </>
@@ -406,11 +407,11 @@ export function VerificationLookup({ initialCode = "", canCheckFile = false }) {
 
           {canCheckFile && result.authentic && (
             <div className="copy-check">
-              <p className="hint">Holding a copy? Select it to check it's identical to the approved original.</p>
+              <p className="hint">Holding a copy? Select it to check it's identical to the verified original.</p>
               <input type="file" onChange={checkCopy} />
-              {copyResult === true && <p className="success">✔ This copy is identical to the approved original.</p>}
+              {copyResult === true && <p className="success">✔ This copy is identical to the verified original.</p>}
               {copyResult === false && (
-                <p className="error">✖ This copy differs from the approved original — it may have been altered.</p>
+                <p className="error">✖ This copy differs from the verified original — it may have been altered.</p>
               )}
             </div>
           )}

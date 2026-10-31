@@ -5,7 +5,7 @@ const pool = require("../config/db");
 const { requireAuth, requireRole } = require("../middleware/auth");
 const { extractText } = require("../utils/textExtractor");
 const { ingestDocumentRecord, VALID_DOC_TYPES } = require("../services/documentIngestion");
-const { findReviewer, REVIEWER_ROLES } = require("../services/documentRouter");
+const { findReviewer, resolveReviewer, REVIEWER_ROLES } = require("../services/documentRouter");
 const {
   sha256Hex,
   computeSeal,
@@ -20,14 +20,17 @@ const router = express.Router();
  * Document verification — category-based routing.
  *
  * Flow:
- *   1. An administrator submits a document with a category (+ optional
- *      department / section).                      POST /requests
- *   2. The router picks the most specific matching rule and assigns the
- *      responsible reviewer, who is notified.     (automatic)
- *   3. The reviewer opens it in their queue and approves or rejects it.
- *                                    POST /requests/:id/approve | reject
- *   4. Approval is sealed (HMAC) and gets a public verification code; the
- *      document is then ingested into the RAG knowledge base.
+ *   1. An administrator submits a document for a department (or for the
+ *      whole university).                          POST /requests
+ *   2. It is routed automatically to that DEPARTMENT'S HEAD (assigned under
+ *      /department-heads). University-wide documents, and departments with
+ *      no head yet, fall back to the category routing rules.
+ *   3. The head opens it from their own Review Queue and clicks Verify
+ *      (or rejects it with a reason).   POST /requests/:id/approve | reject
+ *   4. Verifying seals the decision (HMAC), issues a public verification
+ *      code, and PUBLISHES the document: the department's students are
+ *      notified and can see it under Official Documents; other departments'
+ *      students cannot.
  *   5. Anyone can check a code.                   GET  /verify/:code
  * ============================================================ */
 
@@ -125,6 +128,21 @@ function visibleToRole(roleVisibility, role) {
   return role === "admin" || roleVisibility === "all" || roleVisibility === role;
 }
 
+/**
+ * Students only see department documents of their OWN department. Their
+ * department is read from the database (the JWT can be days old).
+ * Staff (admin / faculty / other) are not department-restricted.
+ */
+async function getViewerScope(db, user) {
+  if (user.role !== "student") return { isStudent: false, department: null };
+  const r = await db.query(`SELECT department FROM users WHERE id = $1`, [user.id]);
+  return { isStudent: true, department: r.rows[0]?.department || null };
+}
+
+function scopeLabel(row) {
+  return row.department || row.category_name || "University-wide";
+}
+
 async function loadEligibleReviewer(db, userId) {
   const r = await db.query(
     `SELECT id, full_name, role, position, department
@@ -140,11 +158,11 @@ async function departmentExists(db, name) {
 }
 
 /**
- * After a new routing rule is added, any request that was waiting as
+ * After a new routing rule or department head is added, documents waiting as
  * 'unrouted' may now have a reviewer. Route them automatically so the
  * administrator doesn't have to chase each one by hand.
  */
-async function routeWaitingRequests(client, ruleId) {
+async function routeWaitingRequests(client, reason) {
   const waiting = await client.query(
     `SELECT id, category_id, department, section, uploaded_by, title
      FROM document_verifications
@@ -153,7 +171,7 @@ async function routeWaitingRequests(client, ruleId) {
   );
   let routed = 0;
   for (const row of waiting.rows) {
-    const match = await findReviewer(client, {
+    const match = await resolveReviewer(client, {
       categoryId: row.category_id,
       department: row.department,
       section: row.section,
@@ -166,17 +184,11 @@ async function routeWaitingRequests(client, ruleId) {
        WHERE id = $3`,
       [match.reviewerId, match.ruleId, row.id]
     );
-    await recordEvent(
-      client,
-      row.id,
-      "routed",
-      null,
-      `Automatically routed to ${match.reviewerName} after routing rule #${ruleId} was added`
-    );
+    await recordEvent(client, row.id, "routed", null, `Automatically routed to ${match.reviewerName} (${reason})`);
     await notifyUser(
       client,
       match.reviewerId,
-      "Document awaiting your review",
+      "Document awaiting your verification",
       `"${row.title}" has been routed to you for verification.`
     );
     routed += 1;
@@ -238,6 +250,112 @@ router.delete("/categories/:id", requireAuth, requireRole("admin"), async (req, 
     }
     console.error(err);
     return res.status(500).json({ error: "Could not delete category" });
+  }
+});
+
+/* ============================================================
+ * Department heads (admin) — who verifies each department's documents
+ * ============================================================ */
+
+/** GET /api/verification/department-heads — every department with its head (or none). */
+router.get("/department-heads", requireAuth, requireRole("admin"), async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT d.name AS department, d.kind, f.name AS faculty,
+              h.user_id, u.full_name AS head_name, u.position AS head_position
+       FROM departments d
+       LEFT JOIN faculties f ON f.id = d.faculty_id
+       LEFT JOIN department_heads h ON h.department = d.name
+       LEFT JOIN users u ON u.id = h.user_id
+       ORDER BY f.name NULLS LAST, d.name`
+    );
+    return res.json(result.rows);
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: "Could not load department heads" });
+  }
+});
+
+/**
+ * PUT /api/verification/department-heads — admin. body: { department, userId }
+ * Assigns (or replaces) a department's head. Documents still waiting with the
+ * previous head move to the new one; documents with no reviewer get routed.
+ */
+router.put("/department-heads", requireAuth, requireRole("admin"), async (req, res) => {
+  const department = clean(req.body.department);
+  const userId = parseId(req.body.userId);
+  if (!department || !userId) return res.status(400).json({ error: "department and userId are required" });
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+
+    if (!(await departmentExists(client, department))) {
+      await client.query("ROLLBACK");
+      return res.status(400).json({ error: `"${department}" is not a recognised department name` });
+    }
+    const head = await loadEligibleReviewer(client, userId);
+    if (!head) {
+      await client.query("ROLLBACK");
+      return res.status(400).json({ error: "The head must be a verified administrator, faculty, or staff account" });
+    }
+
+    const previous = await client.query(`SELECT user_id FROM department_heads WHERE department = $1 FOR UPDATE`, [department]);
+    const previousHeadId = previous.rows[0]?.user_id || null;
+
+    await client.query(
+      `INSERT INTO department_heads (department, user_id, assigned_by)
+       VALUES ($1, $2, $3)
+       ON CONFLICT (department) DO UPDATE SET user_id = EXCLUDED.user_id, assigned_by = EXCLUDED.assigned_by, created_at = now()`,
+      [department, userId, req.user.id]
+    );
+
+    // Documents still waiting on the OLD head now go to the new one.
+    let moved = 0;
+    if (previousHeadId && previousHeadId !== userId) {
+      const pending = await client.query(
+        `SELECT id, title FROM document_verifications
+         WHERE status = 'pending_review' AND department = $1 AND assigned_reviewer_id = $2 AND uploaded_by <> $3
+         FOR UPDATE`,
+        [department, previousHeadId, userId]
+      );
+      for (const row of pending.rows) {
+        await client.query(
+          `UPDATE document_verifications SET assigned_reviewer_id = $1, matched_rule_id = NULL, updated_at = now() WHERE id = $2`,
+          [userId, row.id]
+        );
+        await recordEvent(client, row.id, "reassigned", req.user.id, `Head of ${department} changed — now with ${head.full_name}`);
+        await notifyUser(client, userId, "Document awaiting your verification", `"${row.title}" has been routed to you for verification.`);
+        moved += 1;
+      }
+    }
+
+    const routed = await routeWaitingRequests(client, `${head.full_name} was made head of ${department}`);
+    await client.query("COMMIT");
+    return res.json({ department, head: { id: head.id, name: head.full_name }, movedPendingDocuments: moved, routedWaitingDocuments: routed });
+  } catch (err) {
+    await client.query("ROLLBACK");
+    if (err.code === "23505") {
+      return res.status(409).json({ error: "That person is already head of another department. Remove them from it first." });
+    }
+    console.error(err);
+    return res.status(500).json({ error: "Could not assign department head" });
+  } finally {
+    client.release();
+  }
+});
+
+/** DELETE /api/verification/department-heads?department= — admin. Documents already routed keep their reviewer. */
+router.delete("/department-heads", requireAuth, requireRole("admin"), async (req, res) => {
+  const department = clean(req.query.department);
+  if (!department) return res.status(400).json({ error: "department is required" });
+  try {
+    const result = await pool.query(`DELETE FROM department_heads WHERE department = $1 RETURNING department`, [department]);
+    if (result.rows.length === 0) return res.status(404).json({ error: "That department has no head assigned" });
+    return res.json({ message: "Department head removed" });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: "Could not remove department head" });
   }
 });
 
@@ -325,7 +443,7 @@ router.post("/rules", requireAuth, requireRole("admin"), async (req, res) => {
     );
     const ruleId = inserted.rows[0].id;
 
-    const routedCount = await routeWaitingRequests(client, ruleId);
+    const routedCount = await routeWaitingRequests(client, `routing rule #${ruleId} was added`);
     await client.query("COMMIT");
     return res.status(201).json({ id: ruleId, routedWaitingDocuments: routedCount });
   } catch (err) {
@@ -369,8 +487,8 @@ router.delete("/rules/:id", requireAuth, requireRole("admin"), async (req, res) 
 router.post("/requests", requireAuth, requireRole("admin"), uploadSingleFile, async (req, res) => {
   const title = clean(req.body.title);
   const docType = clean(req.body.docType);
-  const categoryId = parseId(req.body.categoryId);
-  const department = clean(req.body.department);
+  const categoryId = parseId(req.body.categoryId); // optional — only used by the fallback rules
+  const department = clean(req.body.department);   // blank = university-wide
   const section = clean(req.body.section);
   const session = clean(req.body.session);
   const yearSemester = clean(req.body.yearSemester);
@@ -378,8 +496,11 @@ router.post("/requests", requireAuth, requireRole("admin"), uploadSingleFile, as
   const addToKnowledgeBase = String(req.body.addToKnowledgeBase ?? "true") !== "false";
 
   if (!req.file) return res.status(400).json({ error: "A file is required (field name: file)" });
-  if (!title || !docType || !categoryId) {
-    return res.status(400).json({ error: "title, docType, and categoryId are required" });
+  if (!title || !docType) {
+    return res.status(400).json({ error: "title and docType are required" });
+  }
+  if (req.body.categoryId && !categoryId) {
+    return res.status(400).json({ error: "Invalid category" });
   }
   if (title.length > 200) return res.status(400).json({ error: "title must be 200 characters or fewer" });
   if (!VALID_DOC_TYPES.includes(docType)) {
@@ -404,10 +525,14 @@ router.post("/requests", requireAuth, requireRole("admin"), uploadSingleFile, as
   try {
     await client.query("BEGIN");
 
-    const category = await client.query(`SELECT name FROM document_categories WHERE id = $1`, [categoryId]);
-    if (category.rows.length === 0) {
-      await client.query("ROLLBACK");
-      return res.status(400).json({ error: "Unknown category" });
+    let categoryName = null;
+    if (categoryId) {
+      const category = await client.query(`SELECT name FROM document_categories WHERE id = $1`, [categoryId]);
+      if (category.rows.length === 0) {
+        await client.query("ROLLBACK");
+        return res.status(400).json({ error: "Unknown category" });
+      }
+      categoryName = category.rows[0].name;
     }
     if (department && !(await departmentExists(client, department))) {
       await client.query("ROLLBACK");
@@ -415,7 +540,8 @@ router.post("/requests", requireAuth, requireRole("admin"), uploadSingleFile, as
     }
 
     // Route first, then insert once with the final status.
-    const match = await findReviewer(client, {
+    // Department head first; category rules only as a fallback.
+    const match = await resolveReviewer(client, {
       categoryId,
       department,
       section,
@@ -458,18 +584,23 @@ router.post("/requests", requireAuth, requireRole("admin"), uploadSingleFile, as
       [requestId, req.file.buffer]
     );
 
-    await recordEvent(client, requestId, "submitted", req.user.id, `Submitted "${title}" (${category.rows[0].name})`);
+    const scope = department || categoryName || "University-wide";
+    await recordEvent(client, requestId, "submitted", req.user.id, `Submitted "${title}" (${scope})`);
 
     if (match) {
       const selfNote = match.skippedSelf
-        ? " (your own routing rule was skipped — nobody reviews their own document)"
+        ? " (the uploader can't verify their own document, so their own assignment was skipped)"
         : "";
-      await recordEvent(client, requestId, "routed", null, `Routed to ${match.reviewerName} by routing rule #${match.ruleId}${selfNote}`);
+      const how =
+        match.via === "department_head"
+          ? `Routed to ${match.reviewerName}, head of ${department}`
+          : `Routed to ${match.reviewerName} by routing rule #${match.ruleId}`;
+      await recordEvent(client, requestId, "routed", null, `${how}${selfNote}`);
       await notifyUser(
         client,
         match.reviewerId,
-        "Document awaiting your review",
-        `"${title}" (${category.rows[0].name}) has been routed to you for verification.`
+        "Document awaiting your verification",
+        `"${title}" (${scope}) has been routed to you for verification.`
       );
     } else {
       await recordEvent(
@@ -477,7 +608,9 @@ router.post("/requests", requireAuth, requireRole("admin"), uploadSingleFile, as
         requestId,
         "unrouted",
         null,
-        "No routing rule matches this category / department / section. An administrator must add a rule or assign a reviewer."
+        department
+          ? `${department} has no department head assigned (and no routing rule applies). Assign a head or a reviewer.`
+          : "No routing rule matches this university-wide document. Add a routing rule or assign a reviewer."
       );
     }
 
@@ -506,7 +639,7 @@ const LIST_COLUMNS = `
 
 const LIST_JOINS = `
   FROM document_verifications v
-  JOIN document_categories c ON c.id = v.category_id
+  LEFT JOIN document_categories c ON c.id = v.category_id
   JOIN users up ON up.id = v.uploaded_by
   LEFT JOIN users rv ON rv.id = v.assigned_reviewer_id`;
 
@@ -575,7 +708,7 @@ router.get("/requests/:id", requireAuth, async (req, res) => {
               rv.full_name AS reviewer_name, rv.position AS reviewer_position,
               dc.full_name AS decider_name, dc.position AS decider_position
        FROM document_verifications v
-       JOIN document_categories c ON c.id = v.category_id
+       LEFT JOIN document_categories c ON c.id = v.category_id
        JOIN users up ON up.id = v.uploaded_by
        LEFT JOIN users rv ON rv.id = v.assigned_reviewer_id
        LEFT JOIN users dc ON dc.id = v.decided_by
@@ -620,7 +753,7 @@ router.get("/requests/:id/file", requireAuth, async (req, res) => {
 
   try {
     const result = await pool.query(
-      `SELECT v.uploaded_by, v.assigned_reviewer_id, v.decided_by, v.status, v.role_visibility,
+      `SELECT v.uploaded_by, v.assigned_reviewer_id, v.decided_by, v.status, v.role_visibility, v.department,
               v.original_filename, v.mime_type, f.content
        FROM document_verifications v
        JOIN document_verification_files f ON f.verification_id = v.id
@@ -628,8 +761,12 @@ router.get("/requests/:id/file", requireAuth, async (req, res) => {
       [id]
     );
     const row = result.rows[0];
+    const scope = await getViewerScope(pool, req.user);
+    const inScope = !scope.isStudent || row?.department == null || row?.department === scope.department;
     const allowed =
-      row && (canViewRequest(row, req.user) || (row.status === "approved" && visibleToRole(row.role_visibility, req.user.role)));
+      row &&
+      (canViewRequest(row, req.user) ||
+        (row.status === "approved" && visibleToRole(row.role_visibility, req.user.role) && inScope));
     if (!allowed) return res.status(404).json({ error: "File not found" });
 
     const asciiName = row.original_filename.replace(/[^\x20-\x7e]/g, "_").replace(/["\\]/g, "_");
@@ -695,6 +832,7 @@ router.post("/requests/:id/approve", requireAuth, requireRole(...STAFF_ROLES), a
   const client = await pool.connect();
   let approvedId = null;
   let code = null;
+  let studentsNotified = 0;
   try {
     await client.query("BEGIN");
     const locked = await lockRequestForDecision(client, req, res);
@@ -722,13 +860,33 @@ router.post("/requests/:id/approve", requireAuth, requireRole(...STAFF_ROLES), a
        WHERE id = $6`,
       [reviewer.id, decidedAt, note, code, seal, row.id]
     );
-    await recordEvent(client, row.id, "approved", reviewer.id, note || "Approved");
+    await recordEvent(client, row.id, "approved", reviewer.id, note || "Verified");
     await notifyUser(
       client,
       row.uploaded_by,
-      "Document approved",
-      `"${row.title}" was approved by ${reviewer.full_name}. Verification code: ${code}`
+      "Document verified",
+      `"${row.title}" was verified by ${reviewer.full_name}. Verification code: ${code}`
     );
+
+    // PUBLISH: tell the audience in the same transaction as the decision, so
+    // students are notified even if the AI knowledge-base step later fails.
+    // Blank department = whole university; session / term narrow it further.
+    const audience = await client.query(
+      `INSERT INTO notifications (user_id, title, body, kind)
+       SELECT id, $1, $2, 'notice' FROM users
+       WHERE role = 'student'
+         AND ($3::text IS NULL OR department = $3)
+         AND ($4::text IS NULL OR session = $4)
+         AND ($5::text IS NULL OR year_semester = $5)`,
+      [
+        row.title,
+        `A verified notice${row.department ? ` for ${row.department}` : ""} has been published: ${row.title}`,
+        row.department,
+        row.session,
+        row.year_semester,
+      ]
+    );
+    studentsNotified = audience.rowCount;
 
     await client.query("COMMIT");
     approvedId = row.id;
@@ -745,7 +903,7 @@ router.post("/requests/:id/approve", requireAuth, requireRole(...STAFF_ROLES), a
   // best-effort follow-up: if the embedding service is down, the document is
   // still officially approved and an admin can retry the publish later.
   const knowledgeBase = await publishToKnowledgeBase(approvedId, null, { onlyIfRequested: true });
-  return res.json({ status: "approved", verificationCode: code, knowledgeBase });
+  return res.json({ status: "approved", verificationCode: code, studentsNotified, knowledgeBase });
 });
 
 /** POST /api/verification/requests/:id/reject — assigned reviewer only. body: { note } (required) */
@@ -841,7 +999,7 @@ router.post("/requests/:id/reassign", requireAuth, requireRole("admin"), async (
     await notifyUser(
       client,
       reviewer.id,
-      "Document awaiting your review",
+      "Document awaiting your verification",
       `"${row.title}" has been assigned to you for verification.`
     );
 
@@ -884,7 +1042,7 @@ async function publishToKnowledgeBase(requestId, actorId, { onlyIfRequested = fa
     const row = result.rows[0];
     if (!row || row.status !== "approved") {
       await client.query("ROLLBACK");
-      return { published: false, reason: "Only approved documents can be published" };
+      return { published: false, reason: "Only verified documents can be published" };
     }
     if (row.published_document_id) {
       await client.query("ROLLBACK");
@@ -892,7 +1050,7 @@ async function publishToKnowledgeBase(requestId, actorId, { onlyIfRequested = fa
     }
     if (onlyIfRequested && !row.add_to_knowledge_base) {
       await client.query("ROLLBACK");
-      return { published: false, reason: "Not requested — the uploader chose not to add this document to the knowledge base" };
+      return { published: false, reason: "Not requested — the uploader chose not to let the AI assistant use this document" };
     }
 
     try {
@@ -910,13 +1068,15 @@ async function publishToKnowledgeBase(requestId, actorId, { onlyIfRequested = fa
         roleVisibility: row.role_visibility,
         content,
         uploadedBy: row.uploaded_by,
+        departmentOnly: Boolean(row.department), // a verified department notice stays inside that department
+        notifyAudience: false,                    // students were already notified when it was verified
       });
 
       await client.query(
         `UPDATE document_verifications SET published_document_id = $1, updated_at = now() WHERE id = $2`,
         [ingested.documentId, requestId]
       );
-      await recordEvent(client, requestId, "published", actorId, `Added to the knowledge base (${ingested.chunkCount} chunks)`);
+      await recordEvent(client, requestId, "published", actorId, `Added to the AI assistant's knowledge base (${ingested.chunkCount} chunks)`);
       await client.query("COMMIT");
       return { published: true, documentId: ingested.documentId, chunkCount: ingested.chunkCount };
     } catch (err) {
@@ -942,7 +1102,7 @@ router.post("/requests/:id/publish", requireAuth, requireRole("admin"), async (r
   if (!id) return res.status(400).json({ error: "Invalid request id" });
 
   const outcome = await publishToKnowledgeBase(id, req.user.id);
-  if (!outcome.published && outcome.reason === "Only approved documents can be published") {
+  if (!outcome.published && outcome.reason === "Only verified documents can be published") {
     return res.status(409).json(outcome);
   }
   return res.json(outcome);
@@ -956,20 +1116,22 @@ router.post("/requests/:id/publish", requireAuth, requireRole("admin"), async (r
 router.get("/official", requireAuth, async (req, res) => {
   const department = clean(req.query.department);
   try {
+    const scope = await getViewerScope(pool, req.user); // students only see their own department's documents
     const result = await pool.query(
       `SELECT v.id, v.title, v.doc_type, v.department, v.section, v.decided_at,
               v.verification_code, v.original_filename, v.file_size,
               c.name AS category_name,
               dc.full_name AS reviewer_name, dc.position AS reviewer_position
        FROM document_verifications v
-       JOIN document_categories c ON c.id = v.category_id
+       LEFT JOIN document_categories c ON c.id = v.category_id
        JOIN users dc ON dc.id = v.decided_by
        WHERE v.status = 'approved'
          AND ($1 = 'admin' OR v.role_visibility = 'all' OR v.role_visibility = $1)
          AND ($2::text IS NULL OR v.department = $2)
+         AND ($3::boolean = FALSE OR v.department IS NULL OR v.department = $4::text)
        ORDER BY v.decided_at DESC
        LIMIT 200`,
-      [req.user.role, department]
+      [req.user.role, department, scope.isStudent, scope.department]
     );
     return res.json(result.rows);
   } catch (err) {
@@ -1000,7 +1162,7 @@ async function loadApprovedByCode(code) {
   const result = await pool.query(
     `SELECT v.*, c.name AS category_name, dc.full_name AS reviewer_name, dc.position AS reviewer_position
      FROM document_verifications v
-     JOIN document_categories c ON c.id = v.category_id
+     LEFT JOIN document_categories c ON c.id = v.category_id
      JOIN users dc ON dc.id = v.decided_by
      WHERE v.verification_code = $1 AND v.status = 'approved'`,
     [code]

@@ -34,8 +34,9 @@ export default function ReviewQueuePanel() {
     <div className="panel">
       <h2>Review Queue</h2>
       <p className="hint">
-        Documents routed to you for verification. Open the original file, then approve or reject it. Your approval is
-        recorded under your name and sealed against the exact file you reviewed.
+        Documents routed to you for verification — for example, notices for the department you head. Open the original
+        file, then click Verify to publish it to the students, or reject it with a reason. Your decision is recorded
+        under your name and sealed against the exact file you reviewed.
       </p>
       {error && <p className="error">{error}</p>}
       {rows === null && !error && <p className="hint">Loading…</p>}
@@ -70,8 +71,7 @@ function QueueItem({ row: r, open, onToggle, onChanged }) {
         <div>
           <strong>{r.title}</strong>
           <div className="hint">
-            {r.category_name}
-            {r.department ? ` · ${r.department}` : ""}
+            {r.department || r.category_name || "Whole university"}
             {r.section ? ` · Sec ${r.section}` : ""} · from {r.uploader_name} · {formatDate(r.created_at)}
           </div>
         </div>

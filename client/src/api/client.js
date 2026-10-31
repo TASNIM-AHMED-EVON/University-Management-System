@@ -148,6 +148,11 @@ export const api = {
   addVerificationCategory: (payload) => request("/verification/categories", { method: "POST", body: payload }),
   deleteVerificationCategory: (id) => request(`/verification/categories/${id}`, { method: "DELETE" }),
   verificationReviewers: () => request("/verification/reviewers"),
+  departmentHeads: () => request("/verification/department-heads"),
+  setDepartmentHead: (department, userId) =>
+    request("/verification/department-heads", { method: "PUT", body: { department, userId } }),
+  removeDepartmentHead: (department) =>
+    request(`/verification/department-heads?department=${encodeURIComponent(department)}`, { method: "DELETE" }),
   verificationRules: () => request("/verification/rules"),
   addVerificationRule: (payload) => request("/verification/rules", { method: "POST", body: payload }),
   deleteVerificationRule: (id) => request(`/verification/rules/${id}`, { method: "DELETE" }),

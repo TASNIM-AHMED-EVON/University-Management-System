@@ -61,19 +61,30 @@ router.post("/", requireAuth, async (req, res) => {
     const queryEmbedding = await embedText(searchQuery);
     const vectorLiteral = toVectorLiteral(queryEmbedding);
 
+    // 3c-pre. Department-only documents (verified department notices) must
+    //     never reach students of other departments. Read the student's
+    //     CURRENT department from the database (the JWT can be days old).
+    const isStudent = req.user.role === "student";
+    let viewerDepartment = null;
+    if (isStudent) {
+      const u = await pool.query("SELECT department FROM users WHERE id = $1", [req.user.id]);
+      viewerDepartment = u.rows[0]?.department || null;
+    }
+
     // 3c. Hybrid retrieval: cosine similarity (pgvector/HNSW) + keyword
     //     search (Postgres full-text), combined into one score.
     const sql = `
       WITH ranked AS (
         SELECT dc.id, dc.document_id, dc.chunk_text,
                d.title AS document_title, d.doc_type, d.department,
-               d.session, d.year_semester, d.role_visibility,
+               d.session, d.year_semester, d.role_visibility, d.department_only,
                (dc.embedding <=> $1::vector) AS distance,
                ts_rank(dc.tsv, plainto_tsquery('english', $2)) AS keyword_rank
         FROM document_chunks dc
         JOIN documents d ON d.id = dc.document_id
         WHERE (d.role_visibility = 'all' OR d.role_visibility = $3)
           AND ($4::text IS NULL OR d.department = $4)
+          AND (d.department_only = FALSE OR $5::boolean = FALSE OR d.department = $6::text)
       ),
       normalized AS (
         SELECT *,
@@ -93,6 +104,8 @@ router.post("/", requireAuth, async (req, res) => {
       searchQuery,
       req.user.role,
       department || null,
+      isStudent,
+      viewerDepartment,
     ]);
     const chunks = result.rows;
 
@@ -136,8 +149,10 @@ router.post("/", requireAuth, async (req, res) => {
       relevance: Number(c.combined_score.toFixed(2)),
     }));
 
-    // 3h. Cache this result for future near-duplicate questions.
-    await storeCachedAnswer(question, rawVectorLiteral, answer, sources, req.user.role, department || null);
+    // 3h. Cache this result for future near-duplicate questions — but never
+    //     an answer built from department-only documents, because the cache
+    //     is shared across departments.
+    if (!topChunks.some((c) => c.department_only)) await storeCachedAnswer(question, rawVectorLiteral, answer, sources, req.user.role, department || null);
 
     await logQuery(req.user.id, question, rawVectorLiteral, true, topScore, false);
 

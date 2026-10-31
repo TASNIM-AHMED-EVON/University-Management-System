@@ -15,7 +15,7 @@ export default function VerifyDocument() {
     <div className="auth-page">
       <h1>Verify a document</h1>
       <p className="hint">
-        Enter the verification code printed on or sent with an official KUET document to confirm it was approved by the
+        Enter the verification code printed on or sent with an official KUET document to confirm it was verified by the
         responsible authority and hasn't been altered.
       </p>
       <VerificationLookup initialCode={code || ""} canCheckFile={Boolean(user)} />

@@ -239,3 +239,8 @@ button.danger { background: #c0392b; }
 .chip-x:hover { color: #c0392b; }
 .inline-form { flex-direction: row !important; align-items: center; }
 .inline-form input { padding: 8px 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; }
+
+.filter-input { padding: 8px 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; margin: 4px 0 10px; width: 100%; max-width: 320px; }
+.more-options { margin: 6px 0; padding: 8px 12px; border: 1px dashed #cfd5e3; border-radius: 8px; }
+.more-options summary { cursor: pointer; color: #555; font-size: 14px; }
+.more-options label { margin-top: 10px; }

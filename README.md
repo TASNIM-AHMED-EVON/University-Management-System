@@ -132,33 +132,35 @@ All backend JS files pass `node --check`, the server boots and responds on `/hea
 
 ---
 
-## Document verification (category-based routing)
+## Document verification (department-head workflow)
 
-Documents uploaded by an administrator can be sent through a review step so they are only treated as **official** once the responsible authority has authenticated them.
+A notice only becomes official once the responsible authority has checked it. For a department notice, that authority is the **head of the department**.
 
 **How it works**
 
-1. An administrator submits a document (Admin tab → *Document Verification*) and picks a **category**, plus an optional **department** and **section**.
-2. The system matches the submission against the **routing rules** and forwards it to the responsible reviewer. When several rules fit, the most specific wins: *category + department + section* → *category + department* → *category + section* → *category only*.
-3. The reviewer is notified and finds it in their **Review Queue** tab. They open the original file, then approve or reject it (a reason is required to reject).
-4. Approval is **sealed**: the file's SHA-256 plus the reviewer, decision and timestamp are signed with an HMAC, and a public **verification code** (`KUET-XXXX-XXXX-XXXX`) is issued.
-5. Approved documents appear under **Official Documents** for everyone allowed to see them, and (unless the uploader opted out) are ingested into the RAG knowledge base through the same pipeline as every other document.
+1. An admin assigns each department's head once (Admin tab → *Document verification* → *Department heads*).
+2. An admin submits a notice and picks its department, e.g. *Computer Science and Engineering*. No other routing choice is needed — the notice goes straight to that department's head, who is notified.
+3. The head opens it from their own account (**Review Queue** tab), reads the original file, and clicks **Verify** (or rejects it with a reason).
+4. On Verify, the notice is **published to that department's students**: they are notified, and it appears in their **Official Documents** tab. Students of other departments do not see it — not in the list, not in downloads, and not through the AI assistant.
+5. The verification is sealed and gets a public code (`KUET-XXXX-XXXX-XXXX`) that anyone can check at `/verify-document` — no login needed.
+
+Whole-university notices (no department) are published to all students. They are routed by the **fallback category rules** (Admin tab) or assigned by hand, and the same applies to a department that has no head yet. Such notices wait as *Needs a reviewer* until a head or rule exists, then route automatically.
 
 **Safeguards**
 
-- **Four-eyes rule** — nobody reviews their own upload. Enforced in routing, in the API, and by database `CHECK` constraints.
-- **Tamper evidence** — `GET /api/verification/verify/:code` (public, no login) recomputes the seal and re-hashes the stored file. Editing the approval record or swapping the file makes the check fail. Logged-in users can also upload a copy they hold to confirm it is byte-identical to the approved original.
-- **Unrouted documents** (no rule matches) wait visibly as *Needs a reviewer*; adding a matching rule routes them automatically, or an admin can assign one by hand.
-- Every step is recorded in a per-document **timeline**; reviewers and uploaders are notified at each stage.
-- Public verification of restricted documents (visibility other than *Everyone*) hides the title and category.
+- **Nobody verifies their own upload** — enforced in routing, in the API, and by database constraints.
+- **Tamper evidence** — the file's SHA-256 plus the verifier, decision and time are HMAC-signed. Editing the record or swapping the file makes the public check fail. Logged-in users can also test a copy they hold against the verified original.
+- **Department scoping is enforced server-side** — the Official Documents list, file download, and AI assistant retrieval all restrict a student to their own department's notices (their *current* department is read from the database, not the login token). Answers built from department-only notices are never cached across departments.
+- **Changing a head** moves that department's still-pending notices to the new head. One person can head only one department.
+- Every step is recorded in a per-document **timeline**, with notifications to the head, the uploader, and the students.
 
-**Setup for this feature**
+**Setup**
 
-1. Run `db/migrations/008_document_verification.sql` in the Supabase SQL editor (after 007).
-2. Add a secret to `server/.env` used to seal approvals — keep it stable, since changing it invalidates existing seals:
+1. In the Supabase SQL editor run, in order: `db/migrations/008_document_verification.sql`, then `db/migrations/009_department_heads.sql`.
+2. Add a secret to `server/.env` used to seal verifications — keep it stable; changing it invalidates existing seals:
    ```
    VERIFICATION_SEAL_SECRET=<long random string>   # falls back to JWT_SECRET if unset
    ```
-3. In the Admin tab, add at least one routing rule (category → reviewer). Reviewers can be any verified admin, faculty, or staff account.
+3. In the Admin tab, assign a head for each department. Heads can be any verified admin, faculty, or staff account.
 
-Files are stored in the database (`bytea`, max 15 MB each; PDF, DOCX, TXT, PNG, JPG) so nothing depends on server disk. The existing *Publish Notice / Upload Document* form is unchanged and still publishes immediately without review.
+Files are stored in the database (`bytea`, max 15 MB; PDF, DOCX, TXT, PNG, JPG). The existing *Publish Notice / Upload Document* form is unchanged and still publishes immediately without review.

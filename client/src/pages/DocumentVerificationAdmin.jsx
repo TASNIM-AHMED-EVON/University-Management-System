@@ -6,9 +6,10 @@ const TERM_CODES = ["1-1", "1-2", "2-1", "2-2", "3-1", "3-2", "4-1", "4-2"];
 
 /**
  * Admin-side document verification:
- *   1. Submit a document -> it is routed automatically to the responsible reviewer
- *   2. Manage the categories + routing rules that decide who that reviewer is
- *   3. Monitor every request, assign a reviewer when no rule matched
+ *   1. Department heads — who verifies each department's notices
+ *   2. Submit a notice — it goes to that department's head automatically
+ *   3. Monitor every request; assign a reviewer by hand when nobody matched
+ *   4. Fallback routing rules for university-wide documents
  */
 export default function DocumentVerificationAdmin() {
   const [refreshKey, setRefreshKey] = useState(0);
@@ -16,13 +17,18 @@ export default function DocumentVerificationAdmin() {
 
   const [categories, setCategories] = useState([]);
   const [departmentGroups, setDepartmentGroups] = useState(null);
+  const [heads, setHeads] = useState([]);
 
   function loadCategories() {
     api.verificationCategories().then(setCategories).catch(() => {});
   }
+  function loadHeads() {
+    api.departmentHeads().then(setHeads).catch(() => {});
+  }
 
   useEffect(() => {
     loadCategories();
+    loadHeads();
     api.referenceDepartments().then(setDepartmentGroups).catch(() => {});
   }, []);
 
@@ -30,12 +36,18 @@ export default function DocumentVerificationAdmin() {
     <section>
       <h3>Document Verification</h3>
       <p className="hint">
-        Documents must be reviewed and authenticated by the responsible authority before they are official. Submit a
-        document below: the system routes it by category, department and section to the right reviewer, who approves or
-        rejects it. Only approved documents become official and enter the knowledge base.
+        A notice for a department goes to that department's head. The head opens it from their own account and clicks{" "}
+        <strong>Verify</strong>; only then is it published to that department's students. Step 1: assign each
+        department's head. Step 2: submit notices.
       </p>
 
-      <SubmitDocumentForm categories={categories} departmentGroups={departmentGroups} onSubmitted={bump} />
+      <DepartmentHeadsManager heads={heads} onChanged={() => { loadHeads(); bump(); }} />
+      <SubmitDocumentForm
+        categories={categories}
+        departmentGroups={departmentGroups}
+        heads={heads}
+        onSubmitted={bump}
+      />
       <RequestMonitor refreshKey={refreshKey} />
       <RoutingManager
         categories={categories}
@@ -75,16 +87,143 @@ function DepartmentSelect({ value, onChange, departmentGroups, anyLabel }) {
 
 /* ------------------------------------------------------------------ */
 
-function SubmitDocumentForm({ categories, departmentGroups, onSubmitted }) {
+function DepartmentHeadsManager({ heads, onChanged }) {
+  const [reviewers, setReviewers] = useState([]);
+  const [filter, setFilter] = useState("");
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    api.verificationReviewers().then(setReviewers).catch(() => {});
+  }, []);
+
+  const shown = heads.filter((h) => h.department.toLowerCase().includes(filter.trim().toLowerCase()));
+  const assigned = heads.filter((h) => h.user_id).length;
+
+  async function assign(department, userId) {
+    setError("");
+    setMessage("");
+    try {
+      const r = await api.setDepartmentHead(department, Number(userId));
+      const extra = [];
+      if (r.movedPendingDocuments) extra.push(`${r.movedPendingDocuments} pending document(s) moved to them`);
+      if (r.routedWaitingDocuments) extra.push(`${r.routedWaitingDocuments} waiting document(s) routed to them`);
+      setMessage(`${r.head.name} is now head of ${department}.${extra.length ? ` ${extra.join("; ")}.` : ""}`);
+      onChanged();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function remove(department) {
+    if (!window.confirm(`Remove the head of ${department}? Notices already sent to them stay with them.`)) return;
+    setError("");
+    setMessage("");
+    try {
+      await api.removeDepartmentHead(department);
+      onChanged();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  return (
+    <div className="subsection">
+      <h4>Department heads</h4>
+      <p className="hint">
+        The head of a department verifies every notice submitted for that department. Choose a faculty or staff
+        account for each department ({assigned} of {heads.length} assigned). One person can head only one department,
+        and nobody can verify their own upload.
+      </p>
+      {error && <p className="error">{error}</p>}
+      {message && <p className="success">{message}</p>}
+      <input
+        className="filter-input"
+        value={filter}
+        onChange={(e) => setFilter(e.target.value)}
+        placeholder="Filter departments…"
+        aria-label="Filter departments"
+      />
+      <table>
+        <thead>
+          <tr>
+            <th>Department</th>
+            <th>Head</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {shown.map((h) => (
+            <HeadRow key={h.department} head={h} reviewers={reviewers} onAssign={assign} onRemove={remove} />
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function HeadRow({ head, reviewers, onAssign, onRemove }) {
+  const [choice, setChoice] = useState("");
+  // People from this department first, then everyone else.
+  const sorted = [...reviewers].sort(
+    (a, b) => Number(b.department === head.department) - Number(a.department === head.department)
+  );
+  return (
+    <tr>
+      <td>{head.department.replace(/^Department of /, "")}</td>
+      <td>
+        {head.head_name ? (
+          <>
+            <strong>{head.head_name}</strong>
+            {head.head_position && <div className="hint">{head.head_position}</div>}
+          </>
+        ) : (
+          <span className="hint">— not assigned —</span>
+        )}
+      </td>
+      <td>
+        <div className="row-actions">
+          <select value={choice} onChange={(e) => setChoice(e.target.value)} aria-label={`Head of ${head.department}`}>
+            <option value="">{head.head_name ? "Change to…" : "Choose head…"}</option>
+            {sorted.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.full_name}
+                {r.position ? ` — ${r.position}` : ` (${r.role})`}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            disabled={!choice}
+            onClick={() => {
+              onAssign(head.department, choice);
+              setChoice("");
+            }}
+          >
+            {head.head_name ? "Change" : "Assign"}
+          </button>
+          {head.head_name && (
+            <button type="button" className="secondary" onClick={() => onRemove(head.department)}>
+              Remove
+            </button>
+          )}
+        </div>
+      </td>
+    </tr>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+
+function SubmitDocumentForm({ categories, departmentGroups, heads, onSubmitted }) {
   const [form, setForm] = useState({
     title: "",
     docType: "notice",
-    categoryId: "",
     department: "",
+    categoryId: "",
     section: "",
     session: "",
     yearSemester: "",
-    roleVisibility: "all",
     addToKnowledgeBase: true,
   });
   const [file, setFile] = useState(null);
@@ -95,6 +234,23 @@ function SubmitDocumentForm({ categories, departmentGroups, onSubmitted }) {
 
   function update(field, value) {
     setForm((f) => ({ ...f, [field]: value }));
+  }
+
+  // Who will be asked to verify this? Shown before submitting so there are no surprises.
+  const head = heads.find((h) => h.department === form.department);
+  let routingPreview;
+  if (form.department && head?.head_name) {
+    routingPreview = { ok: true, text: `Will be sent to ${head.head_name}, head of ${form.department}, for verification.` };
+  } else if (form.department) {
+    routingPreview = {
+      ok: false,
+      text: `${form.department} has no head assigned yet. Assign one above — until then this notice will wait.`,
+    };
+  } else {
+    routingPreview = {
+      ok: false,
+      text: "Whole-university notice: it is routed by the fallback rules below (choose a category under More options), or you assign a reviewer by hand.",
+    };
   }
 
   async function handleSubmit(e) {
@@ -110,11 +266,11 @@ function SubmitDocumentForm({ categories, departmentGroups, onSubmitted }) {
       const result = await api.submitForVerification(file, { ...form, addToKnowledgeBase: String(form.addToKnowledgeBase) });
       if (result.assignedReviewer) {
         setMessageIsWarning(false);
-        setMessage(`Submitted and routed to ${result.assignedReviewer.name}. They've been notified.`);
+        setMessage(`Sent to ${result.assignedReviewer.name} for verification. They've been notified.`);
       } else {
         setMessageIsWarning(true);
         setMessage(
-          "Submitted, but no routing rule matches this category / department / section. Add a rule below, or open the document in the list and assign a reviewer."
+          "Submitted, but nobody is assigned to verify it yet. Assign a department head above, or open it in the list below and assign a reviewer."
         );
       }
       setForm((f) => ({ ...f, title: "" }));
@@ -130,7 +286,7 @@ function SubmitDocumentForm({ categories, departmentGroups, onSubmitted }) {
 
   return (
     <div className="subsection">
-      <h4>Submit a document for verification</h4>
+      <h4>Submit a notice for verification</h4>
       <form onSubmit={handleSubmit}>
         <label>
           Title
@@ -141,33 +297,16 @@ function SubmitDocumentForm({ categories, departmentGroups, onSubmitted }) {
           <input type="file" accept=".pdf,.docx,.txt,.png,.jpg,.jpeg" onChange={(e) => setFile(e.target.files?.[0] || null)} />
         </label>
         <label>
-          Category (decides who reviews it)
-          <select value={form.categoryId} onChange={(e) => update("categoryId", e.target.value)} required>
-            <option value="">Choose a category…</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Department
+          Which department is this notice for?
           <DepartmentSelect
             value={form.department}
             onChange={(v) => update("department", v)}
             departmentGroups={departmentGroups}
-            anyLabel="Not department-specific"
+            anyLabel="Whole university (all students)"
           />
         </label>
-        <label>
-          Section
-          <select value={form.section} onChange={(e) => update("section", e.target.value)}>
-            <option value="">All / no section</option>
-            <option value="A">Section A</option>
-            <option value="B">Section B</option>
-          </select>
-        </label>
+        <p className={routingPreview.ok ? "success" : "hint warning"}>{routingPreview.text}</p>
+
         <label>
           Document type
           <select value={form.docType} onChange={(e) => update("docType", e.target.value)}>
@@ -180,20 +319,11 @@ function SubmitDocumentForm({ categories, departmentGroups, onSubmitted }) {
           </select>
         </label>
         <label>
-          Who may see it once approved
-          <select value={form.roleVisibility} onChange={(e) => update("roleVisibility", e.target.value)}>
-            <option value="all">Everyone</option>
-            <option value="student">Students only</option>
-            <option value="faculty">Faculty only</option>
-            <option value="admin">Administrators only</option>
-          </select>
-        </label>
-        <label>
-          Target session (optional, e.g. 2022)
+          Only for one session? (optional, e.g. 2022)
           <input value={form.session} onChange={(e) => update("session", e.target.value)} />
         </label>
         <label>
-          Target term (optional)
+          Only for one term? (optional)
           <select value={form.yearSemester} onChange={(e) => update("yearSemester", e.target.value)}>
             <option value="">All terms</option>
             {TERM_CODES.map((t) => (
@@ -209,8 +339,31 @@ function SubmitDocumentForm({ categories, departmentGroups, onSubmitted }) {
             checked={form.addToKnowledgeBase}
             onChange={(e) => update("addToKnowledgeBase", e.target.checked)}
           />
-          Add to the assistant's knowledge base (and notify targeted students) once approved
+          Also let the AI assistant answer questions from this notice (only for that department's students)
         </label>
+
+        <details className="more-options">
+          <summary>More options — fallback routing for whole-university documents</summary>
+          <label>
+            Category
+            <select value={form.categoryId} onChange={(e) => update("categoryId", e.target.value)}>
+              <option value="">None</option>
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Section
+            <select value={form.section} onChange={(e) => update("section", e.target.value)}>
+              <option value="">All / no section</option>
+              <option value="A">Section A</option>
+              <option value="B">Section B</option>
+            </select>
+          </label>
+        </details>
 
         {error && <p className="error">{error}</p>}
         {message && <p className={messageIsWarning ? "hint warning" : "success"}>{message}</p>}
@@ -228,7 +381,7 @@ const STATUS_FILTERS = [
   { value: "", label: "All" },
   { value: "unrouted", label: "Needs a reviewer" },
   { value: "pending_review", label: "Pending review" },
-  { value: "approved", label: "Approved" },
+  { value: "approved", label: "Verified" },
   { value: "rejected", label: "Rejected" },
 ];
 
@@ -301,9 +454,9 @@ function FragmentRow({ row, open, onToggle, onChanged }) {
           </div>
         </td>
         <td>
-          {row.category_name}
+          {row.department || "Whole university"}
           <div className="hint">
-            {row.department || "Any department"}
+            {row.category_name || ""}
             {row.section ? ` · Sec ${row.section}` : ""}
           </div>
         </td>
@@ -410,17 +563,17 @@ function RoutingManager({ categories, departmentGroups, onCategoriesChanged, onR
 
   return (
     <div className="subsection">
-      <h4>Routing rules</h4>
+      <h4>Fallback routing rules (whole-university documents)</h4>
       <p className="hint">
-        A rule says "documents in this category (for this department / section) go to this reviewer". Leave department
-        or section blank for "any". When several rules fit, the most specific wins: category + department + section,
-        then category + department, then category + section, then category alone. Nobody ever reviews their own upload.
+        Department notices go to the department head (above). These rules are only the fallback, for whole-university
+        documents or a department with no head yet: "documents in this category go to this reviewer". Leave department
+        or section blank for "any"; when several rules fit, the most specific wins. Nobody ever reviews their own upload.
       </p>
       {error && <p className="error">{error}</p>}
       {message && <p className="success">{message}</p>}
 
       {rules.length === 0 ? (
-        <p className="hint">No rules yet — documents will wait for a reviewer to be assigned by hand.</p>
+        <p className="hint">No fallback rules yet — such documents will wait for a reviewer to be assigned by hand.</p>
       ) : (
         <table>
           <thead>
