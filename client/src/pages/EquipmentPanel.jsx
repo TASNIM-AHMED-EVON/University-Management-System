@@ -55,7 +55,7 @@ export default function EquipmentPanel() {
           <li key={eq.id}>
             <strong>{eq.name}</strong> — {eq.lab_room} ({eq.quantity_available} available)
             <p>{eq.borrow_procedure}</p>
-            <button onClick={() => handleBorrow(eq.id)} disabled={eq.quantity_available <= 0}>
+            <button className="btn-soft btn-sm" onClick={() => handleBorrow(eq.id)} disabled={eq.quantity_available <= 0}>
               Request to borrow
             </button>
           </li>

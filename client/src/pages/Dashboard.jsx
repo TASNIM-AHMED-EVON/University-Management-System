@@ -1,46 +1,48 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../AuthContext";
 import NavIcon from "./NavIcons";
+import OverviewPanel from "./OverviewPanel";
 import AskPanel from "./AskPanel";
 import ResultsPanel from "./ResultsPanel";
 import NotificationsPanel from "./NotificationsPanel";
 import EquipmentPanel from "./EquipmentPanel";
-import AdminPanel from "./AdminPanel";
 import TeacherAttendancePanel from "./TeacherAttendancePanel";
 import StudentAttendancePanel from "./StudentAttendancePanel";
 import OfficialDocumentsPanel from "./OfficialDocumentsPanel";
 import ReviewQueuePanel from "./ReviewQueuePanel";
+import ThemeMenu from "./ThemeMenu";
+import AdminPage from "./admin/AdminPage";
+import { adminPagesFor } from "./admin/adminPages";
+import { api, setAdminScope } from "../api/client";
 
 const COLLAPSE_KEY = "sidebarCollapsed";
 const STAFF_ROLES = ["admin", "faculty", "other"];
 
 function readCollapsed() {
-  try {
-    return localStorage.getItem(COLLAPSE_KEY) === "1";
-  } catch {
-    return false; // storage can be unavailable (private mode) — default to expanded
-  }
+  try { return localStorage.getItem(COLLAPSE_KEY) === "1"; }
+  catch { return false; }
 }
 
 function roleLabel(user) {
-  if (user.role !== "admin") return user.role;
+  if (user.role !== "admin") return user.role === "other" ? "University staff" : user.role;
   if (user.adminLevel === "department") return "Department admin";
   if (user.adminLevel === "administrative") return "Administrative admin";
-  return "admin"; // the main admin looks exactly as before
+  return "Main admin";
 }
 
 function initials(name = "") {
   const parts = name.trim().split(/\s+/).filter(Boolean);
-  return ((parts[0]?.[0] || "") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase() || "?";
+  return ((parts[0]?.[0] || "") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase() || "K";
 }
 
 export default function Dashboard() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const [tab, setTab] = useState("ask");
+  const [tab, setTab] = useState("overview");
   const [collapsed, setCollapsed] = useState(readCollapsed);
-  const [drawerOpen, setDrawerOpen] = useState(false); // mobile off-canvas sidebar
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [adminScope, setScope] = useState(null); // which kind of admin this is — decides the admin pages
 
   function handleLogout() {
     logout();
@@ -48,13 +50,10 @@ export default function Dashboard() {
   }
 
   function toggleCollapsed() {
-    setCollapsed((c) => {
-      try {
-        localStorage.setItem(COLLAPSE_KEY, c ? "0" : "1");
-      } catch {
-        /* ignore */
-      }
-      return !c;
+    setCollapsed((current) => {
+      try { localStorage.setItem(COLLAPSE_KEY, current ? "0" : "1"); }
+      catch { /* local storage may be unavailable */ }
+      return !current;
     });
   }
 
@@ -63,135 +62,153 @@ export default function Dashboard() {
     setDrawerOpen(false);
   }
 
-  // Esc closes the mobile drawer
   useEffect(() => {
     if (!drawerOpen) return undefined;
-    const onKey = (e) => e.key === "Escape" && setDrawerOpen(false);
+    const onKey = (event) => event.key === "Escape" && setDrawerOpen(false);
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [drawerOpen]);
 
-  // Same tabs and role rules as before, now grouped for the sidebar.
-  const groups = [
-    {
-      label: "Main",
-      items: [
-        { id: "ask", label: "Ask Assistant" },
-        { id: "notifications", label: "Notifications" },
-      ],
-    },
-    {
-      label: "Academics",
-      items: [
-        ...(user.role === "student" ? [{ id: "results", label: "My Results" }] : []),
-        ...(user.role === "student" ? [{ id: "attendance", label: "My Attendance" }] : []),
-        ...(user.role === "faculty" ? [{ id: "take-attendance", label: "Take Attendance" }] : []),
-      ],
-    },
-    {
-      label: "Documents",
-      items: [
-        { id: "official", label: "Official Documents" },
-        ...(STAFF_ROLES.includes(user.role) ? [{ id: "review", label: "Review Queue" }] : []),
-      ],
-    },
-    {
-      label: "Tools",
-      items: [{ id: "equipment", label: "Equipment Finder" }],
-    },
-    {
-      label: "Administration",
-      items: [...(user.role === "admin" ? [{ id: "admin", label: "Admin" }] : [])],
-    },
-  ].filter((g) => g.items.length > 0);
+  useEffect(() => {
+    if (user.role !== "admin") return;
+    api
+      .adminScope()
+      .then((scope) => {
+        setAdminScope(scope);
+        setScope(scope);
+      })
+      .catch(() => {});
+  }, [user.role]);
 
-  const currentLabel = groups.flatMap((g) => g.items).find((i) => i.id === tab)?.label || "";
+  // Each admin option is its own page, listed under its own sidebar heading.
+  const adminPages = useMemo(() => (user.role === "admin" ? adminPagesFor(adminScope) : []), [user.role, adminScope]);
+  const adminGroups = useMemo(() => {
+    const result = [];
+    for (const page of adminPages) {
+      let group = result.find((g) => g.label === page.group);
+      if (!group) {
+        group = { label: page.group, items: [] };
+        result.push(group);
+      }
+      group.items.push({ id: page.id, label: page.label });
+    }
+    return result;
+  }, [adminPages]);
+
+  const groups = useMemo(() => [
+    { label: "Workspace", items: [
+      { id: "overview", label: "Overview" },
+      { id: "ask", label: "AI Assistant", badge: "AI" },
+      { id: "notifications", label: "Notifications" },
+    ] },
+    { label: "Academics", items: [
+      ...(user.role === "student" ? [{ id: "results", label: "My Results" }, { id: "attendance", label: "My Attendance" }] : []),
+      ...(user.role === "faculty" ? [{ id: "take-attendance", label: "Take Attendance" }] : []),
+    ] },
+    { label: "Knowledge & Resources", items: [
+      { id: "official", label: "Official Documents" },
+      { id: "equipment", label: "Equipment Finder" },
+    ] },
+    { label: "Governance", items: [
+      ...(STAFF_ROLES.includes(user.role) ? [{ id: "review", label: "Review Queue" }] : []),
+    ] },
+    ...adminGroups,
+  ].filter((group) => group.items.length > 0), [user.role, adminGroups]);
+
+  const adminIds = new Set(adminPages.map((page) => page.id));
+  const features = [
+    ...groups.flatMap((group) => group.items).filter((item) => item.id !== "overview" && !adminIds.has(item.id)),
+    ...(adminPages.length > 0 ? [{ id: "admin", label: "Administration" }] : []),
+  ];
+  // The overview's "Administration" card opens the first admin page this admin may use.
+  const navigate_ = (id) => selectTab(id === "admin" ? adminPages[0]?.id || "overview" : id);
+  const currentItem = groups.flatMap((group) => group.items).find((item) => item.id === tab);
+  const currentLabel = currentItem?.label || "Overview";
+  const pageDescriptions = {
+    overview: "Your university at a glance.",
+    ask: "Get answers grounded in trusted university information.",
+    notifications: "Important updates selected for your university account.",
+    results: "Your academic performance and published grades.",
+    attendance: "Monitor attendance records and exam eligibility.",
+    "take-attendance": "Manage class attendance for your courses.",
+    official: "Verified notices, policies and official university documents.",
+    equipment: "Search lab resources and request equipment access.",
+    review: "Review and verify documents submitted for publication.",
+    "admin-analytics": "Usage and answer-quality insights for the AI assistant.",
+    "admin-accounts": "Appoint or remove department and administrative admins.",
+    "admin-preverify": "Register identity records so people can sign up and verify.",
+    "admin-students": "Look up a student and update their term, status or department.",
+    "admin-promote": "Move a whole batch to the next term in one action.",
+    "admin-courses": "Add courses to the curriculum.",
+    "admin-offerings": "Assign teachers to a course for the year.",
+    "admin-batches": "Manage result batches from draft to published.",
+    "admin-publish": "Publish a notice or document immediately, without review.",
+    "admin-verification": "Submit notices for verification and monitor their status.",
+    "admin-equipment-import": "Bulk-import lab equipment lists.",
+    "admin-equipment-demand": "See equipment students searched for that no lab has.",
+  };
 
   return (
     <div className={`dashboard${collapsed ? " collapsed" : ""}${drawerOpen ? " drawer-open" : ""}`}>
       <aside className="sidebar" id="app-sidebar">
         <div className="sidebar-brand">
-          <span className="brand-mark" aria-hidden="true">
-            U
-          </span>
-          <span className="brand-name">University Assistant</span>
-          <button
-            type="button"
-            className="sidebar-icon-btn collapse-btn"
-            onClick={toggleCollapsed}
-            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          >
-            <NavIcon name={collapsed ? "expand" : "collapse"} size={18} />
+          <div className="kuet-emblem" aria-hidden="true"><span>K</span><i /></div>
+          <div className="brand-copy"><strong>KUET <span>Nexus</span></strong><small>University intelligence</small></div>
+          <button type="button" className="sidebar-icon-btn collapse-btn" onClick={toggleCollapsed} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} title={collapsed ? "Expand sidebar" : "Collapse sidebar"}>
+            <NavIcon name={collapsed ? "expand" : "collapse"} size={17} />
           </button>
-          <button
-            type="button"
-            className="sidebar-icon-btn drawer-close"
-            onClick={() => setDrawerOpen(false)}
-            aria-label="Close menu"
-          >
-            <NavIcon name="close" size={18} />
-          </button>
+          <button type="button" className="sidebar-icon-btn drawer-close" onClick={() => setDrawerOpen(false)} aria-label="Close menu"><NavIcon name="close" size={18} /></button>
         </div>
 
+        <div className="sidebar-campus-label"><span className="campus-line" /> Student &amp; faculty portal</div>
         <nav aria-label="Main navigation">
-          {groups.map((g) => (
-            <div className="nav-group" key={g.label}>
-              <div className="nav-group-label">{g.label}</div>
-              {g.items.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  className={tab === t.id ? "active" : ""}
-                  aria-current={tab === t.id ? "page" : undefined}
-                  title={collapsed ? t.label : undefined}
-                  onClick={() => selectTab(t.id)}
-                >
-                  <NavIcon name={t.id} />
-                  <span className="nav-label">{t.label}</span>
+          {groups.map((group) => (
+            <div className="nav-group" key={group.label}>
+              <div className="nav-group-label">{group.label}</div>
+              {group.items.map((item) => (
+                <button key={item.id} type="button" className={tab === item.id ? "active" : ""} aria-current={tab === item.id ? "page" : undefined} title={collapsed ? item.label : undefined} onClick={() => selectTab(item.id)}>
+                  <span className="nav-icon-wrap"><NavIcon name={item.id} /></span>
+                  <span className="nav-label">{item.label}</span>
+                  {item.badge && <span className="nav-badge">{item.badge}</span>}
                 </button>
               ))}
             </div>
           ))}
         </nav>
 
+        <button type="button" className="sidebar-ai-card" onClick={() => selectTab("ask")}>
+          <span className="sidebar-ai-orb">✧</span>
+          <strong>Need a quick answer?</strong>
+          <small>Ask your university AI assistant.</small>
+          <span className="sidebar-ai-link">Start a conversation <b>↗</b></span>
+        </button>
+
         <div className="sidebar-user">
-          <span className="avatar" aria-hidden="true">
-            {initials(user.fullName)}
-          </span>
-          <div className="user-meta">
-            <div className="user-name">{user.fullName}</div>
-            <div className="user-role">{roleLabel(user)}</div>
-          </div>
-          <button
-            type="button"
-            className="sidebar-icon-btn"
-            onClick={handleLogout}
-            aria-label="Logout"
-            title="Logout"
-          >
-            <NavIcon name="logout" size={18} />
-          </button>
+          <span className="avatar" aria-hidden="true">{initials(user.fullName)}</span>
+          <div className="user-meta"><div className="user-name">{user.fullName}</div><div className="user-role">{roleLabel(user)}</div></div>
+          <button type="button" className="sidebar-icon-btn logout-btn" onClick={handleLogout} aria-label="Logout" title="Logout"><NavIcon name="logout" size={18} /></button>
         </div>
       </aside>
 
-      {drawerOpen && <div className="sidebar-overlay" onClick={() => setDrawerOpen(false)} aria-hidden="true" />}
+      {drawerOpen && <button type="button" className="sidebar-overlay" onClick={() => setDrawerOpen(false)} aria-label="Close navigation" />}
 
       <div className="content-area">
         <header className="topbar">
-          <button
-            type="button"
-            className="menu-btn"
-            onClick={() => setDrawerOpen(true)}
-            aria-label="Open menu"
-            aria-controls="app-sidebar"
-            aria-expanded={drawerOpen}
-          >
-            <NavIcon name="menu" />
-          </button>
-          <h1>{currentLabel}</h1>
+          <div className="topbar-left">
+            <button type="button" className="menu-btn" onClick={() => setDrawerOpen(true)} aria-label="Open menu" aria-controls="app-sidebar" aria-expanded={drawerOpen}><NavIcon name="menu" /></button>
+            <div className="breadcrumb"><span>KUET Nexus</span><b>/</b><strong>{currentLabel}</strong></div>
+          </div>
+          <div className="topbar-actions">
+            <span className="topbar-system-status"><i /> AI assistant online</span>
+            <ThemeMenu />
+            <button type="button" className="topbar-icon-btn" onClick={() => selectTab("notifications")} aria-label="Open notifications" title="Notifications"><NavIcon name="notifications" size={19} /></button>
+            <button type="button" className="topbar-ask-btn btn-gradient" onClick={() => selectTab("ask")}><span aria-hidden="true">✧</span><span className="btn-label">Ask AI</span></button>
+            <div className="topbar-profile"><span className="topbar-avatar">{initials(user.fullName)}</span><div><strong>{user.fullName}</strong><small>{roleLabel(user)}</small></div></div>
+          </div>
         </header>
         <main>
+          <div className="page-intro"><h1>{currentLabel}</h1><p>{pageDescriptions[tab] || "Your university workspace."}</p></div>
+          {tab === "overview" && <OverviewPanel user={user} features={features} onNavigate={navigate_} />}
           {tab === "ask" && <AskPanel />}
           {tab === "results" && user.role === "student" && <ResultsPanel />}
           {tab === "attendance" && user.role === "student" && <StudentAttendancePanel />}
@@ -200,8 +217,16 @@ export default function Dashboard() {
           {tab === "official" && <OfficialDocumentsPanel />}
           {tab === "review" && STAFF_ROLES.includes(user.role) && <ReviewQueuePanel />}
           {tab === "equipment" && <EquipmentPanel />}
-          {tab === "admin" && user.role === "admin" && <AdminPanel />}
+          {adminPages.map(
+            (page) =>
+              tab === page.id && (
+                <AdminPage key={page.id} scope={adminScope}>
+                  <page.Component />
+                </AdminPage>
+              )
+          )}
         </main>
+        <footer className="app-footer"><span>© {new Date().getFullYear()} KUET Nexus, Khulna University of Engineering &amp; Technology</span><span>Powered by pgvector and Gemini</span></footer>
       </div>
     </div>
   );

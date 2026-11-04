@@ -224,7 +224,7 @@ export function RequestDetail({ id, onChanged }) {
             placeholder="Note (optional when verifying, required when rejecting)"
           />
           <div className="row-actions">
-            <button type="button" disabled={busy} onClick={() => act(() => api.approveDocument(data.id, note), approveMessage)}>
+            <button type="button" className="success" disabled={busy} onClick={() => act(() => api.approveDocument(data.id, note), approveMessage)}>
               Verify
             </button>
             <button

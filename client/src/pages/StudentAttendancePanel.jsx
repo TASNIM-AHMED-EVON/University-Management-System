@@ -53,7 +53,7 @@ export default function StudentAttendancePanel() {
                   {c.classesHeld}/{c.requiredClasses}
                 </td>
                 <td>{c.presentCount}</td>
-                <td style={{ color: c.percentage < 60 ? "#c0392b" : c.percentage <= 65 ? "#b8860b" : "inherit" }}>
+                <td className={c.percentage < 60 ? "td-danger" : c.percentage <= 65 ? "td-warning" : undefined}>
                   {c.percentage}%
                 </td>
                 <td>{c.dropped ? "Dropped" : c.eligibleForExam ? "Eligible" : "Not eligible"}</td>
