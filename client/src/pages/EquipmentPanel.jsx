@@ -37,7 +37,7 @@ export default function EquipmentPanel() {
       <h2>Find Lab Equipment</h2>
       <form onSubmit={handleSearch} className="ask-form">
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="e.g. oscilloscope" />
-        <button type="submit" disabled={loading}>
+        <button type="submit" disabled={loading} aria-busy={loading}>
           {loading ? "Searching..." : "Search"}
         </button>
       </form>

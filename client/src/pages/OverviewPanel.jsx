@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../api/client";
 import NavIcon from "./NavIcons";
+import Loader from "./Loader";
 
 function initials(name = "") {
   return name
@@ -160,7 +161,7 @@ export default function OverviewPanel({ user, features, onNavigate }) {
 
         <div className="surface-card recent-updates">
           <div className="card-heading"><h3>Recent notifications</h3><button type="button" className="text-action" onClick={() => onNavigate("notifications")}>View all <b>↗</b></button></div>
-          {dataState === "loading" ? <p className="empty-state">Loading your updates…</p> : recentNotifications.length ? (
+          {dataState === "loading" ? <Loader label="Loading your updates…" lines={2} /> : recentNotifications.length ? (
             <div className="recent-list">
               {recentNotifications.map((item) => (
                 <div className="recent-item" key={item.id}>

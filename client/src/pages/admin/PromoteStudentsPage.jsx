@@ -77,7 +77,7 @@ export default function PromoteStudentsForm() {
             Promoted {result.promotedCount} student(s) from {result.fromTerm} to {result.toTerm}.
           </p>
         )}
-        <button type="submit" disabled={loading}>
+        <button type="submit" disabled={loading} aria-busy={loading}>
           {loading ? "Promoting..." : "Promote This Batch"}
         </button>
       </form>

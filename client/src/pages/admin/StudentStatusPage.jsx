@@ -147,7 +147,7 @@ export default function StudentStatusForm() {
           </select>
         </label>
         {error && <p className="error">{error}</p>}
-        <button type="submit" disabled={loading}>
+        <button type="submit" disabled={loading} aria-busy={loading}>
           {loading ? "Looking up..." : "Look Up Student"}
         </button>
       </form>

@@ -160,7 +160,7 @@ export default function TeacherAttendancePanel() {
                 </tbody>
               </table>
 
-              <button type="submit" disabled={loading}>
+              <button type="submit" disabled={loading} aria-busy={loading}>
                 {loading ? "Saving..." : "Submit Attendance"}
               </button>
             </form>

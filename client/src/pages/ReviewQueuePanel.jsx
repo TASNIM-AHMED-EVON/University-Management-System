@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import { StatusBadge, RequestDetail, formatDate } from "./verificationShared";
+import Loader from "./Loader";
 
 /**
  * The reviewer's own queue: every document routed to the logged-in
@@ -39,7 +40,7 @@ export default function ReviewQueuePanel() {
         under your name and sealed against the exact file you reviewed.
       </p>
       {error && <p className="error">{error}</p>}
-      {rows === null && !error && <p className="hint">Loading…</p>}
+      {rows === null && !error && <Loader label="Loading review queue…" lines={2} />}
 
       {rows !== null && (
         // One list for both groups: when a document is decided it moves from

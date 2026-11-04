@@ -64,12 +64,13 @@ export default function AskPanel() {
               </article>
             ))}
             {loading && <div className="thinking-state"><span className="thinking-dots"><i /><i /><i /></span> Searching university knowledge…</div>}
+            {loading && <div className="thinking-skeleton" aria-hidden="true"><span className="skeleton" /><span className="skeleton" /><span className="skeleton" /></div>}
           </div>
         )}
 
-        <form onSubmit={handleAsk} className="assistant-composer">
+        <form onSubmit={handleAsk} className={`assistant-composer${loading ? " is-busy" : ""}`}>
           <textarea value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Ask about courses, exams, notices, policies, equipment…" rows={2} aria-label="Ask the university assistant" />
-          <div className="composer-bottom"><span><span className="composer-sparkle">✧</span> Answers are grounded in retrieved university information.</span><button type="submit" disabled={loading || !question.trim()}>{loading ? "Thinking…" : "Send question"}<b>↗</b></button></div>
+          <div className="composer-bottom"><span><span className="composer-sparkle">✧</span> Answers are grounded in retrieved university information.</span><button type="submit" disabled={loading || !question.trim()} aria-busy={loading}>{loading ? "Thinking…" : "Send question"}<b>↗</b></button></div>
         </form>
         {error && <p className="error assistant-error">{error}</p>}
       </section>

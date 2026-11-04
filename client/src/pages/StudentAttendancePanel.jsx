@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
+import Loader from "./Loader";
 
 export default function StudentAttendancePanel() {
   const [courses, setCourses] = useState([]);
@@ -14,7 +15,7 @@ export default function StudentAttendancePanel() {
       .finally(() => setLoading(false));
   }, []);
 
-  if (loading) return <p>Loading your attendance...</p>;
+  if (loading) return <Loader label="Loading your attendance…" lines={3} />;
 
   return (
     <div className="panel">

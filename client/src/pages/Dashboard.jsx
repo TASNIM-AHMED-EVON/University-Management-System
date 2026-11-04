@@ -107,7 +107,7 @@ export default function Dashboard() {
     ] },
     { label: "Knowledge & Resources", items: [
       { id: "official", label: "Official Documents" },
-      { id: "equipment", label: "Equipment Finder" },
+      ...(user.role !== "admin" ? [{ id: "equipment", label: "Equipment Finder" }] : []), // admins use the Equipment pages under Administration
     ] },
     { label: "Governance", items: [
       ...(STAFF_ROLES.includes(user.role) ? [{ id: "review", label: "Review Queue" }] : []),
@@ -150,10 +150,11 @@ export default function Dashboard() {
 
   return (
     <div className={`dashboard${collapsed ? " collapsed" : ""}${drawerOpen ? " drawer-open" : ""}`}>
+      <div className="route-progress" key={tab} aria-hidden="true" />
       <aside className="sidebar" id="app-sidebar">
         <div className="sidebar-brand">
           <div className="kuet-emblem" aria-hidden="true"><span>K</span><i /></div>
-          <div className="brand-copy"><strong>KUET <span>Nexus</span></strong><small>University intelligence</small></div>
+          <div className="brand-copy"><strong>KUET</strong><small>University intelligence</small></div>
           <button type="button" className="sidebar-icon-btn collapse-btn" onClick={toggleCollapsed} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} title={collapsed ? "Expand sidebar" : "Collapse sidebar"}>
             <NavIcon name={collapsed ? "expand" : "collapse"} size={17} />
           </button>
@@ -196,7 +197,7 @@ export default function Dashboard() {
         <header className="topbar">
           <div className="topbar-left">
             <button type="button" className="menu-btn" onClick={() => setDrawerOpen(true)} aria-label="Open menu" aria-controls="app-sidebar" aria-expanded={drawerOpen}><NavIcon name="menu" /></button>
-            <div className="breadcrumb"><span>KUET Nexus</span><b>/</b><strong>{currentLabel}</strong></div>
+            <div className="breadcrumb"><span>KUET</span><b>/</b><strong>{currentLabel}</strong></div>
           </div>
           <div className="topbar-actions">
             <span className="topbar-system-status"><i /> AI assistant online</span>
@@ -216,7 +217,7 @@ export default function Dashboard() {
           {tab === "notifications" && <NotificationsPanel />}
           {tab === "official" && <OfficialDocumentsPanel />}
           {tab === "review" && STAFF_ROLES.includes(user.role) && <ReviewQueuePanel />}
-          {tab === "equipment" && <EquipmentPanel />}
+          {tab === "equipment" && user.role !== "admin" && <EquipmentPanel />}
           {adminPages.map(
             (page) =>
               tab === page.id && (
@@ -226,7 +227,7 @@ export default function Dashboard() {
               )
           )}
         </main>
-        <footer className="app-footer"><span>© {new Date().getFullYear()} KUET Nexus, Khulna University of Engineering &amp; Technology</span><span>Powered by pgvector and Gemini</span></footer>
+        <footer className="app-footer"><span>© {new Date().getFullYear()} KUET, Khulna University of Engineering &amp; Technology</span><span>Powered by pgvector and Gemini</span></footer>
       </div>
     </div>
   );

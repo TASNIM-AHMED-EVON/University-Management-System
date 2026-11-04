@@ -57,7 +57,7 @@ export default function VerifyCode() {
         </label>
         {error && <p className="error">{error}</p>}
         {info && <p className="success">{info}</p>}
-        <button type="submit" disabled={loading}>
+        <button type="submit" disabled={loading} aria-busy={loading}>
           {loading ? "Verifying..." : "Verify"}
         </button>
       </form>

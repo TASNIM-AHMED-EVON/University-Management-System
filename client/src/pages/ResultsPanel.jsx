@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
+import Loader from "./Loader";
 
 export default function ResultsPanel() {
   const [terms, setTerms] = useState([]);
@@ -14,7 +15,7 @@ export default function ResultsPanel() {
       .finally(() => setLoading(false));
   }, []);
 
-  if (loading) return <p>Loading your results...</p>;
+  if (loading) return <Loader label="Loading your results…" lines={3} />;
 
   const latest = terms[terms.length - 1];
 

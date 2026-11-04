@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
+import Loader from "./Loader";
 
 /* Shared building blocks for the document verification feature:
  *  - StatusBadge         coloured pill for a request's status
@@ -132,7 +133,7 @@ export function RequestDetail({ id, onChanged }) {
   }
 
   if (error && !data) return <p className="error">{error}</p>;
-  if (!data) return <p className="hint">Loading…</p>;
+  if (!data) return <Loader label="Loading request…" lines={2} />;
 
   const approveMessage = (r) => {
     const kb = r.knowledgeBase;
@@ -224,7 +225,7 @@ export function RequestDetail({ id, onChanged }) {
             placeholder="Note (optional when verifying, required when rejecting)"
           />
           <div className="row-actions">
-            <button type="button" className="success" disabled={busy} onClick={() => act(() => api.approveDocument(data.id, note), approveMessage)}>
+            <button type="button" className="success" disabled={busy} aria-busy={busy} onClick={() => act(() => api.approveDocument(data.id, note), approveMessage)}>
               Verify
             </button>
             <button
@@ -279,6 +280,7 @@ export function RequestDetail({ id, onChanged }) {
             type="button"
             className="secondary"
             disabled={busy}
+            aria-busy={busy}
             onClick={() =>
               act(
                 () => api.publishVerifiedDocument(data.id),
@@ -364,7 +366,7 @@ export function VerificationLookup({ initialCode = "", canCheckFile = false }) {
           placeholder="KUET-XXXX-XXXX-XXXX"
           aria-label="Verification code"
         />
-        <button type="submit" disabled={loading || !code.trim()}>
+        <button type="submit" disabled={loading || !code.trim()} aria-busy={loading}>
           {loading ? "Checking…" : "Verify"}
         </button>
       </form>

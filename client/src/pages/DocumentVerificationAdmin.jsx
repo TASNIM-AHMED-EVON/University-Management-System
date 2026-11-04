@@ -387,7 +387,7 @@ function SubmitDocumentForm({ categories, departmentGroups, heads, scope, onSubm
 
         {error && <p className="error">{error}</p>}
         {message && <p className={messageIsWarning ? "hint warning" : "success"}>{message}</p>}
-        <button type="submit" disabled={loading}>
+        <button type="submit" disabled={loading} aria-busy={loading}>
           {loading ? "Submitting…" : "Submit for verification"}
         </button>
       </form>

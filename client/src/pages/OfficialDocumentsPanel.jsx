@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import { VerificationLookup, openVerificationFile, formatDate } from "./verificationShared";
+import Loader from "./Loader";
 
 /**
  * Everything that has been reviewed and approved — i.e. the documents that
@@ -31,7 +32,7 @@ export default function OfficialDocumentsPanel() {
         department head). Each carries a verification code anyone can check.
       </p>
       {error && <p className="error">{error}</p>}
-      {rows === null && !error && <p className="hint">Loading…</p>}
+      {rows === null && !error && <Loader label="Loading official documents…" lines={2} />}
       {rows !== null && rows.length === 0 && <p className="hint">No official documents yet.</p>}
 
       {rows && rows.length > 0 && (

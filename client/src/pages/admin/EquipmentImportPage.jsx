@@ -129,7 +129,7 @@ export default function EquipmentBulkImportForm() {
             </ul>
           </div>
         )}
-        <button type="submit" disabled={loading}>
+        <button type="submit" disabled={loading} aria-busy={loading}>
           {loading ? "Parsing and importing..." : "Import"}
         </button>
       </form>

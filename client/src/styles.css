@@ -1,5 +1,5 @@
 /* ==========================================================================
-   KUET Nexus — design system
+   KUET — design system
    1. Tokens            5. Overview
    2. Base & type       6. AI assistant
    3. App shell         7. Panels, forms, tables (all other pages)
@@ -500,7 +500,7 @@ th, td { text-align: left; padding: var(--sp-3) var(--sp-4); }
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow);
   color: var(--text);
 }
-.auth-page::before { content: "KUET Nexus"; display: block; margin-bottom: var(--sp-5); color: var(--brand-text); font-family: var(--font-brand); font-size: var(--fs-xl); font-weight: 700; }
+.auth-page::before { content: "KUET"; display: block; margin-bottom: var(--sp-5); color: var(--brand-text); font-family: var(--font-brand); font-size: var(--fs-xl); font-weight: 700; }
 .auth-page h1 { margin-bottom: var(--sp-5); font-size: var(--fs-2xl); letter-spacing: -0.02em; }
 .auth-page form { display: flex; flex-direction: column; gap: var(--sp-4); }
 .auth-page form button[type="submit"], .auth-page form > button { width: 100%; min-height: 48px; font-size: var(--fs-md); }
@@ -699,4 +699,307 @@ button.success:hover:not(:disabled) { background: #14a266; }
   /* backdrop-filter would make the top bar the containing block for the fixed bottom sheet */
   .topbar { backdrop-filter: none; background: rgb(10 15 30 / 0.97); }
   .theme-popover { box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.6); }
+}
+
+
+/* ==========================================================================
+   11. Motion
+   Small, fast animations for buttons, cards, navigation, forms and pages.
+   Everything here is switched off for people who ask for reduced motion
+   (see the last block in this section).
+   ========================================================================== */
+:root {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dur-fast: 0.15s;
+  --dur: 0.28s;
+}
+
+@keyframes fade-up   { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes fade-in   { from { opacity: 0; } to { opacity: 1; } }
+@keyframes slide-down { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+@keyframes slide-in-left { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
+@keyframes pop-in    { from { opacity: 0; transform: scale(0.94) translateY(-6px); } to { opacity: 1; transform: none; } }
+@keyframes rise-in   { from { opacity: 0; transform: translateY(24px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes pulse-dot { 0% { box-shadow: 0 0 0 0 rgb(74 222 159 / 0.55); } 70%, 100% { box-shadow: 0 0 0 8px rgb(74 222 159 / 0); } }
+@keyframes glow-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgb(var(--brand-rgb) / 0.45); } 50% { box-shadow: 0 0 0 8px rgb(var(--brand-rgb) / 0); } }
+@keyframes sheen { 0% { transform: translateX(-120%) skewX(-20deg); } 60%, 100% { transform: translateX(260%) skewX(-20deg); } }
+@keyframes bell-wiggle { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(14deg); } 40% { transform: rotate(-12deg); } 60% { transform: rotate(8deg); } 80% { transform: rotate(-5deg); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes bar-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes emblem-glow { 0%, 100% { box-shadow: 0 0 0 0 rgb(var(--brand-rgb) / 0.5); } 50% { box-shadow: 0 0 18px 2px rgb(var(--brand-rgb) / 0.45); } }
+
+/* ----- Pages: every page fades up when you switch to it ----- */
+.page-intro { animation: slide-in-left 0.4s var(--ease-out) backwards; }
+.dashboard main > *:not(.page-intro) { animation: fade-up 0.45s var(--ease-out) 0.05s backwards; }
+.topbar { animation: slide-down 0.4s var(--ease-out) backwards; }
+.app-footer { animation: fade-in 0.6s ease 0.3s backwards; }
+.panel > section, .panel > div > section, .panel form, .scope-banner { animation: fade-up 0.4s var(--ease-out) backwards; }
+.scope-banner { animation-name: slide-down; }
+
+/* ----- Buttons: lift on hover, press on click ----- */
+:where(button, a.btn) {
+  transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease, color var(--dur-fast) ease,
+    transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) ease, filter var(--dur-fast) ease;
+}
+@media (hover: hover) {
+  :where(button:hover:not(:disabled), a.btn:hover) { transform: translateY(-2px); box-shadow: 0 8px 20px rgb(var(--brand-rgb) / 0.28); }
+  .btn-danger:hover:not(:disabled), button.danger:hover:not(:disabled) { box-shadow: 0 8px 20px rgb(194 65 95 / 0.35); }
+  .btn-success:hover:not(:disabled), button.success:hover:not(:disabled) { box-shadow: 0 8px 20px rgb(15 138 85 / 0.35); }
+  .link-button:hover:not(:disabled), .text-action:hover, .snapshot-footer button:hover, .updates-footer:hover,
+  .btn-ghost:hover:not(:disabled), .sidebar-icon-btn:hover:not(:disabled) { transform: none; box-shadow: none; }
+}
+:where(button:active:not(:disabled), a.btn:active) { transform: translateY(0) scale(0.97); box-shadow: none; transition-duration: 0.06s; }
+button:focus-visible, a.btn:focus-visible { outline: 2px solid var(--brand-text); outline-offset: 3px; }
+
+/* Shine sweep across the gradient / call-to-action buttons */
+.btn-gradient, .primary-action, .topbar-ask-btn { position: relative; overflow: hidden; }
+.btn-gradient::after, .primary-action::after, .topbar-ask-btn::after {
+  content: ""; position: absolute; inset: 0 auto 0 0; width: 40%; pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+  transform: translateX(-120%) skewX(-20deg); animation: sheen 4.5s ease-in-out 1.2s infinite;
+}
+.topbar-ask-btn > span:first-child, .sidebar-ai-orb { display: inline-block; }
+.topbar-ask-btn:hover > span:first-child { animation: spin 0.8s var(--ease-out); }
+.topbar-icon-btn:hover svg { animation: bell-wiggle 0.6s ease; transform-origin: 50% 0; }
+.collapse-btn:hover svg, .menu-btn:hover svg { transform: scale(1.15); }
+.collapse-btn svg, .menu-btn svg { transition: transform var(--dur-fast) var(--ease-out); }
+
+/* Submit buttons that are busy (labels like "Loading...", "Saving...") */
+button:disabled { transition: opacity var(--dur) ease; }
+
+/* ----- Sidebar ----- */
+.sidebar nav button { transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease, transform var(--dur) var(--ease-out), padding var(--dur) var(--ease-out); }
+@media (hover: hover) {
+  .dashboard:not(.collapsed) .sidebar nav button:hover { transform: translateX(4px); box-shadow: none; }
+  .dashboard.collapsed .sidebar nav button:hover { transform: scale(1.08); box-shadow: none; }
+}
+.sidebar nav button .nav-icon-wrap { transition: transform var(--dur) var(--ease-spring), color var(--dur-fast) ease; }
+.sidebar nav button:hover .nav-icon-wrap { transform: scale(1.18) rotate(-6deg); }
+.sidebar nav button.active::before { transform-origin: center; animation: bar-grow 0.35s var(--ease-out) backwards; }
+.nav-group { animation: slide-in-left 0.45s var(--ease-out) backwards; }
+.nav-group:nth-child(1) { animation-delay: 0.05s; } .nav-group:nth-child(2) { animation-delay: 0.12s; }
+.nav-group:nth-child(3) { animation-delay: 0.19s; } .nav-group:nth-child(4) { animation-delay: 0.26s; }
+.nav-group:nth-child(5) { animation-delay: 0.33s; } .nav-group:nth-child(6) { animation-delay: 0.40s; }
+.nav-group:nth-child(n + 7) { animation-delay: 0.47s; }
+.kuet-emblem { animation: emblem-glow 3.6s ease-in-out infinite; }
+.sidebar-ai-card { transition: transform var(--dur) var(--ease-out), border-color var(--dur-fast) ease, box-shadow var(--dur) ease; }
+.sidebar-ai-orb { animation: glow-pulse 2.6s ease-in-out infinite; }
+@media (hover: hover) { .sidebar-ai-card:hover:not(:disabled) { transform: translateY(-3px); box-shadow: 0 12px 28px rgb(var(--brand-rgb) / 0.3); } }
+.sidebar-overlay { animation: fade-in 0.25s ease backwards; }
+.avatar, .topbar-avatar { transition: transform var(--dur) var(--ease-spring); }
+.sidebar-user:hover .avatar, .topbar-profile:hover .topbar-avatar { transform: scale(1.1) rotate(-4deg); }
+
+/* ----- Live status dots ----- */
+.topbar-system-status i, .status-pill i, .assistant-online i { animation: pulse-dot 2s ease-out infinite; }
+
+/* ----- Cards ----- */
+.surface-card, .panel, .feature-card, .snapshot-item, .stat-card, .assistant-info-card, .assistant-trust-card {
+  transition: transform var(--dur) var(--ease-out), box-shadow var(--dur) ease, border-color var(--dur-fast) ease, background-color var(--dur-fast) ease;
+}
+@media (hover: hover) {
+  .feature-card:hover:not(:disabled), .snapshot-item:hover, .stat-card:hover, .surface-card:hover,
+  .assistant-info-card:hover, .assistant-trust-card:hover {
+    transform: translateY(-5px); box-shadow: 0 18px 40px rgba(0, 0, 0, 0.4), 0 0 0 1px rgb(var(--tone-rgb) / 0.35);
+  }
+  .feature-card:hover:not(:disabled) { border-color: rgb(var(--tone-rgb) / 0.6); }
+}
+.feature-card:active:not(:disabled) { transform: translateY(-1px) scale(0.985); }
+.feature-icon { transition: transform var(--dur) var(--ease-spring), background-color var(--dur-fast) ease; }
+.feature-card:hover .feature-icon { transform: scale(1.14) rotate(-8deg); background: rgb(var(--tone-rgb) / 0.28); }
+.feature-link b, .feature-card b, .text-action b, .updates-footer b, .snapshot-footer b, .suggestion-grid button b {
+  display: inline-block; transition: transform var(--dur) var(--ease-out);
+}
+.feature-card:hover b, .text-action:hover b, .updates-footer:hover b, .snapshot-footer button:hover b, .suggestion-grid button:hover b { transform: translateX(5px); }
+
+/* Staggered entrance for groups of cards and tiles */
+.feature-grid > *, .snapshot-grid > *, .stat-grid > *, .suggestion-grid > *, .overview-page > * { animation: fade-up 0.5s var(--ease-out) backwards; }
+.feature-grid > :nth-child(1), .snapshot-grid > :nth-child(1), .stat-grid > :nth-child(1), .suggestion-grid > :nth-child(1), .overview-page > :nth-child(1) { animation-delay: 0.05s; }
+.feature-grid > :nth-child(2), .snapshot-grid > :nth-child(2), .stat-grid > :nth-child(2), .suggestion-grid > :nth-child(2), .overview-page > :nth-child(2) { animation-delay: 0.12s; }
+.feature-grid > :nth-child(3), .snapshot-grid > :nth-child(3), .stat-grid > :nth-child(3), .suggestion-grid > :nth-child(3), .overview-page > :nth-child(3) { animation-delay: 0.19s; }
+.feature-grid > :nth-child(4), .snapshot-grid > :nth-child(4), .stat-grid > :nth-child(4), .suggestion-grid > :nth-child(4), .overview-page > :nth-child(4) { animation-delay: 0.26s; }
+.feature-grid > :nth-child(5), .snapshot-grid > :nth-child(5), .stat-grid > :nth-child(5), .suggestion-grid > :nth-child(5), .overview-page > :nth-child(5) { animation-delay: 0.33s; }
+.feature-grid > :nth-child(6), .snapshot-grid > :nth-child(6), .stat-grid > :nth-child(6), .suggestion-grid > :nth-child(6), .overview-page > :nth-child(6) { animation-delay: 0.40s; }
+.feature-grid > :nth-child(n + 7), .snapshot-grid > :nth-child(n + 7), .stat-grid > :nth-child(n + 7), .suggestion-grid > :nth-child(n + 7), .overview-page > :nth-child(n + 7) { animation-delay: 0.47s; }
+
+/* Suggestion chips in the assistant */
+.suggestion-grid button { transition: transform var(--dur) var(--ease-out), background-color var(--dur-fast) ease, border-color var(--dur-fast) ease, box-shadow var(--dur) ease; }
+
+/* ----- Lists, rows, tables ----- */
+.panel .notification-list li, .panel .equipment-list li, .admin-row, .timeline li, .chat-sources li {
+  animation: fade-up 0.4s var(--ease-out) backwards; transition: background-color var(--dur-fast) ease, transform var(--dur) var(--ease-out), border-color var(--dur-fast) ease;
+}
+.panel .notification-list li:nth-child(2), .panel .equipment-list li:nth-child(2), .admin-row:nth-child(2) { animation-delay: 0.06s; }
+.panel .notification-list li:nth-child(3), .panel .equipment-list li:nth-child(3), .admin-row:nth-child(3) { animation-delay: 0.12s; }
+.panel .notification-list li:nth-child(4), .panel .equipment-list li:nth-child(4), .admin-row:nth-child(4) { animation-delay: 0.18s; }
+.panel .notification-list li:nth-child(n + 5), .panel .equipment-list li:nth-child(n + 5), .admin-row:nth-child(n + 5) { animation-delay: 0.24s; }
+@media (hover: hover) {
+  .panel .notification-list li:hover, .panel .equipment-list li:hover { transform: translateX(4px); }
+  .admin-row:hover { background: rgba(148, 163, 210, 0.06); }
+}
+.panel .notification-list li.unread { animation: fade-up 0.4s var(--ease-out) backwards, glow-pulse 3s ease-in-out 1s 2; }
+.panel tbody tr { animation: fade-in 0.4s ease backwards; transition: background-color var(--dur-fast) ease; }
+.panel tbody tr:nth-child(1) { animation-delay: 0.04s; } .panel tbody tr:nth-child(2) { animation-delay: 0.08s; }
+.panel tbody tr:nth-child(3) { animation-delay: 0.12s; } .panel tbody tr:nth-child(4) { animation-delay: 0.16s; }
+.panel tbody tr:nth-child(n + 5) { animation-delay: 0.2s; }
+@media (hover: hover) { .panel tbody tr:hover { background: rgb(var(--brand-rgb) / 0.1); } }
+
+/* ----- Chat ----- */
+.chat-turn, .ai-message, .user-message { animation: fade-up 0.45s var(--ease-out) backwards; }
+.message-avatar { animation: pop-in 0.5s var(--ease-spring) backwards; }
+.source-panel { animation: slide-down 0.4s var(--ease-out) 0.1s backwards; }
+
+/* ----- Forms: smooth focus, messages slide in ----- */
+.panel input, .panel select, .panel textarea, .auth-page input, .auth-page select, .auth-page textarea, .filter-input {
+  transition: border-color var(--dur-fast) ease, box-shadow var(--dur) ease, background-color var(--dur-fast) ease, transform var(--dur-fast) ease;
+}
+.panel input:focus, .panel select:focus, .panel textarea:focus, .auth-page input:focus, .auth-page select:focus { transform: translateY(-1px); }
+.panel label { transition: color var(--dur-fast) ease; }
+.panel label:focus-within { color: var(--text); }
+.error, .success { animation: slide-down 0.35s var(--ease-out) backwards; }
+.error { animation-name: slide-down, shake; animation-duration: 0.35s, 0.4s; animation-delay: 0s, 0.1s; animation-fill-mode: backwards, none; }
+@keyframes shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }
+
+/* ----- Popovers, loading ----- */
+.theme-popover { transform-origin: top right; animation: pop-in 0.25s var(--ease-out) backwards; }
+.thinking-dots { animation: fade-in 0.3s ease backwards; }
+
+/* ----- Sign-in / register ----- */
+.auth-page { animation: rise-in 0.6s var(--ease-out) backwards; }
+.auth-page form > * { animation: fade-up 0.5s var(--ease-out) backwards; }
+.auth-page form > :nth-child(1) { animation-delay: 0.15s; } .auth-page form > :nth-child(2) { animation-delay: 0.22s; }
+.auth-page form > :nth-child(3) { animation-delay: 0.29s; } .auth-page form > :nth-child(4) { animation-delay: 0.36s; }
+.auth-page form > :nth-child(5) { animation-delay: 0.43s; } .auth-page form > :nth-child(n + 6) { animation-delay: 0.5s; }
+
+/* ----- Reduced motion: no movement, no delays ----- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-delay: 0s !important; animation-fill-mode: none !important; transition-delay: 0s !important; }
+  :where(button:hover:not(:disabled), a.btn:hover), .feature-card:hover, .stat-card:hover, .snapshot-item:hover, .surface-card:hover { transform: none !important; }
+}
+
+
+/* ==========================================================================
+   12. Glow + loading
+   - A light travels around the edge of buttons, cards and the assistant's
+     question box (the "orbit" ring). Cards and ordinary buttons glow on
+     hover; call-to-action buttons and the question box glow all the time.
+   - Loading: page-switch progress bar, spinners, skeleton lines.
+   ========================================================================== */
+@property --glow-angle { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+@keyframes glow-orbit { to { --glow-angle: 360deg; } }
+@keyframes glow-breathe {
+  0%, 100% { box-shadow: 0 0 14px rgb(var(--brand-text-rgb) / 0.16), 0 0 0 1px rgb(var(--brand-text-rgb) / 0.22); }
+  50%      { box-shadow: 0 0 36px rgb(var(--brand-text-rgb) / 0.42), 0 0 0 1px rgb(var(--brand-text-rgb) / 0.5); }
+}
+@keyframes glow-soft {
+  0%, 100% { box-shadow: 0 0 10px rgb(var(--brand-rgb) / 0.18); }
+  50%      { box-shadow: 0 0 22px rgb(var(--brand-rgb) / 0.42); }
+}
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@keyframes progress-run { 0% { transform: scaleX(0); opacity: 1; } 55% { transform: scaleX(0.7); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
+
+/* ----- The orbiting ring itself -----
+   A conic gradient whose bright head rotates, masked so only a thin edge shows. */
+.feature-card, .stat-card, .snapshot-item, .surface-card:not(.assistant-main), .assistant-info-card, .assistant-trust-card,
+.suggestion-grid button, .sidebar-ai-card, .assistant-composer,
+.btn-gradient, .primary-action, .topbar-ask-btn, .btn-soft, .btn-outline, .topbar-icon-btn,
+.panel button:not(.link-button):not(.swatch):not(.font-option):not(.sidebar-icon-btn):not(.text-action),
+.auth-page form button, .composer-bottom button { position: relative; }
+
+.feature-card::before, .stat-card::before, .snapshot-item::before, .surface-card:not(.assistant-main)::before,
+.assistant-info-card::before, .assistant-trust-card::before, .suggestion-grid button::before, .sidebar-ai-card::before,
+.assistant-composer::before, .btn-gradient::before, .primary-action::before, .topbar-ask-btn::before,
+.btn-soft::before, .btn-outline::before, .topbar-icon-btn::before,
+.panel button:not(.link-button):not(.swatch):not(.font-option):not(.sidebar-icon-btn):not(.text-action)::before,
+.auth-page form button::before, .composer-bottom button::before {
+  content: ""; position: absolute; inset: -1px; z-index: 2; padding: 2px; border-radius: inherit; pointer-events: none;
+  background:
+    conic-gradient(from var(--glow-angle), transparent 0deg 210deg, rgb(var(--tone-rgb) / 0.25) 250deg, rgb(var(--tone-rgb)) 325deg, #fff 350deg, transparent 360deg),
+    linear-gradient(rgb(var(--tone-rgb) / 0.2), rgb(var(--tone-rgb) / 0.2));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  opacity: 0; transition: opacity var(--dur) ease; animation: glow-orbit 3.2s linear infinite;
+}
+/* Buttons that clip their contents keep the ring inside their edge */
+.btn-gradient::before, .primary-action::before, .topbar-ask-btn::before { inset: 0; }
+
+/* Glow on hover / keyboard focus */
+@media (hover: hover) {
+  .feature-card:hover::before, .stat-card:hover::before, .snapshot-item:hover::before, .surface-card:not(.assistant-main):hover::before,
+  .assistant-info-card:hover::before, .assistant-trust-card:hover::before, .suggestion-grid button:hover::before,
+  .btn-soft:hover::before, .btn-outline:hover::before, .topbar-icon-btn:hover::before,
+  .panel button:not(.link-button):not(.swatch):not(.font-option):not(.sidebar-icon-btn):not(.text-action):hover::before,
+  .auth-page form button:hover::before, .composer-bottom button:hover::before { opacity: 1; }
+}
+.feature-card:focus-visible::before, .suggestion-grid button:focus-visible::before, .panel button:focus-visible::before,
+.auth-page form button:focus-visible::before, .topbar-icon-btn:focus-visible::before { opacity: 1; }
+
+/* Glow all the time: call-to-action buttons, the AI card in the sidebar, the question box */
+.btn-gradient::before, .primary-action::before, .topbar-ask-btn::before, .sidebar-ai-card::before, .assistant-composer::before { opacity: 1; }
+:is(button, a.btn):disabled::before { opacity: 0 !important; }
+
+/* A soft halo that follows the hover on cards and buttons */
+@media (hover: hover) {
+  .feature-card:hover:not(:disabled), .stat-card:hover, .snapshot-item:hover, .assistant-info-card:hover, .assistant-trust-card:hover {
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.4), 0 0 26px rgb(var(--tone-rgb) / 0.32);
+  }
+  .suggestion-grid button:hover:not(:disabled), .btn-soft:hover:not(:disabled), .btn-outline:hover:not(:disabled) {
+    box-shadow: 0 0 22px rgb(var(--brand-rgb) / 0.35);
+  }
+}
+.btn-gradient, .primary-action, .topbar-ask-btn { animation: glow-soft 3.2s ease-in-out infinite; }
+.sidebar-ai-card { animation: glow-soft 4s ease-in-out infinite; }
+.sidebar nav button.active { animation: glow-soft 3.6s ease-in-out infinite; }
+.feature-icon { transition: transform var(--dur) var(--ease-spring), background-color var(--dur-fast) ease, box-shadow var(--dur) ease; }
+.feature-card:hover .feature-icon { box-shadow: 0 0 18px rgb(var(--tone-rgb) / 0.55); }
+
+/* ----- The question box ----- */
+.assistant-composer {
+  animation: glow-breathe 3.6s ease-in-out infinite;
+  border-color: rgb(var(--brand-text-rgb) / 0.55);
+}
+.assistant-composer::before { padding: 2px; animation-duration: 4.5s; }
+.assistant-composer:focus-within { animation-duration: 2.2s; border-color: var(--brand-text); }
+.assistant-composer:focus-within::before { padding: 3px; animation-duration: 2s; }
+.assistant-composer.is-busy { animation-duration: 1.4s; }
+.assistant-composer.is-busy::before { padding: 3px; animation-duration: 1s; }
+.composer-sparkle { display: inline-block; animation: glow-breathe-text 2.4s ease-in-out infinite; }
+@keyframes glow-breathe-text { 0%, 100% { text-shadow: 0 0 0 transparent; } 50% { text-shadow: 0 0 10px var(--brand-text); } }
+
+/* Other inputs glow while you type in them */
+.panel input:not([type="checkbox"]):not([type="radio"]):focus, .panel select:focus, .panel textarea:focus,
+.auth-page input:focus, .auth-page select:focus, .filter-input:focus { animation: glow-soft 2.4s ease-in-out infinite; }
+
+/* ----- Loading ----- */
+.route-progress {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 200; height: 3px; transform-origin: left; pointer-events: none;
+  background: linear-gradient(90deg, var(--brand), var(--brand-text), #fff);
+  box-shadow: 0 0 12px var(--brand-text); animation: progress-run 0.9s var(--ease-out) forwards;
+}
+.loader { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); padding: var(--sp-5) 0; color: var(--text-2); font-size: var(--fs-sm); }
+.loader-ring {
+  width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0;
+  border: 3px solid rgb(var(--brand-text-rgb) / 0.2); border-top-color: var(--brand-text);
+  box-shadow: 0 0 14px rgb(var(--brand-text-rgb) / 0.3); animation: spin 0.8s linear infinite;
+}
+.loader-lines, .thinking-skeleton { display: flex; flex-direction: column; gap: var(--sp-2); width: 100%; }
+.skeleton {
+  display: block; height: 14px; border-radius: 7px;
+  background: linear-gradient(90deg, rgba(148, 163, 210, 0.08) 25%, rgb(var(--brand-text-rgb) / 0.22) 50%, rgba(148, 163, 210, 0.08) 75%);
+  background-size: 200% 100%; animation: shimmer 1.4s linear infinite;
+}
+.thinking-skeleton { margin-top: var(--sp-3); }
+.thinking-skeleton .skeleton:nth-child(1) { width: 92%; } .thinking-skeleton .skeleton:nth-child(2) { width: 78%; } .thinking-skeleton .skeleton:nth-child(3) { width: 56%; }
+.thinking-state .thinking-dots { filter: drop-shadow(0 0 6px var(--brand-text)); }
+
+/* A button that is waiting for the server shows a spinner after its label */
+button[aria-busy="true"]::after {
+  content: ""; display: inline-block; width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0;
+  border: 2px solid currentColor; border-right-color: transparent; animation: spin 0.7s linear infinite;
+}
+button[aria-busy="true"] { cursor: progress; }
+
+@media (prefers-reduced-motion: reduce) {
+  .route-progress { display: none; }
+  .assistant-composer, .btn-gradient, .primary-action, .topbar-ask-btn, .sidebar-ai-card, .sidebar nav button.active { animation: none !important; }
 }

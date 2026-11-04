@@ -175,7 +175,7 @@ export default function Register() {
         {error && <p className="error">{error}</p>}
         {message && <p className="success">{message}</p>}
 
-        <button type="submit" disabled={loading}>
+        <button type="submit" disabled={loading} aria-busy={loading}>
           {loading ? "Submitting..." : "Register"}
         </button>
       </form>

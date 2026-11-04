@@ -129,7 +129,7 @@ export default function DocumentUploadForm() {
 
         {error && <p className="error">{error}</p>}
         {message && <p className="success">{message}</p>}
-        <button type="submit" disabled={loading}>
+        <button type="submit" disabled={loading} aria-busy={loading}>
           {loading ? "Publishing..." : "Publish"}
         </button>
       </form>
