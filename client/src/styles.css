@@ -1317,7 +1317,7 @@ button.secondary, .panel button.secondary { box-shadow: none; }
 .check-row { display: flex; flex-direction: row; align-items: center; flex-wrap: wrap; gap: var(--sp-2); padding-bottom: 6px; }
 .check-row small { flex-basis: 100%; margin-left: 26px; color: var(--text-3); font-size: var(--fs-xs); }
 .att-quick { display: flex; gap: var(--sp-2); margin-left: auto; padding-bottom: 2px; }
-.att-counter { display: flex; flex-wrap: wrap; gap: var(--sp-4); margin: var(--sp-2) 0 var(--sp-3); font-size: var(--fs-sm); color: var(--text-3); }
+.att-counter { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); margin: 0; font-size: var(--fs-sm); color: var(--text-3); }
 .att-counter .c-present { color: var(--success); font-weight: 700; } .att-counter .c-absent { color: var(--danger); font-weight: 700; } .att-counter .c-dropped { color: var(--warning); font-weight: 700; }
 .table-scroll { max-width: 100%; overflow-x: auto; }
 .roll-section { margin-left: var(--sp-2); padding: 0 6px; border-radius: 4px; background: rgb(148 163 184 / 0.16); color: var(--text-3); font-size: 11px; font-weight: 700; }
@@ -1342,3 +1342,273 @@ button.secondary, .panel button.secondary { box-shadow: none; }
   .seg label { padding: 6px 10px; } .att-grid, .duty-grid { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { .att-fill, .mini-bar span { animation: none; transition: none; } }
+
+/* ---------- Mobile-friendly attendance taking ---------- */
+.att-search { width: 100%; margin: 0 0 var(--sp-3); }
+.att-list { list-style: none; margin: 0 0 var(--sp-3); padding: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
+.att-row {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4);
+  padding: var(--sp-3) var(--sp-4); background: rgb(148 163 184 / 0.05);
+  border: 1px solid var(--line); border-left: 4px solid var(--success); border-radius: var(--r-md);
+  transition: border-color var(--dur-fast, 0.15s) ease, background-color var(--dur-fast, 0.15s) ease;
+}
+.att-row.st-absent { border-left-color: var(--danger); background: var(--danger-soft); }
+.att-row.st-dropped { border-left-color: var(--warning); background: var(--warning-soft); }
+.att-who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.att-roll { color: var(--brand-text); font-size: var(--fs-xs); font-weight: 700; letter-spacing: 0.03em; }
+.att-name { color: var(--text); font-size: var(--fs-md); font-weight: 600; overflow-wrap: anywhere; }
+.att-row .seg { flex-shrink: 0; }
+.att-row .seg label { min-width: 74px; padding: 10px 12px; text-align: center; }
+
+.att-savebar {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); flex-wrap: wrap;
+  padding: var(--sp-3) var(--sp-4); background: var(--surface-2); border: 1px solid var(--line-strong); border-radius: var(--r-md);
+}
+.att-savebar button { min-height: 44px; }
+
+@media (max-width: 720px) {
+  /* let the bottom bar stick to the screen: the panel must not become its own scroll box */
+  .panel:has(.att-mobile) { overflow: visible; }
+
+  .duty-head { gap: var(--sp-3); }
+  .back-btn { min-height: 44px; }
+  .tabs-row { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; margin-left: calc(var(--sp-4) * -1); margin-right: calc(var(--sp-4) * -1); padding: 0 var(--sp-4); }
+  .tabs-row::-webkit-scrollbar { display: none; }
+  .panel .tab-btn { flex: 1 0 auto; min-height: 48px; white-space: nowrap; }
+  .section-picker .chip-btn, .chip-group .chip-btn { min-height: 40px; }
+
+  .att-toolbar { flex-direction: column; align-items: stretch; gap: var(--sp-3); }
+  .att-toolbar label:not(.check-row) { width: 100%; }
+  .att-toolbar input[type="date"] { width: 100%; min-height: 48px; font-size: 16px; }
+  .check-row { padding: var(--sp-2) 0; min-height: 44px; }
+  .check-row input[type="checkbox"] { width: 24px; height: 24px; }
+  .att-quick { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); margin: 0; padding: 0; }
+  .att-quick button { min-height: 48px; }
+  .att-search { min-height: 48px; font-size: 16px; }
+
+  /* each student becomes a card: name on top, big three-way buttons below */
+  .att-row { flex-direction: column; align-items: stretch; gap: var(--sp-3); padding: var(--sp-3); }
+  .att-who { flex-direction: row; align-items: baseline; gap: var(--sp-3); }
+  .att-name { font-size: var(--fs-md); }
+  .att-row .seg { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; }
+  .att-row .seg label { min-width: 0; min-height: 48px; display: flex; align-items: center; justify-content: center; padding: 0 var(--sp-2); font-size: var(--fs-md); }
+
+  .att-savebar {
+    position: sticky; bottom: 0; z-index: 30; flex-direction: column; align-items: stretch; gap: var(--sp-2);
+    margin: 0 calc(var(--sp-4) * -1) calc(var(--sp-4) * -1); padding: var(--sp-3) var(--sp-4) calc(var(--sp-3) + env(safe-area-inset-bottom, 0px));
+    border-radius: var(--r-md) var(--r-md) 0 0; border-bottom: 0; box-shadow: 0 -10px 28px rgb(0 0 0 / 0.45);
+    background: var(--surface-2);
+  }
+  .att-savebar .att-counter { justify-content: space-between; flex-wrap: nowrap; }
+  .att-savebar button { width: 100%; min-height: 52px; font-size: var(--fs-md); }
+}
+@media (max-width: 360px) {
+  .att-row .seg label { font-size: var(--fs-sm); }
+}
+
+/* ---------- 3D animated assistant orb ---------- */
+.orb3d { position: relative; width: 150px; height: 150px; margin-bottom: var(--sp-6); display: grid; place-items: center; animation: orb-bob 5s ease-in-out infinite; }
+.orb3d-halo {
+  position: absolute; inset: -8px; border-radius: 50%; filter: blur(20px); opacity: 0.6;
+  background: conic-gradient(from 0deg, #7c5cff, #22d3ee, #34d399, #f472b6, #fbbf24, #7c5cff);
+  animation: orb-spin 9s linear infinite, orb-breathe 3.6s ease-in-out infinite;
+}
+.orb3d-scene { position: absolute; inset: 0; perspective: 520px; transform-style: preserve-3d; }
+.orb3d-scene > * { position: absolute; }
+
+/* gyroscope rings: a gradient stroke, cut out with a mask */
+.orb3d-ring {
+  inset: 0; border-radius: 50%; transform-style: preserve-3d;
+  background: conic-gradient(from 0deg, #22d3ee, #7c5cff, #f472b6, #fbbf24, #34d399, #22d3ee);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
+          mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
+  filter: drop-shadow(0 0 6px rgb(124 92 255 / 0.8));
+}
+.orb3d-ring i { position: absolute; top: -1px; left: 50%; width: 11px; height: 11px; margin-left: -5.5px; border-radius: 50%; background: #fff; box-shadow: 0 0 10px 3px #fff, 0 0 18px 6px #22d3ee; }
+.ring-1 { animation: gyro-1 7s linear infinite, orb-hue 10s linear infinite; }
+.ring-2 { inset: 10px; animation: gyro-2 9s linear infinite, orb-hue 10s linear infinite -3s; }
+.ring-3 { inset: -8px; animation: gyro-3 12s linear infinite reverse, orb-hue 10s linear infinite -6s; }
+.ring-2 i { background: #fde68a; box-shadow: 0 0 10px 3px #fde68a, 0 0 18px 6px #f472b6; }
+.ring-3 i { background: #bbf7d0; box-shadow: 0 0 10px 3px #bbf7d0, 0 0 18px 6px #34d399; }
+
+/* glowing glass sphere with a colour swirl inside */
+.orb3d-core {
+  inset: 34px; border-radius: 50%; overflow: hidden; transform: translateZ(0);
+  background: radial-gradient(circle at 50% 50%, #0b1030, #1a1650 70%);
+  box-shadow: inset 0 0 22px rgb(255 255 255 / 0.22), 0 0 28px rgb(124 92 255 / 0.7), 0 0 60px rgb(34 211 238 / 0.35);
+}
+.orb3d-swirl {
+  position: absolute; inset: -40%; opacity: 0.9; filter: blur(14px);
+  background: conic-gradient(from 0deg, #22d3ee, #7c5cff, #f472b6, #fbbf24, #34d399, #22d3ee);
+  animation: orb-spin 6s linear infinite, orb-hue 12s linear infinite;
+}
+.orb3d-shine { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 32% 26%, rgb(255 255 255 / 0.65), rgb(255 255 255 / 0) 42%), radial-gradient(circle at 50% 50%, rgb(8 12 40 / 0) 55%, rgb(8 12 40 / 0.55) 100%); }
+.orb3d-spark { position: relative; z-index: 2; font-size: 2.1rem; line-height: 1; color: #fff; text-shadow: 0 0 12px #fff, 0 0 26px #7c5cff; animation: orb-twinkle 2.8s ease-in-out infinite; }
+
+/* tiny floating sparks around the orb */
+.orb3d-dot { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: #fff; box-shadow: 0 0 8px 2px var(--c, #22d3ee); animation: orb-float 4s ease-in-out infinite; }
+.d1 { --c: #22d3ee; top: 6px; left: -14px; }
+.d2 { --c: #f472b6; top: 30px; right: -18px; animation-delay: -1.2s; width: 5px; height: 5px; }
+.d3 { --c: #fbbf24; bottom: 8px; left: -8px; animation-delay: -2.4s; width: 4px; height: 4px; }
+.d4 { --c: #34d399; bottom: -6px; right: 12px; animation-delay: -3.2s; }
+
+@keyframes gyro-1 { from { transform: rotateX(68deg) rotateZ(0deg); } to { transform: rotateX(68deg) rotateZ(360deg); } }
+@keyframes gyro-2 { from { transform: rotateY(0deg) rotateZ(35deg); } to { transform: rotateY(360deg) rotateZ(35deg); } }
+@keyframes gyro-3 { from { transform: rotateY(62deg) rotateX(0deg); } to { transform: rotateY(62deg) rotateX(360deg); } }
+@keyframes orb-spin { to { transform: rotate(360deg); } }
+@keyframes orb-hue { to { filter: hue-rotate(360deg) drop-shadow(0 0 6px rgb(124 92 255 / 0.8)); } }
+@keyframes orb-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@keyframes orb-breathe { 0%, 100% { opacity: 0.55; scale: 0.95; } 50% { opacity: 0.9; scale: 1.06; } }
+@keyframes orb-twinkle { 0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.95; } 50% { transform: scale(1.18) rotate(90deg); opacity: 1; } }
+@keyframes orb-float { 0%, 100% { transform: translate(0, 0); opacity: 0.4; } 50% { transform: translate(6px, -10px); opacity: 1; } }
+
+@media (max-width: 640px) { .orb3d { width: 120px; height: 120px; } .orb3d-core { inset: 27px; } .orb3d-spark { font-size: 1.7rem; } }
+@media (prefers-reduced-motion: reduce) {
+  .orb3d, .orb3d-halo, .orb3d-ring, .orb3d-swirl, .orb3d-spark, .orb3d-dot { animation: none !important; }
+  .ring-1 { transform: rotateX(68deg); } .ring-2 { transform: rotateY(50deg) rotateZ(35deg); } .ring-3 { transform: rotateY(62deg) rotateX(30deg); }
+}
+
+/* ---------- Orb: "thinking" mode (fast pulse) ---------- */
+.orb3d.is-thinking { animation: orb-bob 1.4s ease-in-out infinite; }
+.orb3d.is-thinking .orb3d-scene { animation: orb-pulse 0.9s ease-in-out infinite; }
+.orb3d.is-thinking .orb3d-halo { animation: orb-spin 3s linear infinite, orb-breathe 0.9s ease-in-out infinite; opacity: 0.85; }
+.orb3d.is-thinking .ring-1 { animation: gyro-1 2.4s linear infinite, orb-hue 4s linear infinite; }
+.orb3d.is-thinking .ring-2 { animation: gyro-2 3s linear infinite, orb-hue 4s linear infinite -1s; }
+.orb3d.is-thinking .ring-3 { animation: gyro-3 4s linear infinite reverse, orb-hue 4s linear infinite -2s; }
+.orb3d.is-thinking .orb3d-swirl { animation: orb-spin 2s linear infinite, orb-hue 4s linear infinite; }
+.orb3d.is-thinking .orb3d-spark { animation: orb-twinkle 0.9s ease-in-out infinite; }
+.orb3d.is-thinking .orb3d-dot { animation-duration: 1.2s; }
+@keyframes orb-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+
+/* small version that sits beside the "thinking" message */
+.orb3d-mini { position: relative; flex: 0 0 44px; width: 44px; height: 44px; }
+.orb3d-mini .orb3d { position: absolute; top: 0; left: 0; margin: 0; transform-origin: top left; scale: 0.29; }
+.orb3d-mini .orb3d-halo { inset: -4px; filter: blur(12px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .orb3d.is-thinking, .orb3d.is-thinking * { animation: none !important; }
+  .orb3d.is-thinking .ring-1 { transform: rotateX(68deg); } .orb3d.is-thinking .ring-2 { transform: rotateY(50deg) rotateZ(35deg); } .orb3d.is-thinking .ring-3 { transform: rotateY(62deg) rotateX(30deg); }
+}
+
+/* ==========================================================================
+   Holographic 3D login (Login page only; Register keeps the plain card)
+   ========================================================================== */
+@property --holo-angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+
+.holo-stage {
+  --rx: 0deg; --ry: 0deg; --mx: 50%; --my: 50%;
+  position: relative; display: grid; place-items: center; min-height: 100vh; min-height: 100dvh; padding: 2.5rem 1rem; overflow: hidden;
+  background:
+    radial-gradient(60% 50% at 18% 20%, rgb(124 92 255 / 0.32), transparent 70%),
+    radial-gradient(55% 50% at 85% 25%, rgb(34 211 238 / 0.24), transparent 70%),
+    radial-gradient(60% 55% at 70% 90%, rgb(244 114 182 / 0.22), transparent 70%),
+    #060913;
+}
+.holo-sky { position: absolute; inset: 0; pointer-events: none; }
+.holo-sky i {
+  position: absolute; left: var(--x); top: var(--y); width: var(--s); height: var(--s); border-radius: 50%; background: #fff;
+  box-shadow: 0 0 8px 2px rgb(155 188 255 / 0.8); opacity: 0.2; animation: holo-twinkle var(--d) ease-in-out var(--o) infinite;
+}
+
+.holo-tilt { position: relative; z-index: 1; width: min(440px, 100%); margin-top: 3rem; perspective: 1200px; }
+.holo-sway { transform-style: preserve-3d; animation: holo-sway 9s ease-in-out infinite; }
+.holo-stage.is-active .holo-sway { animation-play-state: paused; }
+
+.holo-card.auth-page {
+  position: relative; width: 100%; margin: 0; padding: 4.25rem clamp(1.25rem, 5vw, 2rem) 1.75rem;
+  background: none; border: 0; border-radius: 20px; box-shadow: none; animation: none;
+  transform-style: preserve-3d; transform: rotateX(var(--rx)) rotateY(var(--ry)); transition: transform 0.18s ease-out;
+}
+.holo-card.auth-page::before { content: none; }
+
+/* foil: spinning rainbow edge + dark glass face with a shifting holographic sheen */
+.holo-surface {
+  position: absolute; inset: 0; padding: 2px; border-radius: 20px;
+  background: conic-gradient(from var(--holo-angle), #22d3ee, #7c5cff, #f472b6, #fbbf24, #34d399, #22d3ee);
+  box-shadow: 0 0 46px rgb(124 92 255 / 0.5), 0 30px 80px rgb(0 0 0 / 0.65);
+  animation: holo-border 6s linear infinite;
+}
+.holo-face { position: relative; width: 100%; height: 100%; border-radius: 18px; overflow: hidden; background: linear-gradient(160deg, rgb(20 26 58 / 0.97), rgb(9 13 32 / 0.97)); }
+.holo-foil {
+  position: absolute; inset: 0; mix-blend-mode: screen; opacity: 0.42; background-size: 260% 260%; background-position: 0% 0%;
+  background-image:
+    repeating-linear-gradient(115deg, rgb(255 255 255 / 0.05) 0 2px, transparent 2px 7px),
+    linear-gradient(115deg, transparent 18%, rgb(255 0 153 / 0.45) 28%, rgb(0 229 255 / 0.45) 38%, rgb(255 238 0 / 0.38) 48%, rgb(0 255 153 / 0.45) 58%, rgb(124 92 255 / 0.5) 68%, transparent 80%);
+  animation: holo-shift 7s ease-in-out infinite alternate;
+}
+.holo-stage.is-active .holo-foil { animation: none; background-position: var(--mx) var(--my); }
+.holo-glare { position: absolute; inset: 0; background: radial-gradient(circle at var(--mx) var(--my), rgb(255 255 255 / 0.2), transparent 45%); opacity: 0; transition: opacity 0.3s ease; }
+.holo-stage.is-active .holo-glare { opacity: 1; }
+
+/* the rotating 3D star */
+.holo-star3d { position: absolute; top: -46px; left: 50%; width: 92px; height: 92px; margin-left: -46px; transform: translateZ(70px); pointer-events: none; }
+.holo-star-glow { position: absolute; inset: -18px; border-radius: 50%; filter: blur(20px); opacity: 0.8; background: conic-gradient(#7c5cff, #22d3ee, #34d399, #f472b6, #fbbf24, #7c5cff); animation: orb-spin 7s linear infinite; }
+.holo-star-spin { position: absolute; inset: 0; transform-style: preserve-3d; animation: holo-star-rotate 7s linear infinite; }
+.star-face {
+  position: absolute; inset: 0; clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+  background: conic-gradient(from 20deg, #22d3ee, #7c5cff, #f472b6, #fbbf24, #34d399, #22d3ee);
+  animation: orb-hue-plain 8s linear infinite;
+}
+.star-face:nth-child(3), .star-face:nth-child(8) { background: conic-gradient(from 20deg, #fff, #bde9ff, #fff, #ffd6f2, #fff); }
+
+.holo-content { position: relative; transform: translateZ(22px); }
+.holo-brand { color: var(--brand-text); font-family: var(--font-brand); font-size: var(--fs-xl); font-weight: 700; text-align: center; letter-spacing: 0.12em; }
+.holo-card h1 { margin: var(--sp-1) 0 0; text-align: center; font-size: var(--fs-2xl); background: linear-gradient(90deg, #fff, #bde9ff 40%, #f5c6ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.holo-card .holo-sub { margin: var(--sp-1) 0 var(--sp-5); text-align: center; color: var(--text-2); }
+.holo-card form button[type="submit"] {
+  background: linear-gradient(100deg, #6d4cff, #1fb6d4, #e0589f, #6d4cff); background-size: 250% 100%; border: 0; color: #fff;
+  box-shadow: 0 8px 26px rgb(124 92 255 / 0.45); animation: holo-btn 6s linear infinite;
+}
+.holo-card form button[type="submit"]:hover:not(:disabled) { filter: brightness(1.12); }
+.holo-card a { color: var(--brand-text); font-weight: 600; }
+
+@keyframes holo-border { to { --holo-angle: 360deg; } }
+@keyframes holo-shift { from { background-position: 0% 20%; } to { background-position: 100% 80%; } }
+@keyframes holo-sway { 0%, 100% { transform: rotateY(-9deg) rotateX(2deg); } 50% { transform: rotateY(9deg) rotateX(-2deg); } }
+@keyframes holo-star-rotate { to { transform: rotateY(360deg); } }
+@keyframes holo-twinkle { 0%, 100% { opacity: 0.15; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1.3); } }
+@keyframes holo-btn { to { background-position: 250% 0; } }
+@keyframes orb-hue-plain { to { filter: hue-rotate(360deg); } }
+
+@media (max-width: 480px) {
+  .holo-stage { padding: 2rem 0.75rem; }
+  .holo-card input { font-size: 16px; min-height: 48px; }
+  .holo-star3d { width: 78px; height: 78px; margin-left: -39px; top: -40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .holo-sway, .holo-surface, .holo-foil, .holo-star-spin, .holo-star-glow, .star-face, .holo-sky i, .holo-card form button[type="submit"] { animation: none !important; }
+  .holo-sky i { opacity: 0.6; } .holo-star-spin { transform: rotateY(25deg); }
+}
+.holo-card .holo-content > p:not(.holo-sub):not(.error) { text-align: center; }
+
+/* ==========================================================================
+   Compact desktop / laptop sizing (>= 861px; phones and tablets unchanged)
+   Type and spacing are in rem, so one number scales almost everything:
+   change `font-size: 90%` below (e.g. 85% = smaller, 95% = larger).
+   ========================================================================== */
+@media (min-width: 861px) {
+  html { font-size: 90%; }
+  :root {
+    --sidebar-w: 256px; --sidebar-w-collapsed: 72px; --topbar-h: 64px; --content-max: 1240px;
+    --r-sm: 7px; --r-md: 10px; --r-lg: 14px;
+  }
+  /* controls with fixed pixel sizes */
+  button { min-height: 34px; }
+  .sidebar nav button { min-height: 40px; }
+  .sidebar nav button svg { width: 18px; height: 18px; }
+  .sidebar-user { min-height: 66px; }
+  .kuet-emblem, .avatar, .topbar-avatar { flex-basis: 36px; width: 36px; height: 36px; }
+  .topbar-icon-btn { width: 38px; height: 38px; }
+  .topbar-ask-btn { min-height: 38px; }
+  .topbar-profile strong { max-width: 200px; }
+  .primary-action { min-height: 42px; }
+  .profile-avatar { flex-basis: 42px; width: 42px; height: 42px; }
+  .feature-icon { width: 38px; height: 38px; }
+  .feature-card { min-height: 172px; }
+  .welcome-banner { min-height: 190px; }
+  .welcome-art { transform: translateY(-50%) scale(0.88); transform-origin: right center; }
+  .assistant-empty { min-height: 320px; }
+  .suggestion-grid { max-width: 700px; }
+  .assistant-composer textarea { min-height: 62px; }
+  .holo-tilt { width: min(400px, 100%); }
+}

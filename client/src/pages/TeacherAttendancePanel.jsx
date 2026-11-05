@@ -68,6 +68,7 @@ function TakeAttendance({ duty, onSaved }) {
   const [saving, setSaving] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
+  const [query, setQuery] = useState("");
 
   const loadRoster = useCallback(async () => {
     setError("");
@@ -92,6 +93,12 @@ function TakeAttendance({ duty, onSaved }) {
     Object.values(statuses).forEach((v) => { tally[v] = (tally[v] || 0) + 1; });
     return tally;
   }, [statuses]);
+
+  const shown = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return roster || [];
+    return (roster || []).filter((s) => String(s.roll).toLowerCase().includes(q) || String(s.full_name || "").toLowerCase().includes(q));
+  }, [roster, query]);
 
   function markAll(status) {
     setStatuses(Object.fromEntries((roster || []).map((s) => [s.roll, status])));
@@ -141,7 +148,7 @@ function TakeAttendance({ duty, onSaved }) {
       )}
 
       {roster && roster.length > 0 && (
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit} className="att-mobile">
           <div className="att-toolbar">
             <label>
               Class date
@@ -158,46 +165,52 @@ function TakeAttendance({ duty, onSaved }) {
             </div>
           </div>
 
-          <div className="att-counter">
-            <span className="c-present">{counts.present} present</span>
-            <span className="c-absent">{counts.absent} absent</span>
-            {counts.dropped > 0 && <span className="c-dropped">{counts.dropped} dropped</span>}
-            <span>{roster.length} students</span>
-          </div>
+          <input
+            type="search"
+            className="att-search"
+            inputMode="search"
+            placeholder="Search roll or name…"
+            aria-label="Search students"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
 
-          <div className="table-scroll">
-            <table>
-              <thead>
-                <tr><th>Roll</th><th>Name</th><th>Attendance</th></tr>
-              </thead>
-              <tbody>
-                {roster.map((s) => (
-                  <tr key={s.roll}>
-                    <td>{s.roll}</td>
-                    <td>{s.full_name}{s.section && <span className="roll-section">{s.section}</span>}</td>
-                    <td>
-                      <div className="seg" role="radiogroup" aria-label={`Attendance for ${s.full_name}`}>
-                        {[["present", "Present"], ["absent", "Absent"], ["dropped", "Drop course"]].map(([value, label]) => (
-                          <label key={value} className={`seg-${value}${statuses[s.roll] === value ? " on" : ""}`}>
-                            <input
-                              type="radio"
-                              name={`status-${duty.offering_teacher_id}-${s.roll}`}
-                              checked={statuses[s.roll] === value}
-                              onChange={() => setStatuses((prev) => ({ ...prev, [s.roll]: value }))}
-                            />
-                            {label}
-                          </label>
-                        ))}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <ul className="att-list">
+            {shown.map((s) => (
+              <li key={s.roll} className={`att-row st-${statuses[s.roll] || "present"}`}>
+                <div className="att-who">
+                  <span className="att-roll">{s.roll}</span>
+                  <span className="att-name">{s.full_name}{s.section && <span className="roll-section">{s.section}</span>}</span>
+                </div>
+                <div className="seg" role="radiogroup" aria-label={`Attendance for ${s.full_name}`}>
+                  {[["present", "Present"], ["absent", "Absent"], ["dropped", "Drop"]].map(([value, label]) => (
+                    <label key={value} className={`seg-${value}${statuses[s.roll] === value ? " on" : ""}`}>
+                      <input
+                        type="radio"
+                        name={`status-${duty.offering_teacher_id}-${s.roll}`}
+                        checked={statuses[s.roll] === value}
+                        onChange={() => setStatuses((prev) => ({ ...prev, [s.roll]: value }))}
+                      />
+                      {label}
+                    </label>
+                  ))}
+                </div>
+              </li>
+            ))}
+            {shown.length === 0 && <li className="empty-state">No student matches “{query}”.</li>}
+          </ul>
 
-          <p className="hint">Saving a date that already has a class updates that class instead of adding a new one.</p>
-          <button type="submit" disabled={saving} aria-busy={saving}>{saving ? "Saving…" : "Save attendance"}</button>
+          <p className="hint">Saving a date that already has a class updates that class instead of adding a new one. “Drop” means the student dropped this course.</p>
+
+          <div className="att-savebar">
+            <div className="att-counter" aria-live="polite">
+              <span className="c-present">{counts.present} present</span>
+              <span className="c-absent">{counts.absent} absent</span>
+              {counts.dropped > 0 && <span className="c-dropped">{counts.dropped} drop</span>}
+              <span className="c-total">of {roster.length}</span>
+            </div>
+            <button type="submit" disabled={saving} aria-busy={saving}>{saving ? "Saving…" : "Save attendance"}</button>
+          </div>
         </form>
       )}
 

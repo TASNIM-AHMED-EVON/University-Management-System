@@ -17,6 +17,23 @@ const PIPELINE = [
 // How long (ms) the waiting animation stays on each step before moving to the next.
 const PHASE_MS = [1500, 3500];
 
+/** The animated 3D orb. `thinking` makes everything pulse and spin faster while the AI works. */
+function AssistantOrb({ thinking = false }) {
+  return (
+    <div className={`orb3d${thinking ? " is-thinking" : ""}`} aria-hidden="true">
+      <div className="orb3d-halo" />
+      <div className="orb3d-scene">
+        <div className="orb3d-ring ring-1"><i /></div>
+        <div className="orb3d-ring ring-2"><i /></div>
+        <div className="orb3d-ring ring-3"><i /></div>
+        <div className="orb3d-core"><span className="orb3d-swirl" /><span className="orb3d-shine" /></div>
+      </div>
+      <span className="orb3d-spark">✧</span>
+      <b className="orb3d-dot d1" /><b className="orb3d-dot d2" /><b className="orb3d-dot d3" /><b className="orb3d-dot d4" />
+    </div>
+  );
+}
+
 export default function AskPanel() {
   const [question, setQuestion] = useState("");
   const [history, setHistory] = useState([]);
@@ -77,7 +94,7 @@ export default function AskPanel() {
 
         {history.length === 0 && !loading ? (
           <div className="assistant-empty">
-            <div className="assistant-visual"><div className="assistant-ring ring-a" /><div className="assistant-ring ring-b" /><span>✧</span></div>
+            <AssistantOrb thinking={loading} />
             <h3>How can I help you today?</h3>
             <p>Ask in natural language. The assistant searches relevant university knowledge before composing an answer.</p>
             <div className="suggestion-grid">
@@ -98,7 +115,7 @@ export default function AskPanel() {
               <article className="chat-turn assistant-turn is-pending" aria-busy="true">
                 <div className="user-message"><span className="message-avatar" aria-hidden="true">You</span><div><small>You asked</small><p>{pending}</p></div></div>
                 <div className="ai-message">
-                  <span className="message-avatar ai-avatar is-thinking" aria-hidden="true">✧</span>
+                  <span className="orb3d-mini" aria-hidden="true"><AssistantOrb thinking /></span>
                   <div className="message-content thinking-bubble">
                     <small>KUET assistant</small>
                     <div className="thinking-status" role="status">
