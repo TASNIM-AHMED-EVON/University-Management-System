@@ -4,8 +4,8 @@ import NavIcon from "./NavIcons";
 const STORAGE_KEY = "kuetTheme";
 
 export const ACCENTS = [
+  { id: "sapphire", label: "Sapphire", color: "#2f63e8" },
   { id: "violet", label: "Violet", color: "#7c5cf0" },
-  { id: "blue", label: "Blue", color: "#2f6fe0" },
   { id: "teal", label: "Teal", color: "#0b8277" },
   { id: "emerald", label: "Emerald", color: "#0f7d49" },
   { id: "orange", label: "Orange", color: "#b84d08" },
@@ -20,7 +20,7 @@ export const FONTS = [
   { id: "system", label: "System font", note: "Fastest", family: "system-ui, sans-serif" },
 ];
 
-const DEFAULTS = { accent: "violet", font: "jakarta" };
+const DEFAULTS = { accent: "sapphire", font: "jakarta" };
 
 function readTheme() {
   try {

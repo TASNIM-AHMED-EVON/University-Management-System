@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
 import NavIcon from "./NavIcons";
 
@@ -8,17 +8,47 @@ const SUGGESTIONS = [
   "How do I borrow equipment from a laboratory?",
 ];
 
+// What the assistant is doing while it works; shown in the chat and lit up in the side card.
+const PIPELINE = [
+  { title: "Understand", wait: "Understanding your question", detail: "Your question is interpreted and prepared for retrieval." },
+  { title: "Retrieve", wait: "Searching university knowledge", detail: "Vector similarity and keyword search locate relevant content." },
+  { title: "Respond", wait: "Writing your answer", detail: "Gemini generates an answer using retrieved context." },
+];
+// How long (ms) the waiting animation stays on each step before moving to the next.
+const PHASE_MS = [1500, 3500];
+
 export default function AskPanel() {
   const [question, setQuestion] = useState("");
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [pending, setPending] = useState(""); // the question being answered right now
+  const [phase, setPhase] = useState(0); // which PIPELINE step the waiting animation is on
+  const historyRef = useRef(null);
+
+  // Move the waiting animation through the steps while the answer is being prepared.
+  useEffect(() => {
+    if (!loading) {
+      setPhase(0);
+      return undefined;
+    }
+    const timers = PHASE_MS.map((ms, i) => setTimeout(() => setPhase(i + 1), ms));
+    return () => timers.forEach(clearTimeout);
+  }, [loading]);
+
+  // Keep the newest message (or the waiting bubble) in view.
+  useEffect(() => {
+    const box = historyRef.current;
+    if (box) box.scrollTo({ top: box.scrollHeight, behavior: "smooth" });
+  }, [history.length, loading]);
 
   async function handleAsk(e) {
     e.preventDefault();
     const submittedQuestion = question.trim();
     if (!submittedQuestion || loading) return;
     setError("");
+    setPending(submittedQuestion);
+    setQuestion("");
     setLoading(true);
     try {
       const data = await api.ask(submittedQuestion);
@@ -27,11 +57,12 @@ export default function AskPanel() {
         answer: data.answer,
         sources: Array.isArray(data.sources) ? data.sources : [],
       }]);
-      setQuestion("");
     } catch (err) {
       setError(err.message);
+      setQuestion(submittedQuestion); // give the question back so it can be sent again
     } finally {
       setLoading(false);
+      setPending("");
     }
   }
 
@@ -44,7 +75,7 @@ export default function AskPanel() {
           <span className="assistant-online"><i /> Online</span>
         </div>
 
-        {history.length === 0 ? (
+        {history.length === 0 && !loading ? (
           <div className="assistant-empty">
             <div className="assistant-visual"><div className="assistant-ring ring-a" /><div className="assistant-ring ring-b" /><span>✧</span></div>
             <h3>How can I help you today?</h3>
@@ -54,7 +85,7 @@ export default function AskPanel() {
             </div>
           </div>
         ) : (
-          <div className="chat-history assistant-history" aria-live="polite">
+          <div className="chat-history assistant-history" aria-live="polite" ref={historyRef}>
             {history.map((turn, index) => (
               <article className="chat-turn assistant-turn" key={index}>
                 <div className="user-message"><span className="message-avatar" aria-hidden="true">You</span><div><small>You asked</small><p>{turn.question}</p></div></div>
@@ -63,8 +94,27 @@ export default function AskPanel() {
                 </div></div>
               </article>
             ))}
-            {loading && <div className="thinking-state"><span className="thinking-dots"><i /><i /><i /></span> Searching university knowledge…</div>}
-            {loading && <div className="thinking-skeleton" aria-hidden="true"><span className="skeleton" /><span className="skeleton" /><span className="skeleton" /></div>}
+            {loading && (
+              <article className="chat-turn assistant-turn is-pending" aria-busy="true">
+                <div className="user-message"><span className="message-avatar" aria-hidden="true">You</span><div><small>You asked</small><p>{pending}</p></div></div>
+                <div className="ai-message">
+                  <span className="message-avatar ai-avatar is-thinking" aria-hidden="true">✧</span>
+                  <div className="message-content thinking-bubble">
+                    <small>KUET assistant</small>
+                    <div className="thinking-status" role="status">
+                      <span className="thinking-text" key={phase}>{PIPELINE[phase].wait}</span>
+                      <span className="thinking-dots" aria-hidden="true"><i /><i /><i /></span>
+                    </div>
+                    <div className="thinking-skeleton" aria-hidden="true"><span className="skeleton" /><span className="skeleton" /><span className="skeleton" /></div>
+                    <ol className="thinking-steps" aria-hidden="true">
+                      {PIPELINE.map((step, i) => (
+                        <li key={step.title} className={i < phase ? "done" : i === phase ? "active" : ""}><i />{step.title}</li>
+                      ))}
+                    </ol>
+                  </div>
+                </div>
+              </article>
+            )}
           </div>
         )}
 
@@ -76,9 +126,11 @@ export default function AskPanel() {
       </section>
       <aside className="assistant-aside">
         <div className="surface-card assistant-info-card"><h3>University context, built in.</h3><p>Your question is matched against university knowledge, then the AI prepares a response with retrieved source details when available.</p>
-          <div className="pipeline-step"><span>1</span><div><strong>Understand</strong><small>Your question is interpreted and prepared for retrieval.</small></div></div>
-          <div className="pipeline-step"><span>2</span><div><strong>Retrieve</strong><small>Vector similarity and keyword search locate relevant content.</small></div></div>
-          <div className="pipeline-step"><span>3</span><div><strong>Respond</strong><small>Gemini generates an answer using retrieved context.</small></div></div>
+          {PIPELINE.map((step, i) => (
+            <div key={step.title} className={`pipeline-step${loading ? (i < phase ? " done" : i === phase ? " active" : "") : ""}`}>
+              <span>{i + 1}</span><div><strong>{step.title}</strong><small>{step.detail}</small></div>
+            </div>
+          ))}
         </div>
         <div className="assistant-trust-card"><span>✦</span><div><strong>Source-aware answers</strong><p>Look for the source list below an answer to see which university materials were retrieved.</p></div></div>
       </aside>

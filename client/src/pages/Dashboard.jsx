@@ -12,6 +12,7 @@ import StudentAttendancePanel from "./StudentAttendancePanel";
 import OfficialDocumentsPanel from "./OfficialDocumentsPanel";
 import ReviewQueuePanel from "./ReviewQueuePanel";
 import ThemeMenu from "./ThemeMenu";
+import useSpotlight from "./useSpotlight";
 import AdminPage from "./admin/AdminPage";
 import { adminPagesFor } from "./admin/adminPages";
 import { api, setAdminScope } from "../api/client";
@@ -37,6 +38,7 @@ function initials(name = "") {
 }
 
 export default function Dashboard() {
+  useSpotlight();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [tab, setTab] = useState("overview");

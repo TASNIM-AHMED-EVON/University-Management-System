@@ -59,9 +59,11 @@ export default function OverviewPanel({ user, features, onNavigate }) {
         const attendanceData = results[2];
         const terms = resultData?.terms || [];
         const latest = terms.length ? terms[terms.length - 1] : null;
-        const courses = attendanceData?.courses || [];
-        const averageAttendance = courses.length
-          ? Math.round(courses.reduce((sum, course) => sum + Number(course.percentage || 0), 0) / courses.length)
+        // Only this term's courses, and only those that have actually started, count here.
+        const courses = (attendanceData?.courses || []).filter((course) => course.termCode === attendanceData?.currentTerm);
+        const started = courses.filter((course) => course.classesHeld > 0 && !course.dropped);
+        const averageAttendance = started.length
+          ? Math.round(started.reduce((sum, course) => sum + Number(course.percentage || 0), 0) / started.length)
           : null;
         setStudentSummary({ cgpa: latest?.cgpa ?? null, term: latest ? `${latest.termCode} · ${latest.examinationYear}` : null, courses: courses.length, averageAttendance });
       } else if (user.role === "admin") {

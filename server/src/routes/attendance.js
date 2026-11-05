@@ -26,17 +26,31 @@ async function assertOwnsOfferingTeacher(offeringTeacherId, userId) {
  */
 router.get("/my-offerings", requireAuth, requireRole("faculty"), async (req, res) => {
   try {
+    // One row per duty. A teacher can hold many at once: different batches (sessions),
+    // different terms, and both theory and lab/sessional courses.
     const result = await pool.query(
       `SELECT cot.id AS offering_teacher_id, cot.teacher_order,
+              (SELECT count(*) FROM course_offering_teachers p WHERE p.offering_id = co.id) AS parts,
               c.course_code, c.title, c.credit, c.course_type,
               co.department, co.session, co.term_code, co.examination_year,
+              tm.order_index AS term_order, tm.label AS term_label,
               (SELECT count(*) FROM attendance_classes ac
-               WHERE ac.offering_teacher_id = cot.id AND ac.is_extra = FALSE) AS classes_held
+               WHERE ac.offering_teacher_id = cot.id AND ac.is_extra = FALSE) AS classes_held,
+              (SELECT max(ac.class_date)::text FROM attendance_classes ac
+               WHERE ac.offering_teacher_id = cot.id) AS last_class_date,
+              (SELECT count(*) FROM users u
+               WHERE u.role = 'student' AND u.department = co.department AND u.session = co.session
+                 AND u.year_semester = co.term_code AND u.student_status = 'active') AS student_count,
+              (SELECT coalesce(array_agg(DISTINCT u.section ORDER BY u.section) FILTER (WHERE u.section IS NOT NULL), '{}')
+               FROM users u
+               WHERE u.role = 'student' AND u.department = co.department AND u.session = co.session
+                 AND u.year_semester = co.term_code AND u.student_status = 'active') AS sections
        FROM course_offering_teachers cot
        JOIN course_offerings co ON co.id = cot.offering_id
        JOIN courses c ON c.id = co.course_id
+       LEFT JOIN terms tm ON tm.code = co.term_code
        WHERE cot.teacher_user_id = $1
-       ORDER BY co.examination_year DESC, co.term_code, c.course_code`,
+       ORDER BY co.examination_year DESC, tm.order_index, c.course_type, c.course_code`,
       [req.user.id]
     );
     return res.json(result.rows);
@@ -172,7 +186,7 @@ router.get("/classes", requireAuth, requireRole("faculty"), async (req, res) => 
 
   try {
     const result = await pool.query(
-      `SELECT ac.id, ac.class_date, ac.is_extra,
+      `SELECT ac.id, ac.class_date::text AS class_date, ac.is_extra,
               count(*) FILTER (WHERE ar.status = 'present') AS present_count,
               count(*) FILTER (WHERE ar.status = 'absent') AS absent_count,
               count(*) FILTER (WHERE ar.status = 'dropped') AS dropped_count
@@ -260,50 +274,85 @@ router.get("/summary", requireAuth, requireRole("faculty", "admin"), async (req,
 
 /**
  * GET /api/attendance/me
- * Student only. Own attendance across every course part they have
- * records in — always scoped to the logged-in user's own roll, never
- * a request parameter.
+ * Student only. Every course part offered to the student's department + admission
+ * session for each term up to their CURRENT term (the courses come from what the
+ * admin has set up as course offerings), plus anything they already have attendance
+ * records in (e.g. a term they are repeating). Courses with no class held yet are
+ * included, with classesHeld = 0. Always scoped to the logged-in student's own
+ * roll — never a request parameter. The student's department, session and current
+ * term are read live from the database, not from the token, so a promotion shows
+ * up straight away.
  */
 router.get("/me", requireAuth, requireRole("student"), async (req, res) => {
   try {
+    const me = await pool.query(
+      `SELECT department, session, year_semester FROM users WHERE id = $1`,
+      [req.user.id]
+    );
+    const { department, session, year_semester: currentTerm } = me.rows[0] || {};
+
+    const termRows = (await pool.query(`SELECT code, label, order_index FROM terms ORDER BY order_index`)).rows;
+    const currentOrder = termRows.find((t) => t.code === currentTerm)?.order_index ?? null;
+
     const result = await pool.query(
       `SELECT cot.id AS offering_teacher_id, cot.teacher_order,
-              c.course_code, c.title,
-              co.term_code, co.examination_year,
-              (SELECT count(*) FROM attendance_classes ac2
-               WHERE ac2.offering_teacher_id = cot.id AND ac2.is_extra = FALSE) AS classes_held,
-              count(*) FILTER (WHERE ar.status = 'present' AND ac.is_extra = FALSE) AS present_count,
-              bool_or(ar.status = 'dropped') AS dropped
-       FROM attendance_records ar
-       JOIN attendance_classes ac ON ac.id = ar.class_id
-       JOIN course_offering_teachers cot ON cot.id = ac.offering_teacher_id
+              (SELECT count(*) FROM course_offering_teachers p WHERE p.offering_id = co.id) AS parts,
+              t.full_name AS teacher_name,
+              c.course_code, c.title, c.credit, c.course_type,
+              co.term_code, co.examination_year, tm.order_index AS term_order,
+              (SELECT count(*) FROM attendance_classes a
+               WHERE a.offering_teacher_id = cot.id AND a.is_extra = FALSE) AS classes_held,
+              (SELECT max(a.class_date)::text FROM attendance_classes a
+               WHERE a.offering_teacher_id = cot.id) AS last_class_date,
+              (SELECT count(*) FROM attendance_records ar JOIN attendance_classes a ON a.id = ar.class_id
+               WHERE a.offering_teacher_id = cot.id AND ar.roll = $1
+                 AND ar.status = 'present' AND a.is_extra = FALSE) AS present_count,
+              EXISTS (SELECT 1 FROM attendance_records ar JOIN attendance_classes a ON a.id = ar.class_id
+                      WHERE a.offering_teacher_id = cot.id AND ar.roll = $1 AND ar.status = 'dropped') AS dropped
+       FROM course_offering_teachers cot
        JOIN course_offerings co ON co.id = cot.offering_id
        JOIN courses c ON c.id = co.course_id
-       WHERE ar.roll = $1
-       GROUP BY cot.id, cot.teacher_order, c.course_code, c.title, co.term_code, co.examination_year
-       ORDER BY co.examination_year DESC, co.term_code, c.course_code`,
-      [req.user.roll]
+       JOIN terms tm ON tm.code = co.term_code
+       LEFT JOIN users t ON t.id = cot.teacher_user_id
+       WHERE (co.department = $2 AND co.session = $3 AND tm.order_index <= $4)
+          OR EXISTS (SELECT 1 FROM attendance_records ar JOIN attendance_classes a ON a.id = ar.class_id
+                     WHERE a.offering_teacher_id = cot.id AND ar.roll = $1)
+       ORDER BY tm.order_index DESC, c.course_type, c.course_code, cot.teacher_order`,
+      [req.user.roll, department || null, session || null, currentOrder]
     );
 
     const courses = result.rows.map((r) => {
       const classesHeld = Number(r.classes_held);
       const percentage = classesHeld > 0 ? (Number(r.present_count) / classesHeld) * 100 : 0;
       return {
+        offeringTeacherId: r.offering_teacher_id,
         courseCode: r.course_code,
         title: r.title,
+        credit: r.credit == null ? null : Number(r.credit),
+        courseType: r.course_type,
         teacherPart: r.teacher_order,
+        parts: Number(r.parts),
+        teacherName: r.teacher_name,
         termCode: r.term_code,
         examinationYear: r.examination_year,
         classesHeld,
         requiredClasses: REQUIRED_CLASSES,
         presentCount: Number(r.present_count),
         percentage: Number(percentage.toFixed(1)),
+        lastClassDate: r.last_class_date,
         dropped: r.dropped,
-        eligibleForExam: !r.dropped && percentage >= PASS_THRESHOLD_PERCENT,
+        eligibleForExam: !r.dropped && classesHeld > 0 && percentage >= PASS_THRESHOLD_PERCENT,
       };
     });
 
-    return res.json({ courses });
+    // Terms the student can pick: their current term plus every earlier term that has courses.
+    const present = new Set(courses.map((c) => c.termCode));
+    if (currentTerm) present.add(currentTerm);
+    const terms = termRows
+      .filter((t) => present.has(t.code))
+      .map((t) => ({ code: t.code, label: t.label, isCurrent: t.code === currentTerm }));
+
+    return res.json({ currentTerm: currentTerm || null, passThreshold: PASS_THRESHOLD_PERCENT, terms, courses });
   } catch (err) {
     console.error(err);
     return res.status(500).json({ error: "Could not fetch attendance" });
