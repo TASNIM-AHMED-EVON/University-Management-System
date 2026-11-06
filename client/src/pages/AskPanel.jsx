@@ -142,13 +142,6 @@ export default function AskPanel() {
         {error && <p className="error assistant-error">{error}</p>}
       </section>
       <aside className="assistant-aside">
-        <div className="surface-card assistant-info-card"><h3>University context, built in.</h3><p>Your question is matched against university knowledge, then the AI prepares a response with retrieved source details when available.</p>
-          {PIPELINE.map((step, i) => (
-            <div key={step.title} className={`pipeline-step${loading ? (i < phase ? " done" : i === phase ? " active" : "") : ""}`}>
-              <span>{i + 1}</span><div><strong>{step.title}</strong><small>{step.detail}</small></div>
-            </div>
-          ))}
-        </div>
         <div className="assistant-trust-card"><span>✦</span><div><strong>Source-aware answers</strong><p>Look for the source list below an answer to see which university materials were retrieved.</p></div></div>
       </aside>
     </div>

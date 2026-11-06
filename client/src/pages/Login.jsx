@@ -33,14 +33,12 @@ export default function Login() {
     []
   );
 
-  // The card leans toward the pointer and its holographic sheen follows it.
+  // The holographic sheen follows the pointer (the card itself stays still).
   function handlePointerMove(e) {
     const el = stageRef.current;
     if (!el) return;
     const px = e.clientX / window.innerWidth;
     const py = e.clientY / window.innerHeight;
-    el.style.setProperty("--ry", `${((px - 0.5) * 26).toFixed(2)}deg`);
-    el.style.setProperty("--rx", `${((0.5 - py) * 20).toFixed(2)}deg`);
     el.style.setProperty("--mx", `${(px * 100).toFixed(1)}%`);
     el.style.setProperty("--my", `${(py * 100).toFixed(1)}%`);
     el.classList.add("is-active");
@@ -50,8 +48,6 @@ export default function Login() {
     const el = stageRef.current;
     if (!el) return;
     el.classList.remove("is-active");
-    el.style.setProperty("--ry", "0deg");
-    el.style.setProperty("--rx", "0deg");
   }
 
   async function handleSubmit(e) {
@@ -78,8 +74,7 @@ export default function Login() {
       </div>
 
       <div className="holo-tilt">
-        <div className="holo-sway">
-          <div className="auth-page holo-card">
+        <div className="auth-page holo-card">
             {/* holographic foil surface */}
             <div className="holo-surface" aria-hidden="true">
               <div className="holo-face"><span className="holo-foil" /><span className="holo-glare" /></div>
@@ -133,7 +128,6 @@ export default function Login() {
               </p>
             </div>
           </div>
-        </div>
       </div>
     </main>
   );

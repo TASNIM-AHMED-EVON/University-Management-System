@@ -1510,14 +1510,11 @@ button.secondary, .panel button.secondary { box-shadow: none; }
   box-shadow: 0 0 8px 2px rgb(155 188 255 / 0.8); opacity: 0.2; animation: holo-twinkle var(--d) ease-in-out var(--o) infinite;
 }
 
-.holo-tilt { position: relative; z-index: 1; width: min(440px, 100%); margin-top: 3rem; perspective: 1200px; }
-.holo-sway { transform-style: preserve-3d; animation: holo-sway 9s ease-in-out infinite; }
-.holo-stage.is-active .holo-sway { animation-play-state: paused; }
+.holo-tilt { position: relative; z-index: 1; width: min(440px, 100%); margin-top: 3rem; }
 
 .holo-card.auth-page {
   position: relative; width: 100%; margin: 0; padding: 4.25rem clamp(1.25rem, 5vw, 2rem) 1.75rem;
   background: none; border: 0; border-radius: 20px; box-shadow: none; animation: none;
-  transform-style: preserve-3d; transform: rotateX(var(--rx)) rotateY(var(--ry)); transition: transform 0.18s ease-out;
 }
 .holo-card.auth-page::before { content: none; }
 
@@ -1541,7 +1538,7 @@ button.secondary, .panel button.secondary { box-shadow: none; }
 .holo-stage.is-active .holo-glare { opacity: 1; }
 
 /* the rotating 3D star */
-.holo-star3d { position: absolute; top: -46px; left: 50%; width: 92px; height: 92px; margin-left: -46px; transform: translateZ(70px); pointer-events: none; }
+.holo-star3d { position: absolute; top: -46px; left: 50%; width: 92px; height: 92px; margin-left: -46px; perspective: 520px; pointer-events: none; }
 .holo-star-glow { position: absolute; inset: -18px; border-radius: 50%; filter: blur(20px); opacity: 0.8; background: conic-gradient(#7c5cff, #22d3ee, #34d399, #f472b6, #fbbf24, #7c5cff); animation: orb-spin 7s linear infinite; }
 .holo-star-spin { position: absolute; inset: 0; transform-style: preserve-3d; animation: holo-star-rotate 7s linear infinite; }
 .star-face {
@@ -1551,7 +1548,7 @@ button.secondary, .panel button.secondary { box-shadow: none; }
 }
 .star-face:nth-child(3), .star-face:nth-child(8) { background: conic-gradient(from 20deg, #fff, #bde9ff, #fff, #ffd6f2, #fff); }
 
-.holo-content { position: relative; transform: translateZ(22px); }
+.holo-content { position: relative; z-index: 1; }
 .holo-brand { color: var(--brand-text); font-family: var(--font-brand); font-size: var(--fs-xl); font-weight: 700; text-align: center; letter-spacing: 0.12em; }
 .holo-card h1 { margin: var(--sp-1) 0 0; text-align: center; font-size: var(--fs-2xl); background: linear-gradient(90deg, #fff, #bde9ff 40%, #f5c6ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .holo-card .holo-sub { margin: var(--sp-1) 0 var(--sp-5); text-align: center; color: var(--text-2); }
