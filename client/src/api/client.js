@@ -117,6 +117,7 @@ export const api = {
   markNotificationRead: (id) => request(`/notifications/${id}/read`, { method: "PATCH" }),
 
   searchEquipment: (q) => request(`/equipment/search?q=${encodeURIComponent(q)}`),
+  suggestEquipment: (q) => request(`/equipment/suggest?q=${encodeURIComponent(q)}`),
   requestBorrow: (equipmentId) => request(`/equipment/${equipmentId}/borrow-request`, { method: "POST" }),
   bulkUploadEquipment: ({ file, text, labRoom, department, borrowProcedure, contactPerson }) => {
     const formData = new FormData();

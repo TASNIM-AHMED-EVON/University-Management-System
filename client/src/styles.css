@@ -1620,3 +1620,26 @@ button.secondary, .panel button.secondary { box-shadow: none; }
 .answer-export:hover:not(:disabled) { background: rgb(var(--brand-rgb) / 0.14); border-color: var(--brand-text); }
 @media (max-width: 720px) { .answer-export { min-height: 44px; padding: 0 var(--sp-4); } }
 @media print { .answer-actions { display: none; } }
+
+/* ---------- Equipment search suggestions ---------- */
+.suggest-box { position: relative; flex: 1; min-width: 0; }
+.suggest-box input { width: 100%; }
+.panel:has(.suggest-box) { overflow: visible; }
+.suggest-list {
+  position: absolute; z-index: 40; top: calc(100% + 4px); left: 0; right: 0; margin: 0; padding: var(--sp-1) 0; list-style: none;
+  max-height: 340px; overflow-y: auto; background: var(--surface-2); border: 1px solid var(--line-strong); border-radius: var(--r-md);
+  box-shadow: 0 16px 40px rgb(0 0 0 / 0.5);
+}
+.suggest-list li {
+  display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-2) var(--sp-4); cursor: pointer; color: var(--text-2);
+  font-size: var(--fs-md); border: 0;
+}
+.suggest-list li.is-active { background: rgb(var(--brand-rgb) / 0.16); color: var(--text); }
+.suggest-icon { flex: 0 0 auto; color: var(--text-3); }
+.suggest-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.suggest-text b { color: var(--text); font-weight: 700; }
+.suggest-list li small { flex: 0 0 auto; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-3); font-size: var(--fs-xs); }
+@media (max-width: 720px) {
+  .suggest-box { flex: none; width: 100%; }
+  .suggest-list li { min-height: 48px; }
+}

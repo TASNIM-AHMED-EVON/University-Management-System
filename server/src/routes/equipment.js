@@ -7,6 +7,7 @@ const { embedText, embedTexts, toVectorLiteral } = require("../services/embeddin
 const { recordSearchOutcome, fulfillMatchingDemand } = require("../services/equipmentDemandService");
 const { extractText } = require("../utils/textExtractor");
 const { extractEquipmentList } = require("../services/geminiService");
+const { prepare, rankSuggestions } = require("../utils/suggest");
 
 const router = express.Router();
 
@@ -64,6 +65,7 @@ router.post("/", requireAuth, requireAdminLevel("main", "department", "administr
     // were previously searching for but couldn't find, and notify them.
     const fulfillment = await fulfillMatchingDemand(equipmentId, name, labRoom, vectorLiteral);
 
+    suggestionCache.at = 0; // new equipment: refresh suggestions
     return res.status(201).json({
       id: equipmentId,
       matchedDemands: fulfillment.matchedDemands,
@@ -175,6 +177,7 @@ router.post(
         client.release();
       }
 
+      suggestionCache.at = 0; // new equipment: refresh suggestions
       return res.status(201).json({
         parsedItems: items.length,
         inserted,
@@ -223,6 +226,35 @@ router.get("/search", requireAuth, async (req, res) => {
   } catch (err) {
     console.error(err);
     return res.status(500).json({ error: "Equipment search failed" });
+  }
+});
+
+// ---- Search-box suggestions -------------------------------------------
+// Equipment names are loaded once and kept in memory for a short time, so
+// typing in the search box never waits on the database or the AI service.
+const SUGGESTION_CACHE_MS = 20 * 1000;
+let suggestionCache = { at: 0, rows: [] };
+
+async function loadSuggestionRows() {
+  if (Date.now() - suggestionCache.at < SUGGESTION_CACHE_MS) return suggestionCache.rows;
+  const result = await pool.query(
+    `SELECT DISTINCT ON (lower(name)) name, category, lab_room
+     FROM equipment
+     ORDER BY lower(name)`
+  );
+  suggestionCache = { at: Date.now(), rows: result.rows.map(prepare) };
+  return suggestionCache.rows;
+}
+
+/** GET /api/equipment/suggest?q=oscil — names that match (or nearly match) what is being typed. */
+router.get("/suggest", requireAuth, async (req, res) => {
+  const q = typeof req.query.q === "string" ? req.query.q : "";
+  try {
+    const rows = await loadSuggestionRows();
+    return res.json({ suggestions: rankSuggestions(q, rows, 8) });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: "Could not load suggestions" });
   }
 });
 
