@@ -118,7 +118,15 @@ export const api = {
 
   searchEquipment: (q) => request(`/equipment/search?q=${encodeURIComponent(q)}`),
   suggestEquipment: (q) => request(`/equipment/suggest?q=${encodeURIComponent(q)}`),
-  requestBorrow: (equipmentId) => request(`/equipment/${equipmentId}/borrow-request`, { method: "POST" }),
+  requestBorrow: (equipmentId, purpose) => request(`/equipment/${equipmentId}/borrow-request`, { method: "POST", body: { purpose } }),
+  myBorrowRequests: () => request("/equipment/my-borrow-requests"),
+  borrowDeskList: ({ status = "active", roll = "", q = "" } = {}) => {
+    const params = new URLSearchParams({ status });
+    if (roll) params.set("roll", roll);
+    if (q) params.set("q", q);
+    return request(`/equipment/borrow-requests?${params.toString()}`);
+  },
+  updateBorrowRequest: (id, body) => request(`/equipment/borrow-request/${id}`, { method: "PATCH", body }),
   bulkUploadEquipment: ({ file, text, labRoom, department, borrowProcedure, contactPerson }) => {
     const formData = new FormData();
     if (file) formData.append("file", file);

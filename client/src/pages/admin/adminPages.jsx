@@ -8,6 +8,7 @@ import CourseOfferingsPage from "./CourseOfferingsPage";
 import ResultBatchesPage from "./ResultBatchesPage";
 import EquipmentImportPage from "./EquipmentImportPage";
 import EquipmentDemandPage from "./EquipmentDemandPage";
+import BorrowDesk from "../BorrowDesk";
 import AdminAccounts from "../AdminAccounts";
 import DocumentVerificationAdmin from "../DocumentVerificationAdmin";
 
@@ -32,6 +33,7 @@ export const ADMIN_PAGES = [
   { id: "admin-verification", label: "Document Verification", icon: "admin-verification", group: "Notices & Documents", capability: "verification_submit", Component: DocumentVerificationAdmin },
 
   { id: "admin-equipment-import", label: "Equipment Import", icon: "admin-equipment-import", group: "Equipment", capability: "equipment_add", Component: EquipmentImportPage },
+  { id: "admin-borrow-desk", label: "Borrow Desk", icon: "admin-borrow-desk", group: "Equipment", capability: "borrow_desk", Component: BorrowDesk },
   { id: "admin-equipment-demand", label: "Equipment Demand", icon: "admin-equipment-demand", group: "Equipment", capability: "equipment_demand", Component: EquipmentDemandPage },
 ];
 

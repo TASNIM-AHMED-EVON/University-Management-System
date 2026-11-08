@@ -7,6 +7,7 @@ import AskPanel from "./AskPanel";
 import ResultsPanel from "./ResultsPanel";
 import NotificationsPanel from "./NotificationsPanel";
 import EquipmentPanel from "./EquipmentPanel";
+import BorrowDesk from "./BorrowDesk";
 import TeacherAttendancePanel from "./TeacherAttendancePanel";
 import StudentAttendancePanel from "./StudentAttendancePanel";
 import OfficialDocumentsPanel from "./OfficialDocumentsPanel";
@@ -110,6 +111,7 @@ export default function Dashboard() {
     { label: "Knowledge & Resources", items: [
       { id: "official", label: "Official Documents" },
       ...(user.role !== "admin" ? [{ id: "equipment", label: "Equipment Finder" }] : []), // admins use the Equipment pages under Administration
+      ...(["faculty", "other"].includes(user.role) ? [{ id: "borrow-desk", label: "Borrow Desk" }] : []), // admins use Borrow Desk under Administration
     ] },
     { label: "Governance", items: [
       ...(STAFF_ROLES.includes(user.role) ? [{ id: "review", label: "Review Queue" }] : []),
@@ -135,6 +137,7 @@ export default function Dashboard() {
     "take-attendance": "Manage class attendance for your courses.",
     official: "Verified notices, policies and official university documents.",
     equipment: "Search lab resources and request equipment access.",
+    "borrow-desk": "Review equipment requests and hand items over after matching the roll number.",
     review: "Review and verify documents submitted for publication.",
     "admin-analytics": "Usage and answer-quality insights for the AI assistant.",
     "admin-accounts": "Appoint or remove department and administrative admins.",
@@ -148,6 +151,7 @@ export default function Dashboard() {
     "admin-verification": "Submit notices for verification and monitor their status.",
     "admin-equipment-import": "Bulk-import lab equipment lists.",
     "admin-equipment-demand": "See equipment students searched for that no lab has.",
+    "admin-borrow-desk": "Review equipment requests and hand items over after matching the roll number.",
   };
 
   return (
@@ -220,6 +224,7 @@ export default function Dashboard() {
           {tab === "official" && <OfficialDocumentsPanel />}
           {tab === "review" && STAFF_ROLES.includes(user.role) && <ReviewQueuePanel />}
           {tab === "equipment" && user.role !== "admin" && <EquipmentPanel />}
+          {tab === "borrow-desk" && ["faculty", "other"].includes(user.role) && <div className="panel"><BorrowDesk /></div>}
           {adminPages.map(
             (page) =>
               tab === page.id && (

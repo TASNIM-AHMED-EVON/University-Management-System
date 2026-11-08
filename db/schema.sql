@@ -151,8 +151,19 @@ CREATE TABLE equipment_borrow_requests (
     status TEXT NOT NULL DEFAULT 'requested' CHECK (status IN ('requested', 'approved', 'rejected', 'borrowed', 'returned')),
     requested_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     decided_at TIMESTAMPTZ,
-    decided_by INTEGER REFERENCES users(id)
+    decided_by INTEGER REFERENCES users(id),
+    -- borrow workflow (see db/migrations/011_borrow_workflow.sql)
+    purpose TEXT,
+    review_note TEXT,
+    handed_over_by INTEGER REFERENCES users(id),
+    handed_over_at TIMESTAMPTZ,
+    returned_at TIMESTAMPTZ
 );
+
+CREATE UNIQUE INDEX uq_borrow_one_active_request
+    ON equipment_borrow_requests (equipment_id, requested_by)
+    WHERE status IN ('requested', 'approved', 'borrowed');
+CREATE INDEX idx_borrow_requests_status ON equipment_borrow_requests (status, requested_at);
 
 -- ============================================================
 -- 7. Query logs (used for interest-based notification matching)

@@ -31,6 +31,7 @@ const FEATURE_META = {
   "take-attendance": { title: "Take attendance", description: "Open your course rosters and record class attendance.", eyebrow: "Faculty tools", tone: "green", icon: "take-attendance", action: "Manage attendance" },
   official: { title: "Official documents", description: "Browse verified university documents and department notices.", eyebrow: "Knowledge hub", tone: "rose", icon: "official", action: "Browse documents" },
   equipment: { title: "Equipment finder", description: "Discover lab equipment with semantic search and request to borrow available items.", eyebrow: "Lab resources", tone: "orange", icon: "equipment", action: "Find equipment" },
+  "borrow-desk": { title: "Borrow desk", description: "Review equipment requests and hand items over after matching the student's roll number.", eyebrow: "Lab operations", tone: "orange", icon: "borrow-desk", action: "Open borrow desk" },
   review: { title: "Document review queue", description: "Review submitted documents and complete the department verification workflow.", eyebrow: "Approval workflow", tone: "orange", icon: "review", action: "Open review queue" },
   admin: { title: "Administration", description: "Manage university records, academic information, notices and system access.", eyebrow: "Control center", tone: "violet", icon: "admin", action: "Open administration" },
 };

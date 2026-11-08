@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { api } from "../api/client";
+import { STATUS_LABEL } from "./BorrowDesk";
 
 /** Shows the part the person already typed normally and the rest in bold, like a search engine does. */
 function SuggestionText({ name, typed }) {
@@ -16,6 +17,23 @@ export default function EquipmentPanel() {
   const [notFound, setNotFound] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  // Borrow requests: the inline "why do you need it" form, the last outcome, and the person's own requests.
+  const [openFor, setOpenFor] = useState(null);
+  const [purpose, setPurpose] = useState("");
+  const [sending, setSending] = useState(false);
+  const [borrowMsg, setBorrowMsg] = useState(null);
+  const [mine, setMine] = useState([]);
+
+  async function loadMine() {
+    try {
+      setMine(await api.myBorrowRequests());
+    } catch {
+      /* the list is a convenience; searching still works without it */
+    }
+  }
+
+  useEffect(() => { loadMine(); }, []);
 
   // Suggestions that appear under the search box while typing.
   const [suggestions, setSuggestions] = useState([]);
@@ -89,13 +107,31 @@ export default function EquipmentPanel() {
     }
   }
 
-  async function handleBorrow(id) {
+  async function sendRequest(eq) {
+    setSending(true);
+    setBorrowMsg(null);
     try {
-      await api.requestBorrow(id);
-      alert("Borrow request submitted — you'll be notified once it's reviewed.");
+      await api.requestBorrow(eq.id, purpose.trim() || undefined);
+      setBorrowMsg({ ok: true, text: `Request sent for ${eq.name}. The lab team has been notified and you will get a notification when it is reviewed. Once approved, go to ${eq.lab_room} and show your roll number to collect it.` });
+      setOpenFor(null);
+      setPurpose("");
+      loadMine();
     } catch (err) {
-      alert(err.message);
+      setBorrowMsg({ ok: false, text: err.message });
+    } finally {
+      setSending(false);
     }
+  }
+
+  function statusHint(r) {
+    const when = (v) => new Date(v).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+    if (r.status === "requested") return "Waiting for the lab team to review your request.";
+    if (r.status === "approved") {
+      return `Approved. Go to ${r.lab_room} and show your ${r.requester_roll ? `roll number (${r.requester_roll})` : "university ID"} to the lab assistant to collect it.${r.review_note ? ` Note: ${r.review_note}` : ""}`;
+    }
+    if (r.status === "borrowed") return `With you since ${when(r.handed_over_at)}. Please return it to ${r.lab_room} when you are done.`;
+    if (r.status === "returned") return `Returned ${when(r.returned_at)}.`;
+    return `Not approved.${r.review_note ? ` Reason: ${r.review_note}` : ""}`;
   }
 
   const open = showSuggest && suggestions.length > 0;
@@ -155,17 +191,46 @@ export default function EquipmentPanel() {
         </p>
       )}
 
+      {borrowMsg && <p className={borrowMsg.ok ? "hint borrow-ok" : "error"} role="status">{borrowMsg.text}</p>}
+
       <ul className="equipment-list">
         {results.map((eq) => (
           <li key={eq.id}>
             <strong>{eq.name}</strong> — {eq.lab_room} ({eq.quantity_available} available)
             <p>{eq.borrow_procedure}</p>
-            <button className="btn-soft btn-sm" onClick={() => handleBorrow(eq.id)} disabled={eq.quantity_available <= 0}>
-              Request to borrow
-            </button>
+            {openFor === eq.id ? (
+              <div className="borrow-form">
+                <input value={purpose} onChange={(e) => setPurpose(e.target.value)} placeholder="Why do you need it? (optional)" maxLength={300} aria-label="Purpose of the request" />
+                <div className="borrow-buttons">
+                  <button type="button" className="btn-soft btn-sm" onClick={() => sendRequest(eq)} disabled={sending} aria-busy={sending}>{sending ? "Sending…" : "Send request"}</button>
+                  <button type="button" className="btn-outline btn-sm" onClick={() => setOpenFor(null)} disabled={sending}>Cancel</button>
+                </div>
+              </div>
+            ) : (
+              <button type="button" className="btn-soft btn-sm" onClick={() => { setOpenFor(eq.id); setPurpose(""); setBorrowMsg(null); }} disabled={eq.quantity_available <= 0}>
+                Request to borrow
+              </button>
+            )}
           </li>
         ))}
       </ul>
+
+      {mine.length > 0 && (
+        <section className="my-borrows">
+          <h3>My borrow requests</h3>
+          <ul className="equipment-list borrow-list">
+            {mine.map((r) => (
+              <li key={r.id} className="borrow-card">
+                <div className="borrow-card-head">
+                  <div><strong>{r.equipment_name}</strong><span className="borrow-room"> · {r.lab_room}</span></div>
+                  <span className={`status-chip status-${r.status}`}>{STATUS_LABEL[r.status] || r.status}</span>
+                </div>
+                <p className="borrow-line">{statusHint(r)}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

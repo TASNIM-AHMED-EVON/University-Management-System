@@ -8,6 +8,13 @@ const { recordSearchOutcome, fulfillMatchingDemand } = require("../services/equi
 const { extractText } = require("../utils/textExtractor");
 const { extractEquipmentList } = require("../services/geminiService");
 const { prepare, rankSuggestions } = require("../utils/suggest");
+const {
+  HttpError,
+  createRequest: createBorrowRequest,
+  listMine: listMyBorrowRequests,
+  listForDesk: listBorrowDesk,
+  changeStatus: changeBorrowStatus,
+} = require("../services/borrowService");
 
 const router = express.Router();
 
@@ -258,105 +265,62 @@ router.get("/suggest", requireAuth, async (req, res) => {
   }
 });
 
-/** POST /api/equipment/:id/borrow-request — student/faculty requests to borrow. */
-router.post("/:id/borrow-request", requireAuth, requireRole("student", "faculty"), async (req, res) => {
-  try {
-    const equipmentCheck = await pool.query(
-      "SELECT quantity_available FROM equipment WHERE id = $1",
-      [req.params.id]
-    );
-    if (equipmentCheck.rows.length === 0) {
-      return res.status(404).json({ error: "Equipment not found" });
-    }
-    if (equipmentCheck.rows[0].quantity_available <= 0) {
-      return res.status(400).json({ error: "No units currently available to borrow" });
-    }
+// ---- Borrow workflow ----------------------------------------------------
+// request (student) -> reviewers notified -> approve/reject -> physical handover after
+// the lab assistant matches the roll number -> return. Logic lives in borrowService.js.
 
-    const result = await pool.query(
-      `INSERT INTO equipment_borrow_requests (equipment_id, requested_by)
-       VALUES ($1, $2) RETURNING id, status`,
-      [req.params.id, req.user.id]
-    );
-    return res.status(201).json(result.rows[0]);
+function sendBorrowError(res, err, fallback) {
+  if (err instanceof HttpError) return res.status(err.status).json({ error: err.message });
+  console.error(err);
+  return res.status(500).json({ error: fallback });
+}
+
+/** POST /api/equipment/:id/borrow-request — student/faculty asks to borrow. Body: { purpose? } */
+router.post("/:id/borrow-request", requireAuth, requireRole("student", "faculty"), async (req, res) => {
+  const equipmentId = Number(req.params.id);
+  if (!Number.isInteger(equipmentId)) return res.status(400).json({ error: "Invalid equipment id" });
+  try {
+    const created = await createBorrowRequest({ user: req.user, equipmentId, purpose: req.body?.purpose });
+    return res.status(201).json(created);
   } catch (err) {
-    console.error(err);
-    return res.status(500).json({ error: "Could not submit borrow request" });
+    return sendBorrowError(res, err, "Could not submit borrow request");
   }
 });
 
-/** PATCH /api/equipment/borrow-request/:id — admin/lab-in-charge approves/rejects/returns. */
-router.patch(
-  "/borrow-request/:id",
-  requireAuth,
-  requireRole("admin", "faculty"),
-  async (req, res) => {
-    const { status } = req.body; // 'approved' | 'rejected' | 'borrowed' | 'returned'
-    if (req.adminScope && Number.isInteger(Number(req.params.id))) {
-      try {
-        const owner = await pool.query(
-          `SELECT e.department FROM equipment_borrow_requests r JOIN equipment e ON e.id = r.equipment_id WHERE r.id = $1`,
-          [req.params.id]
-        );
-        if (owner.rows.length > 0 && blockedForDepartment(req, res, owner.rows[0].department)) return;
-      } catch (err) {
-        console.error(err);
-        return res.status(500).json({ error: "Could not check access to this request" });
-      }
-    }
-    const validStatuses = ["approved", "rejected", "borrowed", "returned"];
-    if (!validStatuses.includes(status)) {
-      return res.status(400).json({ error: `status must be one of: ${validStatuses.join(", ")}` });
-    }
-
-    const client = await pool.connect();
-    try {
-      await client.query("BEGIN");
-
-      const reqResult = await client.query(
-        `UPDATE equipment_borrow_requests
-         SET status = $1, decided_at = now(), decided_by = $2
-         WHERE id = $3
-         RETURNING equipment_id, requested_by`,
-        [status, req.user.id, req.params.id]
-      );
-      if (reqResult.rows.length === 0) {
-        await client.query("ROLLBACK");
-        return res.status(404).json({ error: "Borrow request not found" });
-      }
-      const { equipment_id, requested_by } = reqResult.rows[0];
-
-      if (status === "borrowed") {
-        await client.query(
-          "UPDATE equipment SET quantity_available = quantity_available - 1 WHERE id = $1",
-          [equipment_id]
-        );
-      } else if (status === "returned") {
-        await client.query(
-          "UPDATE equipment SET quantity_available = quantity_available + 1 WHERE id = $1",
-          [equipment_id]
-        );
-      }
-
-      await client.query(
-        `INSERT INTO notifications (user_id, title, body, kind)
-         VALUES ($1, $2, $3, 'equipment')`,
-        [
-          requested_by,
-          "Borrow request update",
-          `Your equipment borrow request status is now: ${status}`,
-        ]
-      );
-
-      await client.query("COMMIT");
-      return res.json({ message: "Status updated", status });
-    } catch (err) {
-      await client.query("ROLLBACK");
-      console.error(err);
-      return res.status(500).json({ error: "Could not update borrow request" });
-    } finally {
-      client.release();
-    }
+/** GET /api/equipment/my-borrow-requests — the signed-in person's own requests and their status. */
+router.get("/my-borrow-requests", requireAuth, async (req, res) => {
+  try {
+    return res.json(await listMyBorrowRequests(req.user.id));
+  } catch (err) {
+    return sendBorrowError(res, err, "Could not load your borrow requests");
   }
-);
+});
+
+/**
+ * GET /api/equipment/borrow-requests?status=requested|approved|borrowed|active|history&roll=2207&q=text
+ * Borrow Desk list for admins and lab staff, limited to equipment they may manage.
+ */
+router.get("/borrow-requests", requireAuth, requireRole("admin", "faculty", "other"), async (req, res) => {
+  try {
+    return res.json(await listBorrowDesk(req, req.query));
+  } catch (err) {
+    return sendBorrowError(res, err, "Could not load borrow requests");
+  }
+});
+
+/**
+ * PATCH /api/equipment/borrow-request/:id — approve / reject / hand over / return.
+ * Body: { status, note?, roll? }  (roll is required to hand over: it must match the requester's roll number)
+ */
+router.patch("/borrow-request/:id", requireAuth, requireRole("admin", "faculty", "other"), async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) return res.status(400).json({ error: "Invalid request id" });
+  try {
+    const result = await changeBorrowStatus({ req, id, status: req.body?.status, note: req.body?.note, roll: req.body?.roll });
+    return res.json(result);
+  } catch (err) {
+    return sendBorrowError(res, err, "Could not update borrow request");
+  }
+});
 
 module.exports = router;
