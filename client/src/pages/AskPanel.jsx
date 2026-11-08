@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
 import NavIcon from "./NavIcons";
+import { exportAnswerPdf } from "../utils/answerPdf";
 
 const SUGGESTIONS = [
   "What are the university examination rules?",
@@ -68,7 +69,12 @@ export default function AskPanel() {
     setQuestion("");
     setLoading(true);
     try {
-      const data = await api.ask(submittedQuestion);
+      // Send the last few turns so follow-up questions ("what about the second one?") keep their context.
+      const recent = history.slice(-3).flatMap((turn) => [
+        { role: "user", content: turn.question },
+        { role: "assistant", content: String(turn.answer || "").slice(0, 400) },
+      ]);
+      const data = await api.ask(submittedQuestion, undefined, recent);
       setHistory((current) => [...current, {
         question: submittedQuestion,
         answer: data.answer,
@@ -108,6 +114,7 @@ export default function AskPanel() {
                 <div className="user-message"><span className="message-avatar" aria-hidden="true">You</span><div><small>You asked</small><p>{turn.question}</p></div></div>
                 <div className="ai-message"><span className="message-avatar ai-avatar">✧</span><div className="message-content"><small>KUET assistant</small><p className="chat-answer">{turn.answer}</p>
                   {turn.sources.length > 0 && <div className="source-panel"><div className="source-panel-title"><NavIcon name="official" size={15} /> Sources used</div><ul className="chat-sources">{turn.sources.map((source, sourceIndex) => <li key={sourceIndex}><span>{source.document}</span><small>{source.docType} · {(Number(source.relevance || 0) * 100).toFixed(0)}% match</small></li>)}</ul></div>}
+                  <div className="answer-actions"><button type="button" className="answer-export" onClick={() => exportAnswerPdf(turn)} title="Save this answer as a PDF"><span aria-hidden="true">⤓</span> Save as PDF</button></div>
                 </div></div>
               </article>
             ))}

@@ -16,6 +16,17 @@ function buildUrl(apiKey) {
   return `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`;
 }
 
+/** Builds the generateContent request body (optional system prompt + sampling settings). */
+function buildRequestBody(prompt, { system, temperature, maxOutputTokens } = {}) {
+  const body = { contents: [{ role: "user", parts: [{ text: prompt }] }] };
+  if (system) body.systemInstruction = { parts: [{ text: system }] };
+  const generationConfig = {};
+  if (typeof temperature === "number") generationConfig.temperature = temperature;
+  if (typeof maxOutputTokens === "number") generationConfig.maxOutputTokens = maxOutputTokens;
+  if (Object.keys(generationConfig).length > 0) body.generationConfig = generationConfig;
+  return body;
+}
+
 /**
  * Rewrite a possibly vague/conversational query into a clearer standalone
  * question, using recent conversation context if provided.
@@ -28,8 +39,11 @@ async function rewriteQuery(rawQuery, recentHistory = []) {
   const prompt = `You rewrite a user's latest question into a clear, standalone
 question suitable for searching a university knowledge base. Use the
 conversation history only to resolve pronouns or vague references
-("it", "that", "which topics"). Do not answer the question — only
-rewrite it. Return ONLY the rewritten question, nothing else.
+("it", "that", "the second one", "what about spring?"). Keep every
+name, number, date, course code and department exactly as written, and
+keep the question in the SAME language it was asked in. If the question
+is already clear and standalone, return it unchanged. Do not answer the
+question — only rewrite it. Return ONLY the rewritten question, nothing else.
 
 Conversation history:
 ${historyText || "(none)"}
@@ -38,7 +52,7 @@ Latest question: "${rawQuery}"
 
 Rewritten question:`;
 
-  const text = await callGemini(prompt);
+  const text = await callGemini(prompt, { temperature: 0 });
   return text.trim().replace(/^["']|["']$/g, "");
 }
 
@@ -46,30 +60,54 @@ Rewritten question:`;
  * Generate a grounded answer from retrieved context chunks only.
  * The model is instructed NOT to invent facts and NOT to state sources
  * itself — citation is attached separately from retrieval metadata.
+ *
+ * @param {string} question the user's question as typed
+ * @param {object[]} contextChunks retrieved chunks (chunk_text + document metadata)
+ * @param {{standaloneQuestion?: string}} [opts] the rewritten, self-contained
+ *        version of the question (used when the user asked a follow-up)
  */
-async function generateAnswer(question, contextChunks) {
+async function generateAnswer(question, contextChunks, opts = {}) {
   const context = contextChunks
-    .map((c, i) => `[Chunk ${i + 1}]\n${c.chunk_text}`)
+    .map((c, i) => {
+      const meta = [c.document_title, c.doc_type, c.department, c.session, c.year_semester]
+        .filter(Boolean)
+        .join(" | ");
+      return `[Source ${i + 1}: ${meta || "document"}]\n${c.chunk_text}`;
+    })
     .join("\n\n");
 
-  const prompt = `You are a university assistant. Answer the question using
-ONLY the context below. Combine information across chunks if needed,
-in your own words — do not copy sentences verbatim. Do NOT mention
-"Chunk 1/2/3" or invent sources; source attribution is handled
-separately by the system.
+  const today = new Date().toISOString().slice(0, 10);
+  const standalone = opts.standaloneQuestion && opts.standaloneQuestion !== question
+    ? `\n(Understood as: ${opts.standaloneQuestion})`
+    : "";
 
-If the context does not contain enough information to answer
-confidently, say plainly: "I don't have enough information to answer
-that confidently." Do not guess.
+  const system = `You are the official assistant of Khulna University of Engineering &
+Technology (KUET). Answer using ONLY the sources provided in the user message.
 
-Context:
+Rules:
+- Never invent facts. Copy dates, times, numbers, names, course codes, room
+  numbers and fees EXACTLY as they appear in the sources.
+- Reply in the same language as the question (English or Bangla).
+- Be direct: start with the answer, then add only the details that help.
+  Use short numbered steps ("1.", "2.") for procedures and "- " for lists.
+- Write PLAIN TEXT only: no markdown symbols (no **bold**, no # headings, no tables).
+- Combine information across sources when needed, in your own words.
+- If sources disagree, prefer the newest session/date and say that it is the latest.
+- If the sources cover only PART of the question, answer that part and state
+  clearly what is not mentioned. Only if the sources contain nothing useful, say:
+  "I don't have enough information to answer that confidently."
+- Do not mention "Source 1/2/3" or invent document names; source attribution
+  is handled separately by the system.
+- Today's date is ${today}; use it for words like "upcoming", "next" or "deadline passed".`;
+
+  const prompt = `Sources:
 ${context || "(no relevant context found)"}
 
-Question: ${question}
+Question: ${question}${standalone}
 
 Answer:`;
 
-  return callGemini(prompt);
+  return callGemini(prompt, { system, temperature: 0.2, maxOutputTokens: 2048 });
 }
 
 /**
@@ -77,8 +115,11 @@ Answer:`;
  * fallback across API_KEYS on quota/availability errors (HTTP 429 or
  * 503). Other errors (e.g. 400 bad request) fail immediately, since
  * retrying with a different key wouldn't help.
+ *
+ * @param {string} prompt
+ * @param {{system?: string, temperature?: number, maxOutputTokens?: number}} [options]
  */
-async function callGemini(prompt) {
+async function callGemini(prompt, options = {}) {
   if (API_KEYS.length === 0) {
     throw new Error(
       "No Gemini API key configured (set GEMINI_API_KEY or GEMINI_API_KEYS in .env)"
@@ -94,9 +135,7 @@ async function callGemini(prompt) {
       const res = await fetch(buildUrl(API_KEYS[i]), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ role: "user", parts: [{ text: prompt }] }],
-        }),
+        body: JSON.stringify(buildRequestBody(prompt, options)),
       });
 
       if (!res.ok) {
@@ -114,7 +153,9 @@ async function callGemini(prompt) {
       }
 
       const data = await res.json();
-      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      // Join every text part (skipping "thought" parts some models return).
+      const parts = data?.candidates?.[0]?.content?.parts || [];
+      const text = parts.filter((p) => p.text && !p.thought).map((p) => p.text).join("");
       if (!text) throw new Error("Gemini returned no text content");
       return text;
     } catch (err) {
@@ -169,7 +210,7 @@ ${rawText}
 
 JSON array:`;
 
-  const text = await callGemini(prompt);
+  const text = await callGemini(prompt, { temperature: 0 });
 
   // Strip markdown code fences if the model added them despite instructions.
   const cleaned = text.trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/i, "");

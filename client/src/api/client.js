@@ -95,7 +95,7 @@ export const api = {
   resendCode: (payload) => request("/auth/resend-code", { method: "POST", body: payload, auth: false }),
   login: (payload) => request("/auth/login", { method: "POST", body: payload, auth: false }),
 
-  ask: (question, department) => request("/query", { method: "POST", body: { question, department } }),
+  ask: (question, department, history = []) => request("/query", { method: "POST", body: { question, department, history } }),
 
   myResults: () => request("/results/me"),
 

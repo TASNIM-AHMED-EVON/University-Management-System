@@ -1609,3 +1609,14 @@ button.secondary, .panel button.secondary { box-shadow: none; }
   .assistant-composer textarea { min-height: 62px; }
   .holo-tilt { width: min(400px, 100%); }
 }
+
+/* ---------- Save answer as PDF ---------- */
+.answer-actions { margin-top: var(--sp-3); }
+.answer-export {
+  display: inline-flex; align-items: center; gap: var(--sp-2); min-height: 0; padding: var(--sp-1) var(--sp-3);
+  background: transparent; color: var(--brand-text); border: 1px solid var(--line-strong); border-radius: var(--r-sm);
+  font-size: var(--fs-sm); font-weight: 600; box-shadow: none;
+}
+.answer-export:hover:not(:disabled) { background: rgb(var(--brand-rgb) / 0.14); border-color: var(--brand-text); }
+@media (max-width: 720px) { .answer-export { min-height: 44px; padding: 0 var(--sp-4); } }
+@media print { .answer-actions { display: none; } }

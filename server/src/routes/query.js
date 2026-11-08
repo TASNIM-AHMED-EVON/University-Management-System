@@ -12,6 +12,21 @@ const router = express.Router();
 // and skip generation entirely rather than let the LLM guess.
 const CONFIDENCE_THRESHOLD = 0.25;
 
+// Retrieve a wide candidate pool, let the cross-encoder reranker pick the
+// best few. A wider pool means the right chunk is less likely to be missed
+// on broad questions.
+const CANDIDATE_POOL = 24;
+const FINAL_CHUNKS = 6;
+
+/** Keep only the last few well-formed chat turns sent by the client. */
+function cleanHistory(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((h) => h && (h.role === "user" || h.role === "assistant") && typeof h.content === "string" && h.content.trim())
+    .slice(-6)
+    .map((h) => ({ role: h.role, content: h.content.trim().slice(0, 500) }));
+}
+
 /**
  * POST /api/query
  * body: { question, department? }
@@ -26,6 +41,11 @@ const CONFIDENCE_THRESHOLD = 0.25;
  */
 router.post("/", requireAuth, async (req, res) => {
   const { question, department } = req.body;
+  const recentHistory = cleanHistory(req.body.history);
+  // A follow-up ("what about the second semester?") only makes sense with its
+  // conversation, so it must never be answered from — or saved to — the shared
+  // cache, which is keyed on the question text alone.
+  const useCache = recentHistory.length === 0;
   if (!question || typeof question !== "string") {
     return res.status(400).json({ error: "question is required" });
   }
@@ -40,7 +60,7 @@ router.post("/", requireAuth, async (req, res) => {
     // 2. Cache check — scoped to the SAME role and department as this
     //    request, so a cached answer can never leak content across
     //    access levels.
-    const cached = await findCachedAnswer(rawVectorLiteral, req.user.role, department || null);
+    const cached = useCache ? await findCachedAnswer(rawVectorLiteral, req.user.role, department || null) : null;
     if (cached) {
       await logQuery(req.user.id, question, rawVectorLiteral, true, 1, true);
       return res.json({ answer: cached.answer, sources: cached.sources, cached: true });
@@ -52,7 +72,7 @@ router.post("/", requireAuth, async (req, res) => {
     //     if the rewrite call fails for any reason.
     let searchQuery = question;
     try {
-      searchQuery = await rewriteQuery(question);
+      searchQuery = await rewriteQuery(question, recentHistory);
     } catch (err) {
       console.warn("Query rewrite failed, using raw question:", err.message);
     }
@@ -97,7 +117,7 @@ router.post("/", requireAuth, async (req, res) => {
       SELECT *, (semantic_score * 0.7 + keyword_score * 0.3) AS combined_score
       FROM normalized
       ORDER BY combined_score DESC
-      LIMIT 8;
+      LIMIT ${CANDIDATE_POOL};
     `;
     const result = await pool.query(sql, [
       vectorLiteral,
@@ -125,7 +145,7 @@ router.post("/", requireAuth, async (req, res) => {
     // 3e. Reranking — cross-encoder re-scores the top candidates
     //     (self-hosted, no Gemini quota used). Falls back to the
     //     original hybrid order if the rerank service is unavailable.
-    const topChunks = await rerankChunks(searchQuery, chunks, 5);
+    const topChunks = await rerankChunks(searchQuery, chunks, FINAL_CHUNKS);
 
     // 3f. Generation — Gemini only ever sees chunk_text, never asked to
     //     invent or restate sources itself. Wrapped so a Gemini outage/
@@ -133,7 +153,7 @@ router.post("/", requireAuth, async (req, res) => {
     //     clear message instead of a bare 500.
     let answer;
     try {
-      answer = await generateAnswer(question, topChunks);
+      answer = await generateAnswer(question, topChunks, { standaloneQuestion: searchQuery });
     } catch (err) {
       console.error("Generation failed:", err.message);
       await logQuery(req.user.id, question, rawVectorLiteral, false, topScore, false);
@@ -143,16 +163,22 @@ router.post("/", requireAuth, async (req, res) => {
     }
 
     // 3g. Sources are assembled from retrieval metadata directly.
-    const sources = topChunks.map((c) => ({
-      document: c.document_title,
-      docType: c.doc_type,
-      relevance: Number(c.combined_score.toFixed(2)),
-    }));
+    //     Several chunks often come from the same document: list each
+    //     document once, with its best relevance.
+    const bestByDoc = new Map();
+    for (const c of topChunks) {
+      const relevance = Number(c.combined_score.toFixed(2));
+      const prev = bestByDoc.get(c.document_id);
+      if (!prev || relevance > prev.relevance) {
+        bestByDoc.set(c.document_id, { document: c.document_title, docType: c.doc_type, relevance });
+      }
+    }
+    const sources = [...bestByDoc.values()].sort((a, b) => b.relevance - a.relevance);
 
     // 3h. Cache this result for future near-duplicate questions — but never
     //     an answer built from department-only documents, because the cache
     //     is shared across departments.
-    if (!topChunks.some((c) => c.department_only)) await storeCachedAnswer(question, rawVectorLiteral, answer, sources, req.user.role, department || null);
+    if (useCache && !topChunks.some((c) => c.department_only)) await storeCachedAnswer(question, rawVectorLiteral, answer, sources, req.user.role, department || null);
 
     await logQuery(req.user.id, question, rawVectorLiteral, true, topScore, false);
 
