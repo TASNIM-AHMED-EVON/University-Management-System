@@ -254,18 +254,6 @@ button.danger:hover:not(:disabled), .panel button.danger:hover:not(:disabled) { 
 .primary-action { min-height: 48px; padding: 0 var(--sp-5); font-size: var(--fs-md); }
 .welcome-caption { color: var(--text-2); font-size: var(--fs-sm); }
 .welcome-art { position: absolute; top: 50%; right: 6%; display: grid; place-items: center; width: 280px; height: 220px; transform: translateY(-50%); pointer-events: none; opacity: 0.9; }
-.core-glow {
-  position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 112px; height: 112px; border-radius: 50%;
-  border: 1px solid rgba(185, 163, 255, 0.55); background: radial-gradient(circle at 35% 30%, rgba(177, 153, 255, 0.35), rgba(72, 57, 150, 0.25) 56%, rgba(20, 31, 72, 0.7));
-  box-shadow: 0 0 32px rgba(143, 105, 255, 0.35); animation: core-float 6s ease-in-out infinite;
-}
-.core-glow span { font-family: var(--font-brand); font-size: 1.25rem; font-weight: 700; letter-spacing: 0.08em; color: #fff; }
-.core-glow small { color: var(--brand-text); font-size: var(--fs-xs); letter-spacing: 0.1em; }
-.orbit { position: absolute; width: 210px; height: 82px; border: 1px solid rgba(155, 131, 255, 0.5); border-radius: 50%; transform: rotate(-28deg); }
-.orbit-two { width: 250px; height: 108px; transform: rotate(30deg); border-color: rgba(74, 168, 255, 0.32); }
-.orbit-node { position: absolute; width: 8px; height: 8px; border-radius: 50%; background: var(--brand-text); box-shadow: 0 0 12px var(--brand-text); }
-.node-one { top: 32px; right: 55px; } .node-two { bottom: 42px; left: 43px; background: #57c9ff; } .node-three { top: 52px; left: 17px; width: 5px; height: 5px; }
-@keyframes core-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
 
 .overview-profile-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4) var(--sp-8); flex-wrap: wrap; padding: var(--sp-4) var(--sp-5); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); }
 .profile-summary { display: flex; align-items: center; gap: var(--sp-4); min-width: 0; }
@@ -1672,4 +1660,56 @@ button.secondary, .panel button.secondary { box-shadow: none; }
   .borrow-buttons button { flex: 1 1 0; min-height: 44px; }
   .borrow-actions input, .borrow-form input, .borrow-search { min-height: 48px; font-size: 16px; }
   .borrow-refresh { margin-left: 0; }
+}
+
+/* ---------- 3D solar-system model (Overview banner) ---------- */
+.solar { position: relative; width: 260px; height: 260px; perspective: 680px; }
+/* the glow is a flat layer behind the 3D scene (box-shadows inside a 3D scene get clipped into squares) */
+.solar-glow { position: absolute; inset: 14px; border-radius: 50%; background: radial-gradient(circle, rgb(var(--brand-rgb) / 0.5) 0%, rgb(var(--brand-rgb) / 0.22) 34%, transparent 68%); animation: solar-pulse 4.6s ease-in-out infinite; }
+.solar-turn { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateX(-64deg) rotateY(0deg); animation: solar-turn 44s linear infinite; }
+
+/* each orbit: a ring lying flat, then tilted a little differently so it reads as 3D */
+.solar-orbit {
+  position: absolute; left: 50%; top: 50%; width: var(--d); height: var(--d); margin: calc(var(--d) / -2) 0 0 calc(var(--d) / -2);
+  transform-style: preserve-3d; transform: rotateX(90deg) rotateY(var(--tilt, 0deg)) rotateX(var(--incl, 0deg));
+}
+.solar-ring { position: absolute; inset: 0; border-radius: 50%; border: 1px solid rgb(var(--ring) / 0.5); transform-style: preserve-3d; animation: solar-orbit var(--t) linear infinite; }
+.o1 { --d: 130px; --ring: var(--brand-text-rgb); --t: 7s;  --tilt: 0deg;   --incl: 6deg; }
+.o2 { --d: 180px; --ring: 87 201 255;           --t: 12s; --tilt: 40deg;  --incl: -12deg; }
+.o3 { --d: 226px; --ring: 192 132 252;          --t: 19s; --tilt: -35deg; --incl: 16deg; }
+.o4 { --d: 258px; --ring: 74 222 128;           --t: 28s; --tilt: 80deg;  --incl: -8deg; }
+.o4 .solar-ring { border-style: dashed; border-color: rgb(var(--ring) / 0.38); animation-direction: reverse; }
+
+/* a planet is two crossed discs, so it looks like a ball from every side while everything turns */
+.planet { position: absolute; left: 50%; top: 0; width: var(--s); height: var(--s); margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2); transform-style: preserve-3d; }
+.planet::before, .planet::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%;
+  background: radial-gradient(circle at 32% 30%, #fff, var(--c) 45%, rgb(0 0 0 / 0.55) 120%);
+}
+.planet::after { transform: rotateY(90deg); }
+.p1 { --s: 11px; --c: var(--brand-text); }
+.p2 { --s: 15px; --c: #57c9ff; }
+.p3 { --s: 13px; --c: #c084fc; }
+.p4 { --s: 9px;  --c: #4ade80; }
+
+/* the sun faces the camera at all times: it undoes the turn so "KUET" stays upright,
+   yet it still sits inside the 3D scene, so planets pass in front of and behind it */
+.solar-sun {
+  position: absolute; left: 50%; top: 50%; width: 92px; height: 92px; margin: -46px 0 0 -46px; border-radius: 50%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 34% 28%, rgb(255 255 255 / 0.55), rgb(var(--brand-rgb) / 0.95) 38%, rgb(var(--brand-rgb) / 0.7) 68%, rgb(12 16 44 / 0.9));
+  box-shadow: inset 0 0 20px rgb(255 255 255 / 0.28);
+  transform: rotateY(0deg) rotateX(64deg); animation: solar-face 44s linear infinite;
+}
+.solar-sun::before { content: ""; position: absolute; inset: -12px; border-radius: 50%; border: 1px solid rgb(var(--brand-text-rgb) / 0.35); animation: solar-pulse 3.4s ease-in-out infinite; }
+.solar-sun span { font-family: var(--font-brand); font-size: 1.1rem; font-weight: 700; letter-spacing: 0.08em; color: #fff; text-shadow: 0 1px 8px rgb(0 0 0 / 0.5); }
+.solar-sun small { color: #fff; opacity: 0.85; font-size: 0.62rem; letter-spacing: 0.12em; }
+
+@keyframes solar-turn { from { transform: rotateX(-64deg) rotateY(0deg); } to { transform: rotateX(-64deg) rotateY(360deg); } }
+@keyframes solar-face { from { transform: rotateY(0deg) rotateX(64deg); } to { transform: rotateY(-360deg) rotateX(64deg); } }
+@keyframes solar-orbit { to { transform: rotateZ(360deg); } }
+@keyframes solar-pulse { 0%, 100% { transform: scale(0.94); opacity: 0.35; } 50% { transform: scale(1.08); opacity: 0.8; } }
+@media (max-width: 860px) { .solar { transform: scale(0.78); } }
+@media (prefers-reduced-motion: reduce) {
+  .solar-turn, .solar-sun, .solar-ring, .solar-sun::before, .solar-glow { animation: none !important; }
 }

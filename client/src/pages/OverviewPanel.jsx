@@ -95,9 +95,16 @@ export default function OverviewPanel({ user, features, onNavigate }) {
           </div>
         </div>
         <div className="welcome-art" aria-hidden="true">
-          <div className="orbit orbit-one" /><div className="orbit orbit-two" />
-          <div className="core-glow"><span>KUET</span><small>RAG AI</small></div>
-          <i className="orbit-node node-one" /><i className="orbit-node node-two" /><i className="orbit-node node-three" />
+          <div className="solar">
+            <span className="solar-glow" />
+            <div className="solar-turn">
+              <div className="solar-orbit o1"><div className="solar-ring"><i className="planet p1" /></div></div>
+              <div className="solar-orbit o2"><div className="solar-ring"><i className="planet p2" /></div></div>
+              <div className="solar-orbit o3"><div className="solar-ring"><i className="planet p3" /></div></div>
+              <div className="solar-orbit o4"><div className="solar-ring"><i className="planet p4" /></div></div>
+              <div className="solar-sun"><span>KUET</span><small>RAG AI</small></div>
+            </div>
+          </div>
         </div>
       </section>
 
