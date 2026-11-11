@@ -1,79 +1,238 @@
-# University RAG Management System
+<div align="center">
 
-Full implementation scaffold matching the agreed tech stack:
+<img src="docs/assets/banner.svg" alt="KUET University Management System with a RAG Assistant" width="100%"/>
 
-| Layer | Tool |
+<br/>
+
+**A full-stack university platform that combines academic administration with a grounded, source-citing AI assistant.**
+
+<br/>
+
+![React](https://img.shields.io/badge/React-18-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
+![Vite](https://img.shields.io/badge/Vite-5-646CFF?style=for-the-badge&logo=vite&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-Express-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-pgvector-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-Hosted_DB-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-Embeddings-009688?style=for-the-badge&logo=fastapi&logoColor=white)
+![Gemini](https://img.shields.io/badge/Google-Gemini-8E75B2?style=for-the-badge&logo=googlegemini&logoColor=white)
+
+[Overview](#-overview) ·
+[Features](#-features) ·
+[Architecture](#-architecture) ·
+[Getting Started](#-getting-started) ·
+[Configuration](#-configuration) ·
+[API](#-api-overview) ·
+[Security](#-security) ·
+[Roadmap](#-roadmap)
+
+</div>
+
+---
+
+## 📖 Overview
+
+The **University Management System (UMS)** is built for Khulna University of Engineering & Technology (KUET). It brings the everyday workflows of a university into one place: identity-verified registration, published results, class attendance, official notices, lab equipment, and role-based administration.
+
+What sets it apart is its **RAG (Retrieval-Augmented Generation) assistant**. Instead of letting a language model guess, the assistant first retrieves the relevant passages from documents the university has actually published, then asks Gemini to write an answer from those passages only. Every answer lists its sources, and when the system is not confident it says so rather than inventing a reply.
+
+> **Design principles**
+> - **Grounded, not guessed:** answers come from retrieved university documents, and citations are built from database metadata, never by the model.
+> - **Private by construction:** access rules are enforced in SQL on the server, so a student can only ever reach their own results, attendance and department documents.
+> - **Trustworthy documents:** official notices pass through a reviewer and carry a tamper-evident seal with a public verification code.
+> - **Graceful under failure:** caching, multi-key Gemini fallback and optional reranking keep the system usable when a dependency is slow or down.
+
+---
+
+## ✨ Features
+
+### 🤖 AI Assistant (RAG)
+
+| Capability | How it works |
 |---|---|
-| Frontend | React.js (Vite) |
-| Backend | Node.js + Express |
-| Database | PostgreSQL (Supabase) |
-| Vector storage | pgvector (extension inside the same PostgreSQL database) |
-| Embeddings | Sentence-Transformers `all-MiniLM-L6-v2` (Python, self-hosted, free) |
-| Answer generation (LLM) | Google Gemini API (free tier) |
-| Auth | JWT (JSON Web Tokens) |
-| Password security | bcrypt |
-| Keyword search | PostgreSQL full-text search (`tsvector`/`ts_rank`) — this is what's used for the "hybrid search" keyword half, not literal BM25 |
+| **Conversational follow-ups** | Recent turns are sent with each question and Gemini rewrites follow-ups into standalone queries |
+| **Hybrid retrieval** | pgvector cosine similarity (HNSW index) combined with PostgreSQL full-text search, weighted 70 / 30 |
+| **Cross-encoder reranking** | A self-hosted reranker re-scores 24 candidates and keeps the best 6; falls back to hybrid order if unavailable |
+| **Confidence fallback** | If the best score is below the threshold, Gemini is never called and the user gets an honest "not enough information" reply |
+| **Source citations** | Document title, type and relevance are assembled from retrieval metadata |
+| **Semantic answer cache** | Near-duplicate questions are answered without a Gemini call, scoped by role and department |
+| **Role and department filtering** | Restricted and department-only documents never reach the model for people who may not see them |
+| **Save as PDF** | Any answer can be exported through the browser's print dialog, with Bangla text supported |
 
-All three languages from your stack are used exactly as planned: **JavaScript** (Express backend + React frontend), **SQL** (schema + queries), **Python** (the embedding microservice).
+### 🎓 Academics
+
+- **Results management:** courses, offerings with up to two teachers, and result batches that move through `draft → locked → published`. Grades are uploaded from CSV, GPA and CGPA are calculated in SQL, and students are notified on publish.
+- **Attendance:** teachers record classes per course part, with regular and extra classes and drop handling. Students see their percentage and exam eligibility per course, and automatic warnings go out when a student drops into a warning band.
+- **Student administration:** status, section, department correction, academic info, and bulk promotion to the next term.
+
+### 📄 Documents and notices
+
+- **Direct publishing:** text or PDF/DOCX/TXT files are chunked, embedded and stored, and the matching audience is notified immediately.
+- **Document verification:** a notice is routed to the department head (or to a fallback category rule), reviewed, and approved or rejected. Approval seals the document and publishes it. Nobody can verify their own upload.
+- **Public verification page:** anyone can enter a code like `KUET-XXXX-XXXX-XXXX` to confirm a document is genuine, and logged-in users can check that a file they hold matches the approved original.
+
+### 🔬 Labs and equipment
+
+- **Semantic equipment search** with typo-tolerant type-ahead suggestions.
+- **Demand tracking:** searches that find nothing are grouped, counted by unique student, shown to admins, and automatically closed with a notification when the item is added.
+- **Borrow workflow:** `requested → approved → borrowed → returned`, with a roll-number check at handover and stock updated at the physical handover and return.
+- **Bulk import:** Gemini turns a messy inventory sheet into structured equipment records.
+
+### 🛡️ Administration
+
+- **Three admin tiers** (main, department, administrative) with capabilities enforced on the server.
+- **Pre-verification records** so only real members of the university can register.
+- **Analytics dashboard:** total queries, distinct users, unanswered rate, average relevance, cache hit rate, most-asked questions and recent unanswered questions.
+- **Targeted notifications** by department, session and term, plus interest-based matching against what a user has asked before.
 
 ---
 
-## What's implemented
+## 🏗️ Architecture
 
-- **Registration & identity verification** — KUET-domain email check, admin pre-verification matching (student: name+roll; faculty/other: name+position), one-time email verification code, JWT login
-- **Private results** — admin CSV upload, roll+department-matched delivery, student can only ever query their own results (enforced at the SQL query level, not just the UI)
-- **RAG assistant** — query rewriting (Gemini) → hybrid retrieval (pgvector cosine + HNSW, plus Postgres full-text search) → metadata/role filtering → confidence threshold fallback → Gemini generation → citations assembled from retrieval metadata (never generated by the LLM)
-- **Targeted notifications** — metadata match (department/session/year_semester) on notice publish, plus interest-based matching (embedding similarity against a user's past queries)
-- **Equipment/lab finder** — semantic search over equipment records (with type-ahead suggestions), plus a borrow workflow with notifications at each step: the student requests online → the department admin and lab staff are notified → they approve/reject in **Borrow Desk** → the student goes to the lab, the lab assistant finds them by **roll number** and the server only accepts the handover if the roll number matches the request → returned. (Needs `db/migrations/011_borrow_workflow.sql`.)
-- **Document ingestion pipeline** — one shared pipeline (chunk → embed → store) used for notices, syllabi, policies, exam questions, publications, and equipment descriptions
+```mermaid
+flowchart LR
+    subgraph Client["Browser"]
+        UI["React + Vite SPA"]
+    end
 
-## What's stubbed / left for you to build next
+    subgraph Backend["Node.js API (Express)"]
+        MW["JWT auth and role scope"]
+        RT["Routes and services"]
+    end
 
-These were discussed as features but are not built out yet — the schema and architecture support them, so they're additive, not restructuring:
+    subgraph ML["Python microservice (FastAPI)"]
+        EMB["Embeddings<br/>all-MiniLM-L6-v2"]
+        RR["Reranker<br/>cross-encoder"]
+    end
 
-- **Exam question generator** — ingest past exam questions as `doc_type = 'exam_question'` (already supported), then add an endpoint that retrieves matching past questions and asks Gemini to generate new practice questions in the same style
-- **Research/advisor matcher** — ingest faculty publications as `doc_type = 'publication'` (already supported), then add an endpoint that matches a student's stated/inferred interest against them and asks Gemini to summarize matching faculty
-- **Reranking** — retrieval currently uses a combined similarity score (semantic + keyword) as a lightweight rerank; a real cross-encoder reranker (e.g. via Hugging Face) is a "Should Have" upgrade, not required for the system to work
-- **File upload parsing** — `/api/documents` accepts raw text content; PDF/DOCX text extraction before that call isn't included (a library like `pdf-parse` for Node would be the natural next step)
-- **Frontend polish** — the UI is intentionally minimal (function over form) so you can restyle it to match your own design without fighting existing CSS
+    DB[("PostgreSQL + pgvector<br/>Supabase")]
+    LLM["Google Gemini API"]
+    MAIL["SMTP"]
+
+    UI -->|"HTTPS /api"| MW --> RT
+    RT --> DB
+    RT -->|"/embed, /rerank"| EMB
+    RT --> RR
+    RT -->|"rewrite, answer, extract"| LLM
+    RT -->|"verification codes"| MAIL
+```
+
+### RAG query pipeline
+
+```mermaid
+flowchart TD
+    Q["User question"] --> E1["Embed the raw question"]
+    E1 --> C{"Cache hit?<br/>same role and department"}
+    C -- "yes" --> R1["Return cached answer<br/>0 Gemini calls"]
+    C -- "no" --> RW["Rewrite as a standalone query<br/>Gemini, best effort"]
+    RW --> E2["Embed rewritten query"]
+    E2 --> H["Hybrid retrieval in SQL<br/>vector 0.7 + keyword 0.3<br/>role, department filters<br/>top 24 candidates"]
+    H --> T{"Top score at least 0.25?"}
+    T -- "no" --> F["Fallback message<br/>logged as unanswered"]
+    T -- "yes" --> RK["Cross-encoder rerank<br/>keep best 6"]
+    RK --> G["Gemini answers from the chunks only"]
+    G --> S["Sources built from metadata"]
+    S --> O["Answer, cache, log"]
+```
+
+### Document ingestion
+
+Every kind of document (notices, syllabi, policies, exam questions, publications, equipment descriptions and approved verified documents) goes through one shared pipeline: **extract text → split into ~800-character overlapping chunks → embed in one batch → store in a single transaction → notify the audience**.
 
 ---
 
-## Setup
+## 🧰 Tech Stack
 
-### 1. Database
+| Layer | Technology |
+|---|---|
+| **Frontend** | React 18, Vite 5, React Router 6 |
+| **Backend** | Node.js, Express 4, `pg`, `multer`, `nodemailer`, `csv-parse`, `pdf-parse`, `mammoth` |
+| **Database** | PostgreSQL on Supabase with the `pgvector` extension (HNSW and GIN indexes) |
+| **Embeddings** | Sentence-Transformers `all-MiniLM-L6-v2` (384 dimensions), self-hosted |
+| **Reranking** | Cross-encoder `ms-marco-MiniLM-L-6-v2`, self-hosted |
+| **Generation** | Google Gemini API (model set through `GEMINI_MODEL`) |
+| **Keyword search** | PostgreSQL full-text search (`tsvector` and `ts_rank`), not literal BM25 |
+| **Security** | JWT sessions, bcrypt (cost 12), HMAC-SHA256 document seals |
+| **Languages** | JavaScript, SQL, Python |
 
-1. Create a free Supabase project.
-2. In the Supabase SQL editor, run `db/schema.sql`.
-3. Copy your connection string into `server/.env` as `DATABASE_URL`.
+---
 
-### 2. Embedding microservice (Python)
+## 👥 Roles and Access
+
+| Capability | Student | Faculty | Staff | Main admin | Department admin | Administrative admin |
+|---|:--:|:--:|:--:|:--:|:--:|:--:|
+| Ask the AI assistant | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| View own results and attendance | ✅ | | | | | |
+| Take attendance | | ✅ | | | | |
+| Review and verify documents | | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Borrow Desk | | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Manage students, results | | | | ✅ | own department | |
+| Equipment import | | | | ✅ | own department | university level |
+| Analytics and equipment demand | | | | ✅ | | ✅ |
+| Department heads and routing rules | | | | ✅ | | ✅ |
+| Appoint or remove admins | | | | ✅ | | |
+
+Roles and admin levels are re-read from the database on every request, so removing an admin takes effect immediately instead of waiting for a token to expire. All limits are enforced on the server; the UI only hides what a person cannot use.
+
+---
+
+## 🚀 Getting Started
+
+### Prerequisites
+
+- **Node.js** 18 or newer
+- **Python** 3.10 or newer
+- A **Supabase** project (or any PostgreSQL with the `pgvector` extension)
+- A **Google Gemini API key**
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/TASNIM-AHMED-EVON/University-Management-System.git
+cd University-Management-System
+```
+
+### 2. Set up the database
+
+In the Supabase SQL editor, run the files **in this order**:
+
+```text
+db/schema.sql
+db/migrations/002_equipment_demand.sql
+db/migrations/003_analytics.sql
+db/migrations/004_answer_cache.sql
+db/migrations/005_academic_structure.sql
+db/migrations/006_academic_results.sql
+db/migrations/007_attendance.sql
+db/migrations/008_document_verification.sql
+db/migrations/009_department_heads.sql
+db/migrations/010_admin_levels.sql
+db/migrations/011_borrow_workflow.sql
+```
+
+### 3. Start the embedding and rerank service
 
 ```bash
 cd embedding-service
 python3 -m venv venv
-source venv/bin/activate       # Windows: venv\Scripts\activate
+source venv/bin/activate          # Windows: venv\Scripts\activate
 pip install -r requirements.txt
 uvicorn main:app --host 0.0.0.0 --port 8000
 ```
 
-First run downloads the `all-MiniLM-L6-v2` model (~90MB) — this is a one-time download, then it's cached locally.
+The first start downloads the models once and caches them locally.
 
-### 3. Backend (Node.js)
+### 4. Start the backend
 
 ```bash
 cd server
-cp .env.example .env
-# edit .env: DATABASE_URL, JWT_SECRET, GEMINI_API_KEY, SMTP_* (for verification emails)
+cp .env.example .env              # then fill in the values (see Configuration)
 npm install
-npm start
+npm start                         # or: npm run dev
 ```
 
-Server runs on `http://localhost:4000`.
+The API listens on `http://localhost:4000`.
 
-**Note on email:** if `SMTP_HOST` is left blank in `.env`, the verification code is printed to the server console instead of emailed — useful for local testing without setting up SMTP first.
-
-### 4. Frontend (React)
+### 5. Start the frontend
 
 ```bash
 cd client
@@ -81,113 +240,158 @@ npm install
 npm run dev
 ```
 
-Opens on `http://localhost:5173` (proxies `/api` calls to the backend on port 4000).
+Open `http://localhost:5173`. In development Vite proxies `/api` to the backend.
 
-### 5. Seed an admin account
+### 6. Create the first admin
 
-There's no self-registration path for admin (by design — admins shouldn't be able to grant themselves that role). Create the first admin directly in the database:
+Admins cannot register themselves, by design. Create the first (main) admin directly in the database.
+
+```bash
+# run inside server/ to generate a bcrypt hash
+node -e "require('bcrypt').hash('your-password', 12).then(console.log)"
+```
 
 ```sql
--- Run in Supabase SQL editor, after registering/verifying is not possible
--- for admin — insert directly with a bcrypt hash of your chosen password.
 INSERT INTO users (full_name, email, password_hash, role, is_verified)
-VALUES ('Admin Name', 'admin@kuet.ac.bd', '<bcrypt-hash-here>', 'admin', TRUE);
+VALUES ('Admin Name', 'admin@kuet.ac.bd', '<bcrypt-hash>', 'admin', TRUE);
 ```
 
-Generate a bcrypt hash quickly with:
-```bash
-node -e "require('bcrypt').hash('yourpassword', 12).then(console.log)"
-```
-(run from inside `server/`, where `bcrypt` is installed)
+An admin row with no `admin_level` is a **main admin**. From there you can add pre-verification records, publish notices, upload result sheets, and appoint other admins from existing faculty or staff accounts.
 
-Once logged in as admin, use the Admin tab to add pre-verification records for real students/faculty, publish notices, and upload result sheets.
+> **Tip:** if `SMTP_HOST` is empty, verification codes are printed in the server console, which is handy for local testing.
 
 ---
 
-## Project structure
+## ⚙️ Configuration
 
-```
-university-rag-system/
-├── db/
-│   └── schema.sql              # full Postgres + pgvector schema
-├── embedding-service/           # Python FastAPI microservice
-│   ├── main.py
-│   └── requirements.txt
-├── server/                      # Node.js + Express backend
-│   ├── src/
-│   │   ├── config/db.js
-│   │   ├── middleware/auth.js
-│   │   ├── routes/              # auth, admin, documents, query, results, notifications, equipment
-│   │   ├── services/            # embeddingService, geminiService, interestMatcher
-│   │   └── utils/                # mailer, chunker
-│   └── package.json
-├── client/                      # React (Vite) frontend
+All server settings live in `server/.env` (see [`server/.env.example`](server/.env.example)).
+
+| Variable | Required | Description |
+|---|:--:|---|
+| `DATABASE_URL` | ✅ | PostgreSQL connection string |
+| `JWT_SECRET` | ✅ | Secret used to sign login tokens |
+| `GEMINI_API_KEY` / `GEMINI_API_KEYS` | ✅ | One key, or comma-separated keys; the next key is tried on quota errors |
+| `GEMINI_MODEL` | | Gemini model name (defaults to `gemini-1.5-flash`) |
+| `EMBEDDING_SERVICE_URL` | | Defaults to `http://localhost:8000/embed` |
+| `RERANK_SERVICE_URL` | | Defaults to `http://localhost:8000/rerank` |
+| `VERIFICATION_SEAL_SECRET` | | Signs document seals; falls back to `JWT_SECRET`. Keep it stable |
+| `ALLOWED_EMAIL_DOMAIN` | | Defaults to `kuet.ac.bd` |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | | Email delivery; leave `SMTP_HOST` empty to log codes to the console |
+| `PORT` | | API port (defaults to `4000`) |
+
+For a production frontend build, set `VITE_API_URL` (for example `https://your-backend.example.com/api`). Without it the client calls `/api`.
+
+### Tuning the assistant
+
+These constants live in `server/src/routes/query.js` and the services folder.
+
+| Setting | Default | Effect |
+|---|---|---|
+| `CONFIDENCE_THRESHOLD` | `0.25` | Below this best score the assistant declines to answer |
+| `CANDIDATE_POOL` / `FINAL_CHUNKS` | `24` / `6` | Chunks retrieved, then kept after reranking |
+| Score weights | `0.7` semantic, `0.3` keyword | Balance between meaning and exact words |
+| Cache similarity / lifetime | `0.92` / 12 hours | When a cached answer may be reused |
+| Chunk size / overlap | `800` / `120` characters | How documents are split |
+
+---
+
+## 🔌 API Overview
+
+All routes are prefixed with `/api`. Protected routes expect `Authorization: Bearer <token>`.
+
+| Prefix | Purpose |
+|---|---|
+| `/auth` | Register, verify email code, resend code, login |
+| `/query` | Ask the AI assistant |
+| `/documents` | Publish text or files directly into the knowledge base |
+| `/verification` | Categories, routing rules, department heads, review workflow, public code check |
+| `/results` | Courses, offerings, result batches, student transcript |
+| `/attendance` | Classes, rosters, summaries, student attendance |
+| `/equipment` | Search, suggestions, bulk import, borrow requests |
+| `/notifications` | List and mark notifications as read |
+| `/analytics` | Assistant usage statistics (main and administrative admins) |
+| `/admin` | Pre-verification, student management, promotion, admin accounts |
+| `/reference` | Public dropdown data (departments, halls, positions) |
+
+A `GET /health` endpoint is available on both the API and the embedding service.
+
+---
+
+## 🗂️ Project Structure
+
+```text
+.
+├── client/                         # React + Vite frontend
 │   └── src/
-│       ├── pages/                # Login, Register, VerifyCode, Dashboard, + panels
-│       └── api/client.js
-└── README.md
+│       ├── api/client.js           # fetch wrapper, auth header, uploads, downloads
+│       ├── pages/                  # Login, Register, Dashboard and feature panels
+│       │   └── admin/              # One page per admin capability
+│       └── utils/answerPdf.js      # "Save answer as PDF"
+├── server/                         # Node.js + Express backend
+│   └── src/
+│       ├── config/db.js            # PostgreSQL pool
+│       ├── middleware/auth.js      # JWT, live role and admin-scope checks
+│       ├── routes/                 # auth, query, documents, results, attendance, ...
+│       ├── services/               # embedding, Gemini, rerank, cache, ingestion, matcher,
+│       │                           # borrow, attendance notifier, verification seal/router
+│       └── utils/                  # chunker, text extractor, mailer, suggestions
+├── embedding-service/              # FastAPI: /embed, /rerank, /health
+├── db/
+│   ├── schema.sql                  # base schema with pgvector
+│   └── migrations/                 # 002 to 011, run in order
+└── docs/assets/                    # README artwork
 ```
 
-All backend JS files pass `node --check`, the server boots and responds on `/health`, and the client builds successfully with `npm run build` — this was verified before delivery. The embedding microservice's syntax was checked with `python3 -m py_compile`; it wasn't run end-to-end here since installing `sentence-transformers`/PyTorch is a multi-hundred-MB download best done in your own environment.
+---
+
+## 🔐 Security
+
+- **Parameterised SQL** everywhere; no user input is concatenated into queries.
+- **bcrypt** password hashing (cost factor 12) and **JWT** sessions that expire after 7 days.
+- **Identity verification:** registration requires a KUET email, a matching pre-verification record and a one-time code that expires after 15 minutes.
+- **Server-side authorisation** with a live role check on each request and row-level scoping in SQL.
+- **Verified documents:** SHA-256 file hashes, an HMAC-signed seal, file-signature checks on upload, a 15 MB limit, and `nosniff` and `no-store` headers on downloads.
+- **Concurrency safety:** transactions and row locks protect approvals, borrow handovers and stock counts.
+
+> **Before going to production:** restrict CORS to your frontend origin, add rate limiting on login and code verification, prefer `httpOnly` cookies over `localStorage` for tokens, and replace `rejectUnauthorized: false` in `config/db.js` with your database provider's CA certificate.
 
 ---
 
-## Document verification (department-head workflow)
+## 🗺️ Roadmap
 
-A notice only becomes official once the responsible authority has checked it. For a department notice, that authority is the **head of the department**.
-
-**How it works**
-
-1. An admin assigns each department's head once (Admin tab → *Document verification* → *Department heads*).
-2. An admin submits a notice and picks its department, e.g. *Computer Science and Engineering*. No other routing choice is needed — the notice goes straight to that department's head, who is notified.
-3. The head opens it from their own account (**Review Queue** tab), reads the original file, and clicks **Verify** (or rejects it with a reason).
-4. On Verify, the notice is **published to that department's students**: they are notified, and it appears in their **Official Documents** tab. Students of other departments do not see it — not in the list, not in downloads, and not through the AI assistant.
-5. The verification is sealed and gets a public code (`KUET-XXXX-XXXX-XXXX`) that anyone can check at `/verify-document` — no login needed.
-
-Whole-university notices (no department) are published to all students. They are routed by the **fallback category rules** (Admin tab) or assigned by hand, and the same applies to a department that has no head yet. Such notices wait as *Needs a reviewer* until a head or rule exists, then route automatically.
-
-**Safeguards**
-
-- **Nobody verifies their own upload** — enforced in routing, in the API, and by database constraints.
-- **Tamper evidence** — the file's SHA-256 plus the verifier, decision and time are HMAC-signed. Editing the record or swapping the file makes the public check fail. Logged-in users can also test a copy they hold against the verified original.
-- **Department scoping is enforced server-side** — the Official Documents list, file download, and AI assistant retrieval all restrict a student to their own department's notices (their *current* department is read from the database, not the login token). Answers built from department-only notices are never cached across departments.
-- **Changing a head** moves that department's still-pending notices to the new head. One person can head only one department.
-- Every step is recorded in a per-document **timeline**, with notifications to the head, the uploader, and the students.
-
-**Setup**
-
-1. In the Supabase SQL editor run, in order: `db/migrations/008_document_verification.sql`, then `db/migrations/009_department_heads.sql`.
-2. Add a secret to `server/.env` used to seal verifications — keep it stable; changing it invalidates existing seals:
-   ```
-   VERIFICATION_SEAL_SECRET=<long random string>   # falls back to JWT_SECRET if unset
-   ```
-3. In the Admin tab, assign a head for each department. Heads can be any verified admin, faculty, or staff account.
-
-Files are stored in the database (`bytea`, max 15 MB; PDF, DOCX, TXT, PNG, JPG). The existing *Publish Notice / Upload Document* form is unchanged and still publishes immediately without review.
+- [ ] Multilingual embedding model for stronger Bangla retrieval
+- [ ] Exam question generator built on ingested past papers (`doc_type = 'exam_question'`)
+- [ ] Research and advisor matcher built on ingested publications
+- [ ] OCR for scanned documents
+- [ ] Streaming answers with real progress in the chat
+- [ ] URL-based routing for dashboard pages
+- [ ] Automated tests for the SQL access rules and workflows
+- [ ] Rate limiting and cookie-based sessions
 
 ---
 
-## Admin types
+## 🤝 Contributing
 
-There are three kinds of admin. The **main admin** is the original admin account and is unchanged — it can do everything. Two new kinds share its Admin tab but see and do less:
+Contributions are welcome. Please open an issue to discuss a change first, then submit a pull request from a feature branch. Keep migrations additive and numbered in sequence (`012_...sql`).
 
-| | Main admin | Department admin | Administrative admin |
-|---|---|---|---|
-| Pre-verification records | any | own department only | university-level staff (no department) |
-| Manage students / promote terms | any | own department | — |
-| Academic results | any | own department | — |
-| Equipment: add / bulk import | any | own department | university-level |
-| Analytics, equipment demand | yes | — | yes |
-| Publish a notice directly (no review) | yes | — (submits for verification) | — (submits for verification) |
-| Submit a notice for verification | any department, or whole university | own department | whole university only |
-| Department heads, routing rules, reassigning reviewers | yes | — | yes |
-| Appoint / remove admins | **only the main admin** | — | — |
+## 📜 License
 
-- **One department admin per department** (enforced by the database). Administrative admins can be several.
-- **Appointing:** Admin tab → *Admin Accounts* (main admin only). Pick an existing, verified faculty or staff account — never a student — then choose the type. The person's role becomes `admin`; their old role is remembered and restored if access is removed. While someone is an admin they can't use faculty-only features such as taking attendance, so staff accounts are the natural fit.
-- **Revoking is immediate.** Every request re-reads the account's current role and admin type from the database (not the login token), so a removed admin loses access straight away, and a newly appointed one has it without waiting for their token to expire. They need to log out and back in once to see the Admin tab.
-- **Main admin accounts can't be created or changed from the app** — only by SQL, as before. An admin row with no `admin_level` (such as the one the seed SQL above creates) is a main admin.
-- All limits are enforced on the server, not just hidden in the UI. Each route declares which admin types may call it (`requireAdminLevel(...)`, right next to the route), and department/university scoping is checked inside the handler. `server/src/services/adminScope.js` holds the capability list that decides which sections the Admin tab shows, plus the shared scope checks — if you change what an admin type may do, update both the route's gate and that list.
+No license file is included yet. Add one (for example MIT) before accepting outside contributions.
 
-**Setup:** run `db/migrations/010_admin_levels.sql` after 009. Existing admins automatically become main admins.
+## 👤 Authors
 
+| | |
+|---|---|
+| **Tasnim Ahmed Evon** | Computer Science and Technology, KUET · [@TASNIM-AHMED-EVON](https://github.com/TASNIM-AHMED-EVON) |
+| **Collaborator** | [@sanim62](https://github.com/sanim62) |
+
+<div align="center">
+<br/>
+<sub>Built with React, Node.js, PostgreSQL and pgvector, FastAPI and Gemini.</sub>
+</div>
+
+<!--
+Add screenshots after deployment, for example:
+![Dashboard](docs/assets/dashboard.png)
+![AI Assistant](docs/assets/assistant.png)
+-->
