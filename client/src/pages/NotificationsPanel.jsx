@@ -18,7 +18,7 @@ export default function NotificationsPanel() {
     load();
   }
 
-  const official = items.filter((n) => n.kind === "notice" || n.kind === "result" || n.kind === "verification");
+  const official = items.filter((n) => n.kind === "notice" || n.kind === "result" || n.kind === "verification" || n.kind === "class_notice");
   const forYou = items.filter((n) => n.kind === "interest" || n.kind === "equipment" || n.kind === "general");
 
   return (

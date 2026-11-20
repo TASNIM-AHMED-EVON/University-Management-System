@@ -393,6 +393,14 @@ router.post("/promote-students", requireAuth, requireAdminLevel("main", "departm
     }
     const nextTerm = nextTermResult.rows[0].code;
 
+    // The term is over, so this batch's CR / ACR roles end with it (they would stop counting
+    // anyway once the students move on — this just keeps the records tidy).
+    const repsEnded = await pool.query(
+      `UPDATE class_representatives SET ended_at = now(), ended_by = $4, ended_reason = 'term_promotion'
+       WHERE ended_at IS NULL AND department = $1 AND session = $2 AND term_code = $3`,
+      [department, session, fromTerm, req.user.id]
+    );
+
     const result = await pool.query(
       `UPDATE users SET year_semester = $1
        WHERE role = 'student' AND department = $2 AND session = $3 AND year_semester = $4
@@ -401,7 +409,13 @@ router.post("/promote-students", requireAuth, requireAdminLevel("main", "departm
       [nextTerm, department, session, fromTerm]
     );
 
-    return res.json({ promotedCount: result.rows.length, fromTerm, toTerm: nextTerm, students: result.rows });
+    return res.json({
+      promotedCount: result.rows.length,
+      fromTerm,
+      toTerm: nextTerm,
+      students: result.rows,
+      repsEnded: repsEnded.rowCount,
+    });
   } catch (err) {
     console.error(err);
     return res.status(500).json({ error: "Could not promote students" });

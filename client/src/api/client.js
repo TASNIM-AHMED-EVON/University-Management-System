@@ -228,6 +228,22 @@ export const api = {
     return requestForm(`/verification/verify/${encodeURIComponent(code)}/check-file`, formData);
   },
 
+  // Class representatives (CR / ACR)
+  classRepMe: () => request("/class-reps/me"),
+  updateCrContact: (payload) => request("/class-reps/me/contact", { method: "PATCH", body: payload }),
+  teacherClassReps: () => request("/class-reps/teacher"),
+  classRepBatch: ({ department, session, term }) =>
+    request(`/class-reps/admin/batch?department=${encodeURIComponent(department)}&session=${encodeURIComponent(session)}&term=${encodeURIComponent(term)}`),
+  promoteClassRep: (payload) => request("/class-reps/admin/promote", { method: "POST", body: payload }),
+  demoteClassRep: (id) => request("/class-reps/admin/demote", { method: "POST", body: { id } }),
+  demoteClassRepBatch: (payload) => request("/class-reps/admin/demote-batch", { method: "POST", body: payload }),
+
+  // Class notices (CT / Lab / Project / Class)
+  publishClassNotice: (payload) => request("/class-notices", { method: "POST", body: payload }),
+  classNotices: (type) => request(`/class-notices${type ? `?type=${type}` : ""}`),
+  postedClassNotices: (type) => request(`/class-notices/posted${type ? `?type=${type}` : ""}`),
+  deleteClassNotice: (id) => request(`/class-notices/${id}`, { method: "DELETE" }),
+
   // Public reference data (no auth) — needed on the Register page,
   // before the person has an account.
   referenceDepartments: () => request("/reference/departments", { auth: false }),

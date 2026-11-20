@@ -64,6 +64,13 @@ What sets it apart is its **RAG (Retrieval-Augmented Generation) assistant**. In
 - **Attendance:** teachers record classes per course part, with regular and extra classes and drop handling. Students see their percentage and exam eligibility per course, and automatic warnings go out when a student drops into a warning band.
 - **Student administration:** status, section, department correction, academic info, and bulk promotion to the next term.
 
+### 🧑‍🤝‍🧑 Class representatives (CR / ACR)
+
+- **Chosen by the class, appointed by the department admin:** a class without sections has one CR and one ACR; a class split into sections A and B has its own CR and ACR in each. The admin promotes the registered student by roll and returns them to a normal student at the end of the term. Promoting the batch to the next term ends the roles automatically.
+- **Class notices:** a CR or ACR publishes **CT, Lab, Project and Class** notices from separate sections. A notice reaches only the students of their own department, session, term and section, optionally narrowed to a roll range such as one lab group, and each recipient is notified. Students read them under **Class Notices**, filtered by type.
+- **Teacher view:** a **CR & ACR** page lists the representatives of the classes a teacher is assigned to, with roll, name, section, mobile, WhatsApp and Gmail. Empty seats are shown as not assigned yet.
+- **CR / ACR profile:** a representative keeps their mobile, WhatsApp and Gmail up to date. Name, roll and section come from the university record and are read-only.
+
 ### 📄 Documents and notices
 
 - **Direct publishing:** text or PDF/DOCX/TXT files are chunked, embedded and stored, and the matching audience is notified immediately.
@@ -158,18 +165,24 @@ Every kind of document (notices, syllabi, policies, exam questions, publications
 
 ## 👥 Roles and Access
 
-| Capability | Student | Faculty | Staff | Main admin | Department admin | Administrative admin |
-|---|:--:|:--:|:--:|:--:|:--:|:--:|
-| Ask the AI assistant | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| View own results and attendance | ✅ | | | | | |
-| Take attendance | | ✅ | | | | |
-| Review and verify documents | | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Borrow Desk | | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Manage students, results | | | | ✅ | own department | |
-| Equipment import | | | | ✅ | own department | university level |
-| Analytics and equipment demand | | | | ✅ | | ✅ |
-| Department heads and routing rules | | | | ✅ | | ✅ |
-| Appoint or remove admins | | | | ✅ | | |
+A **CR / ACR** is an ordinary student account with an extra role that the department admin grants for one term, so everything a student can do still applies.
+
+| Capability | Student | CR / ACR | Faculty | Staff | Main admin | Department admin | Administrative admin |
+|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
+| Ask the AI assistant | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| View own results and attendance | ✅ | ✅ | | | | | |
+| Read class notices | ✅ | ✅ | | | | | |
+| Publish class notices, edit own CR contact details | | ✅ | | | | | |
+| Take attendance | | | ✅ | | | | |
+| See CR and ACR contact details | | | ✅ | | | | |
+| Review and verify documents | | | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Borrow Desk | | | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Manage students, results | | | | | ✅ | own department | |
+| Promote and demote CR / ACR | | | | | ✅ | own department | |
+| Equipment import | | | | | ✅ | own department | university level |
+| Analytics and equipment demand | | | | | ✅ | | ✅ |
+| Department heads and routing rules | | | | | ✅ | | ✅ |
+| Appoint or remove admins | | | | | ✅ | | |
 
 Roles and admin levels are re-read from the database on every request, so removing an admin takes effect immediately instead of waiting for a token to expire. All limits are enforced on the server; the UI only hides what a person cannot use.
 
@@ -207,6 +220,7 @@ db/migrations/008_document_verification.sql
 db/migrations/009_department_heads.sql
 db/migrations/010_admin_levels.sql
 db/migrations/011_borrow_workflow.sql
+db/migrations/012_class_representatives.sql
 ```
 
 ### 3. Start the embedding and rerank service
@@ -307,6 +321,8 @@ All routes are prefixed with `/api`. Protected routes expect `Authorization: Bea
 | `/verification` | Categories, routing rules, department heads, review workflow, public code check |
 | `/results` | Courses, offerings, result batches, student transcript |
 | `/attendance` | Classes, rosters, summaries, student attendance |
+| `/class-reps` | CR / ACR role, admin promote and demote, teacher's CR list, CR contact details |
+| `/class-notices` | Publish, read and remove CT, Lab, Project and Class notices |
 | `/equipment` | Search, suggestions, bulk import, borrow requests |
 | `/notifications` | List and mark notifications as read |
 | `/analytics` | Assistant usage statistics (main and administrative admins) |
@@ -331,14 +347,14 @@ A `GET /health` endpoint is available on both the API and the embedding service.
 │   └── src/
 │       ├── config/db.js            # PostgreSQL pool
 │       ├── middleware/auth.js      # JWT, live role and admin-scope checks
-│       ├── routes/                 # auth, query, documents, results, attendance, ...
+│       ├── routes/                 # auth, query, documents, results, attendance, classReps, classNotices, ...
 │       ├── services/               # embedding, Gemini, rerank, cache, ingestion, matcher,
-│       │                           # borrow, attendance notifier, verification seal/router
+│       │                           # borrow, attendance notifier, verification seal/router, class reps
 │       └── utils/                  # chunker, text extractor, mailer, suggestions
 ├── embedding-service/              # FastAPI: /embed, /rerank, /health
 ├── db/
 │   ├── schema.sql                  # base schema with pgvector
-│   └── migrations/                 # 002 to 011, run in order
+│   └── migrations/                 # 002 to 012, run in order
 └── docs/assets/                    # README artwork
 ```
 
@@ -352,6 +368,7 @@ A `GET /health` endpoint is available on both the API and the embedding service.
 - **Server-side authorisation** with a live role check on each request and row-level scoping in SQL.
 - **Verified documents:** SHA-256 file hashes, an HMAC-signed seal, file-signature checks on upload, a 15 MB limit, and `nosniff` and `no-store` headers on downloads.
 - **Concurrency safety:** transactions and row locks protect approvals, borrow handovers and stock counts.
+- **Class representatives:** the audience of a class notice is read from the CR's own assignment on the server, never from the request. The role stops counting as soon as the student leaves that class, term or section, and a class can never have more than one CR and one ACR per section.
 
 > **Before going to production:** restrict CORS to your frontend origin, add rate limiting on login and code verification, prefer `httpOnly` cookies over `localStorage` for tokens, and replace `rejectUnauthorized: false` in `config/db.js` with your database provider's CA certificate.
 
@@ -372,7 +389,7 @@ A `GET /health` endpoint is available on both the API and the embedding service.
 
 ## 🤝 Contributing
 
-Contributions are welcome. Please open an issue to discuss a change first, then submit a pull request from a feature branch. Keep migrations additive and numbered in sequence (`012_...sql`).
+Contributions are welcome. Please open an issue to discuss a change first, then submit a pull request from a feature branch. Keep migrations additive and numbered in sequence (`013_...sql`).
 
 ## 📜 License
 

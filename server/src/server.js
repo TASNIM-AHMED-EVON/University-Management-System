@@ -13,6 +13,8 @@ const analyticsRoutes = require("./routes/analytics");
 const referenceRoutes = require("./routes/reference");
 const attendanceRoutes = require("./routes/attendance");
 const verificationRoutes = require("./routes/verification");
+const classRepRoutes = require("./routes/classReps");
+const classNoticeRoutes = require("./routes/classNotices");
 
 const app = express();
 app.use(cors());
@@ -31,6 +33,8 @@ app.use("/api/analytics", analyticsRoutes);
 app.use("/api/reference", referenceRoutes);
 app.use("/api/attendance", attendanceRoutes);
 app.use("/api/verification", verificationRoutes);
+app.use("/api/class-reps", classRepRoutes);
+app.use("/api/class-notices", classNoticeRoutes);
 
 // Fallback error handler
 app.use((err, req, res, next) => {

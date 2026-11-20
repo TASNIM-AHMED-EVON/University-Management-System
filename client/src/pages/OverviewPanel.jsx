@@ -32,6 +32,10 @@ const FEATURE_META = {
   official: { title: "Official documents", description: "Browse verified university documents and department notices.", eyebrow: "Knowledge hub", tone: "rose", icon: "official", action: "Browse documents" },
   equipment: { title: "Equipment finder", description: "Discover lab equipment with semantic search and request to borrow available items.", eyebrow: "Lab resources", tone: "orange", icon: "equipment", action: "Find equipment" },
   "borrow-desk": { title: "Borrow desk", description: "Review equipment requests and hand items over after matching the student's roll number.", eyebrow: "Lab operations", tone: "orange", icon: "borrow-desk", action: "Open borrow desk" },
+  "class-notices": { title: "Class notices", description: "CT, lab, project and class notices from your class representatives.", eyebrow: "Your class", tone: "blue", icon: "class-notices", action: "Read notices" },
+  "cr-notices": { title: "Publish class notice", description: "Send CT, lab, project and class notices to your classmates.", eyebrow: "CR / ACR tools", tone: "violet", icon: "cr-notices", action: "Publish a notice" },
+  "cr-profile": { title: "CR / ACR profile", description: "Keep your mobile, WhatsApp and Gmail up to date for teachers.", eyebrow: "CR / ACR tools", tone: "cyan", icon: "cr-profile", action: "Update my details" },
+  "class-reps": { title: "CR & ACR", description: "See the representatives of the classes you teach and how to reach them.", eyebrow: "Faculty tools", tone: "green", icon: "class-reps", action: "View CR & ACR" },
   review: { title: "Document review queue", description: "Review submitted documents and complete the department verification workflow.", eyebrow: "Approval workflow", tone: "orange", icon: "review", action: "Open review queue" },
   admin: { title: "Administration", description: "Manage university records, academic information, notices and system access.", eyebrow: "Control center", tone: "violet", icon: "admin", action: "Open administration" },
 };

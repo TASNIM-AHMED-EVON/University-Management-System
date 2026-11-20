@@ -12,6 +12,10 @@ import TeacherAttendancePanel from "./TeacherAttendancePanel";
 import StudentAttendancePanel from "./StudentAttendancePanel";
 import OfficialDocumentsPanel from "./OfficialDocumentsPanel";
 import ReviewQueuePanel from "./ReviewQueuePanel";
+import ClassNoticesPanel from "./ClassNoticesPanel";
+import CRNoticesPanel from "./CRNoticesPanel";
+import CRProfilePanel from "./CRProfilePanel";
+import TeacherClassRepsPanel from "./TeacherClassRepsPanel";
 import ThemeMenu from "./ThemeMenu";
 import useSpotlight from "./useSpotlight";
 import AdminPage from "./admin/AdminPage";
@@ -26,7 +30,8 @@ function readCollapsed() {
   catch { return false; }
 }
 
-function roleLabel(user) {
+function roleLabel(user, repInfo) {
+  if (user.role === "student" && repInfo?.isRep) return `Student · ${repInfo.position}`;
   if (user.role !== "admin") return user.role === "other" ? "University staff" : user.role;
   if (user.adminLevel === "department") return "Department admin";
   if (user.adminLevel === "administrative") return "Administrative admin";
@@ -46,6 +51,7 @@ export default function Dashboard() {
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [adminScope, setScope] = useState(null); // which kind of admin this is — decides the admin pages
+  const [repInfo, setRepInfo] = useState(null); // students only: are they currently a CR / ACR?
 
   function handleLogout() {
     logout();
@@ -83,6 +89,12 @@ export default function Dashboard() {
       .catch(() => {});
   }, [user.role]);
 
+  useEffect(() => {
+    if (user.role !== "student") return;
+    api.classRepMe().then(setRepInfo).catch(() => {});
+  }, [user.role]);
+  const isRep = Boolean(repInfo?.isRep);
+
   // Each admin option is its own page, listed under its own sidebar heading.
   const adminPages = useMemo(() => (user.role === "admin" ? adminPagesFor(adminScope) : []), [user.role, adminScope]);
   const adminGroups = useMemo(() => {
@@ -105,9 +117,13 @@ export default function Dashboard() {
       { id: "notifications", label: "Notifications" },
     ] },
     { label: "Academics", items: [
-      ...(user.role === "student" ? [{ id: "results", label: "My Results" }, { id: "attendance", label: "My Attendance" }] : []),
-      ...(user.role === "faculty" ? [{ id: "take-attendance", label: "Take Attendance" }] : []),
+      ...(user.role === "student" ? [{ id: "results", label: "My Results" }, { id: "attendance", label: "My Attendance" }, { id: "class-notices", label: "Class Notices" }] : []),
+      ...(user.role === "faculty" ? [{ id: "take-attendance", label: "Take Attendance" }, { id: "class-reps", label: "CR & ACR" }] : []),
     ] },
+    { label: "Class Representative", items: isRep ? [
+      { id: "cr-notices", label: "Publish Notice" },
+      { id: "cr-profile", label: "CR Profile" },
+    ] : [] },
     { label: "Knowledge & Resources", items: [
       { id: "official", label: "Official Documents" },
       ...(user.role !== "admin" ? [{ id: "equipment", label: "Equipment Finder" }] : []), // admins use the Equipment pages under Administration
@@ -117,7 +133,7 @@ export default function Dashboard() {
       ...(STAFF_ROLES.includes(user.role) ? [{ id: "review", label: "Review Queue" }] : []),
     ] },
     ...adminGroups,
-  ].filter((group) => group.items.length > 0), [user.role, adminGroups]);
+  ].filter((group) => group.items.length > 0), [user.role, adminGroups, isRep]);
 
   const adminIds = new Set(adminPages.map((page) => page.id));
   const features = [
@@ -134,6 +150,11 @@ export default function Dashboard() {
     notifications: "Important updates selected for your university account.",
     results: "Your academic performance and published grades.",
     attendance: "Monitor attendance records and exam eligibility.",
+    "class-notices": "CT, lab, project and class notices for your class.",
+    "class-reps": "The CR and ACR of the classes you teach, with their contact details.",
+    "cr-notices": "Publish CT, lab, project and class notices to your class.",
+    "cr-profile": "Your CR / ACR role and the contact details teachers can see.",
+    "admin-class-reps": "Promote the CR and ACR a class has chosen, and end their role at the end of the term.",
     "take-attendance": "Manage class attendance for your courses.",
     official: "Verified notices, policies and official university documents.",
     equipment: "Search lab resources and request equipment access.",
@@ -192,7 +213,7 @@ export default function Dashboard() {
 
         <div className="sidebar-user">
           <span className="avatar" aria-hidden="true">{initials(user.fullName)}</span>
-          <div className="user-meta"><div className="user-name">{user.fullName}</div><div className="user-role">{roleLabel(user)}</div></div>
+          <div className="user-meta"><div className="user-name">{user.fullName}</div><div className="user-role">{roleLabel(user, repInfo)}</div></div>
           <button type="button" className="sidebar-icon-btn logout-btn" onClick={handleLogout} aria-label="Logout" title="Logout"><NavIcon name="logout" size={18} /></button>
         </div>
       </aside>
@@ -210,7 +231,7 @@ export default function Dashboard() {
             <ThemeMenu />
             <button type="button" className="topbar-icon-btn" onClick={() => selectTab("notifications")} aria-label="Open notifications" title="Notifications"><NavIcon name="notifications" size={19} /></button>
             <button type="button" className="topbar-ask-btn btn-gradient" onClick={() => selectTab("ask")}><span aria-hidden="true">✧</span><span className="btn-label">Ask AI</span></button>
-            <div className="topbar-profile"><span className="topbar-avatar">{initials(user.fullName)}</span><div><strong>{user.fullName}</strong><small>{roleLabel(user)}</small></div></div>
+            <div className="topbar-profile"><span className="topbar-avatar">{initials(user.fullName)}</span><div><strong>{user.fullName}</strong><small>{roleLabel(user, repInfo)}</small></div></div>
           </div>
         </header>
         <main>
@@ -219,6 +240,10 @@ export default function Dashboard() {
           {tab === "ask" && <AskPanel />}
           {tab === "results" && user.role === "student" && <ResultsPanel />}
           {tab === "attendance" && user.role === "student" && <StudentAttendancePanel />}
+          {tab === "class-notices" && user.role === "student" && <ClassNoticesPanel />}
+          {tab === "class-reps" && user.role === "faculty" && <TeacherClassRepsPanel />}
+          {tab === "cr-notices" && isRep && <CRNoticesPanel />}
+          {tab === "cr-profile" && isRep && <CRProfilePanel onSaved={() => api.classRepMe().then(setRepInfo).catch(() => {})} />}
           {tab === "take-attendance" && user.role === "faculty" && <TeacherAttendancePanel />}
           {tab === "notifications" && <NotificationsPanel />}
           {tab === "official" && <OfficialDocumentsPanel />}
