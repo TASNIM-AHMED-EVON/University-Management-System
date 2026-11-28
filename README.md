@@ -71,6 +71,13 @@ What sets it apart is its **RAG (Retrieval-Augmented Generation) assistant**. In
 - **Teacher view:** a **CR & ACR** page lists the representatives of the classes a teacher is assigned to, with roll, name, section, mobile, WhatsApp and Gmail. Empty seats are shown as not assigned yet.
 - **CR / ACR profile:** a representative keeps their mobile, WhatsApp and Gmail up to date. Name, roll and section come from the university record and are read-only.
 
+### 🎓 Advisors, supervisors and projects
+
+- **Advisors:** the department admin promotes a teacher to advisor and places students under them by department, batch and roll. An advisor searches one of their students by roll and sees name, roll, current CGPA, batch, current term and status (active or inactive).
+- **Supervisors:** the department admin promotes teachers to supervisor of the **System Development Project** (default term 3-2, groups of two students) or the **Thesis** (one student, two parts: default terms 4-1 and 4-2), or both. The terms can be changed per department. Students can only be placed under a teacher who has already been promoted.
+- **Project forms:** in the term break the admin releases a form to the active students of a batch. Students send the project title, key points and one or more domains. The admin adds the domains for each form, and can add more later. After the answers arrive, the admin places each student or group under a supervisor.
+- **Weekly record, online:** each week has a **progress report** written by the students (previous week, current week, plan for next week) and a **meeting record** filled by the supervisor (visited or not visited, date, performance of poor, average, good or excellent, and a comment). The students see the comment. The number of weeks is open: anyone in the group or the supervisor presses **Add week**. A reviewed report is locked until the supervisor reopens it. Thesis part 2 starts again from week 1.
+
 ### 📄 Documents and notices
 
 - **Direct publishing:** text or PDF/DOCX/TXT files are chunked, embedded and stored, and the matching audience is notified immediately.
@@ -174,11 +181,14 @@ A **CR / ACR** is an ordinary student account with an extra role that the depart
 | Read class notices | ✅ | ✅ | | | | | |
 | Publish class notices, edit own CR contact details | | ✅ | | | | | |
 | Take attendance | | | ✅ | | | | |
+| Search own advisees (advisor), review weekly reports (supervisor) | | | ✅ | | | | |
+| Submit the project form and weekly reports | ✅ | ✅ | | | | | |
 | See CR and ACR contact details | | | ✅ | | | | |
 | Review and verify documents | | | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Borrow Desk | | | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Manage students, results | | | | | ✅ | own department | |
 | Promote and demote CR / ACR | | | | | ✅ | own department | |
+| Appoint advisors and supervisors, release project forms, place groups | | | | | ✅ | own department | |
 | Equipment import | | | | | ✅ | own department | university level |
 | Analytics and equipment demand | | | | | ✅ | | ✅ |
 | Department heads and routing rules | | | | | ✅ | | ✅ |
@@ -221,6 +231,7 @@ db/migrations/009_department_heads.sql
 db/migrations/010_admin_levels.sql
 db/migrations/011_borrow_workflow.sql
 db/migrations/012_class_representatives.sql
+db/migrations/013_advisors_and_projects.sql
 ```
 
 ### 3. Start the embedding and rerank service
@@ -323,6 +334,9 @@ All routes are prefixed with `/api`. Protected routes expect `Authorization: Bea
 | `/attendance` | Classes, rosters, summaries, student attendance |
 | `/class-reps` | CR / ACR role, admin promote and demote, teacher's CR list, CR contact details |
 | `/class-notices` | Publish, read and remove CT, Lab, Project and Class notices |
+| `/advisors` | Advisors, placing students under them, and an advisor's own student search |
+| `/project-admin` | Supervisors, project terms, project forms, placing groups under supervisors |
+| `/projects` | Project forms for students, supervised projects, weekly reports and reviews |
 | `/equipment` | Search, suggestions, bulk import, borrow requests |
 | `/notifications` | List and mark notifications as read |
 | `/analytics` | Assistant usage statistics (main and administrative admins) |
@@ -354,7 +368,7 @@ A `GET /health` endpoint is available on both the API and the embedding service.
 ├── embedding-service/              # FastAPI: /embed, /rerank, /health
 ├── db/
 │   ├── schema.sql                  # base schema with pgvector
-│   └── migrations/                 # 002 to 012, run in order
+│   └── migrations/                 # 002 to 013, run in order
 └── docs/assets/                    # README artwork
 ```
 
@@ -389,7 +403,7 @@ A `GET /health` endpoint is available on both the API and the embedding service.
 
 ## 🤝 Contributing
 
-Contributions are welcome. Please open an issue to discuss a change first, then submit a pull request from a feature branch. Keep migrations additive and numbered in sequence (`013_...sql`).
+Contributions are welcome. Please open an issue to discuss a change first, then submit a pull request from a feature branch. Keep migrations additive and numbered in sequence (`014_...sql`).
 
 ## 📜 License
 
