@@ -75,6 +75,7 @@ export default function PromoteStudentsForm() {
         {result && (
           <p className="success">
             Promoted {result.promotedCount} student(s) from {result.fromTerm} to {result.toTerm}.
+            {result.repsEnded > 0 && ` ${result.repsEnded} CR/ACR role(s) of the finished term were ended.`}
           </p>
         )}
         <button type="submit" disabled={loading} aria-busy={loading}>

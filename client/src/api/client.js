@@ -244,6 +244,48 @@ export const api = {
   postedClassNotices: (type) => request(`/class-notices/posted${type ? `?type=${type}` : ""}`),
   deleteClassNotice: (id) => request(`/class-notices/${id}`, { method: "DELETE" }),
 
+  // Advisors
+  advisorOverview: (department) => request(`/advisors/admin/overview?department=${encodeURIComponent(department)}`),
+  promoteAdvisor: (userId) => request("/advisors/admin/promote", { method: "POST", body: { userId } }),
+  demoteAdvisor: (id) => request("/advisors/admin/demote", { method: "POST", body: { id } }),
+  advisorAdvisees: (advisorUserId) => request(`/advisors/admin/advisees?advisorUserId=${advisorUserId}`),
+  assignAdvisees: (payload) => request("/advisors/admin/assign", { method: "POST", body: payload }),
+  unassignAdvisee: (studentUserId) => request("/advisors/admin/unassign", { method: "POST", body: { studentUserId } }),
+  advisorMe: () => request("/advisors/me"),
+  myAdvisees: (roll) => request(`/advisors/me/advisees${roll ? `?roll=${encodeURIComponent(roll)}` : ""}`),
+
+  // Supervisors, project forms and groups (admin)
+  projectSettings: (department) => request(`/project-admin/settings?department=${encodeURIComponent(department)}`),
+  saveProjectSettings: (payload) => request("/project-admin/settings", { method: "PUT", body: payload }),
+  projectSupervisors: (department) => request(`/project-admin/supervisors?department=${encodeURIComponent(department)}`),
+  promoteSupervisor: (payload) => request("/project-admin/supervisors/promote", { method: "POST", body: payload }),
+  demoteSupervisor: (id) => request("/project-admin/supervisors/demote", { method: "POST", body: { id } }),
+  createProjectForm: (payload) => request("/project-admin/forms", { method: "POST", body: payload }),
+  projectForms: ({ department, session, kind }) =>
+    request(`/project-admin/forms?department=${encodeURIComponent(department)}&session=${encodeURIComponent(session || "")}&kind=${kind || ""}`),
+  addFormDomain: (id, name) => request(`/project-admin/forms/${id}/domains`, { method: "POST", body: { name } }),
+  removeFormDomain: (id, domainId) => request(`/project-admin/forms/${id}/domains/${domainId}`, { method: "DELETE" }),
+  setFormOpen: (id, isOpen) => request(`/project-admin/forms/${id}/status`, { method: "POST", body: { isOpen } }),
+  formSubmissions: (id) => request(`/project-admin/forms/${id}/submissions`),
+  adminProjects: ({ department, session, kind }) =>
+    request(`/project-admin/projects?department=${encodeURIComponent(department)}&session=${encodeURIComponent(session || "")}&kind=${kind || ""}`),
+  createProject: (payload) => request("/project-admin/projects", { method: "POST", body: payload }),
+  changeProjectSupervisor: (id, supervisorId) => request(`/project-admin/projects/${id}`, { method: "PATCH", body: { supervisorId } }),
+  deleteProject: (id) => request(`/project-admin/projects/${id}`, { method: "DELETE" }),
+  advanceThesis: (payload) => request("/project-admin/thesis/advance", { method: "POST", body: payload }),
+
+  // Projects (student / supervisor) and the weekly sheet
+  projectsMe: () => request("/projects/me"),
+  studentProjectForms: () => request("/projects/student/forms"),
+  submitProjectForm: (id, payload) => request(`/projects/student/forms/${id}/submission`, { method: "PUT", body: payload }),
+  studentProjects: () => request("/projects/student/projects"),
+  supervisorProjects: () => request("/projects/supervisor/projects"),
+  projectDetail: (id) => request(`/projects/${id}`),
+  addProjectWeek: (id) => request(`/projects/${id}/weeks`, { method: "POST" }),
+  saveWeekReport: (id, weekId, payload) => request(`/projects/${id}/weeks/${weekId}/report`, { method: "PUT", body: payload }),
+  reviewWeek: (id, weekId, payload) => request(`/projects/${id}/weeks/${weekId}/review`, { method: "PUT", body: payload }),
+  deleteWeek: (id, weekId) => request(`/projects/${id}/weeks/${weekId}`, { method: "DELETE" }),
+
   // Public reference data (no auth) — needed on the Register page,
   // before the person has an account.
   referenceDepartments: () => request("/reference/departments", { auth: false }),

@@ -179,6 +179,45 @@ const PATHS = {
       <path d="m16 11 2 2 4-4" />
     </>
   ),
+  advisees: (
+    <>
+      <path d="M22 10 12 5 2 10l10 5 10-5z" />
+      <path d="M6 12v5c3 3 9 3 12 0v-5" />
+    </>
+  ),
+  projects: (
+    <>
+      <path d="M4 20h16" />
+      <rect x="4" y="4" width="16" height="12" rx="2" />
+      <path d="m9 10 2 2 4-4" />
+    </>
+  ),
+  "admin-advisors": (
+    <>
+      <path d="M22 10 12 5 2 10l10 5 10-5z" />
+      <path d="M6 12v5c3 3 9 3 12 0v-5" />
+    </>
+  ),
+  "admin-supervisors": (
+    <>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1" />
+      <path d="m9.5 8 1.8 1.8L15 6.5" />
+    </>
+  ),
+  "admin-project-forms": (
+    <>
+      <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+      <path d="M14 3v5h5M9 13h6M9 17h4" />
+    </>
+  ),
+  "admin-project-groups": (
+    <>
+      <circle cx="9" cy="8" r="3" />
+      <circle cx="17" cy="9" r="2.5" />
+      <path d="M3 20v-1a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v1M16 14h1.5a4 4 0 0 1 4 4v2" />
+    </>
+  ),
   menu: <path d="M3 6h18M3 12h18M3 18h18" />,
   close: <path d="M18 6 6 18M6 6l12 12" />,
   collapse: <path d="m15 18-6-6 6-6" />,

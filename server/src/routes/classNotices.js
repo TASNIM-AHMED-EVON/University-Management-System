@@ -26,7 +26,7 @@ function shape(row, me, rep) {
     title: row.title,
     body: row.body,
     courseCode: row.course_code,
-    eventDate: row.event_date,
+    eventDate: row.event_date_text,
     section: row.section,
     rollFrom: row.roll_from === null ? null : Number(row.roll_from),
     rollTo: row.roll_to === null ? null : Number(row.roll_to),
@@ -141,7 +141,7 @@ router.get("/", requireAuth, requireRole("student"), async (req, res) => {
     if (type && !TYPES[type]) return res.status(400).json({ error: "Unknown notice type" });
 
     const result = await pool.query(
-      `SELECT n.*, a.full_name AS author_name, a.roll AS author_roll
+      `SELECT n.*, to_char(n.event_date, 'YYYY-MM-DD') AS event_date_text, a.full_name AS author_name, a.roll AS author_roll
        FROM class_notices n
        JOIN users u ON u.id = $1
        JOIN users a ON a.id = n.author_id
@@ -169,7 +169,7 @@ router.get("/posted", requireAuth, requireClassRep, async (req, res) => {
     if (type && !TYPES[type]) return res.status(400).json({ error: "Unknown notice type" });
     const rep = req.rep;
     const result = await pool.query(
-      `SELECT n.*, a.full_name AS author_name, a.roll AS author_roll
+      `SELECT n.*, to_char(n.event_date, 'YYYY-MM-DD') AS event_date_text, a.full_name AS author_name, a.roll AS author_roll
        FROM class_notices n JOIN users a ON a.id = n.author_id
        WHERE n.department = $1 AND n.session = $2 AND n.term_code = $3 AND COALESCE(n.section, '') = $4
          AND ($5::text IS NULL OR n.notice_type = $5)

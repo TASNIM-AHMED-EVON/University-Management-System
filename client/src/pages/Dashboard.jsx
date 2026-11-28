@@ -16,6 +16,9 @@ import ClassNoticesPanel from "./ClassNoticesPanel";
 import CRNoticesPanel from "./CRNoticesPanel";
 import CRProfilePanel from "./CRProfilePanel";
 import TeacherClassRepsPanel from "./TeacherClassRepsPanel";
+import MyAdviseesPanel from "./MyAdviseesPanel";
+import SupervisedProjectsPanel from "./SupervisedProjectsPanel";
+import StudentProjectsPanel from "./StudentProjectsPanel";
 import ThemeMenu from "./ThemeMenu";
 import useSpotlight from "./useSpotlight";
 import AdminPage from "./admin/AdminPage";
@@ -52,6 +55,8 @@ export default function Dashboard() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [adminScope, setScope] = useState(null); // which kind of admin this is — decides the admin pages
   const [repInfo, setRepInfo] = useState(null); // students only: are they currently a CR / ACR?
+  const [advisorInfo, setAdvisorInfo] = useState(null); // teachers only: are they an advisor?
+  const [projectInfo, setProjectInfo] = useState(null); // supervisor kinds, my projects, open project forms
 
   function handleLogout() {
     logout();
@@ -95,6 +100,14 @@ export default function Dashboard() {
   }, [user.role]);
   const isRep = Boolean(repInfo?.isRep);
 
+  useEffect(() => {
+    if (user.role === "faculty") api.advisorMe().then(setAdvisorInfo).catch(() => {});
+    if (user.role === "faculty" || user.role === "student") api.projectsMe().then(setProjectInfo).catch(() => {});
+  }, [user.role]);
+  const isAdvisor = Boolean(advisorInfo?.isAdvisor);
+  const isSupervisor = (projectInfo?.supervisorKinds?.length || 0) > 0;
+  const hasProjects = user.role === "student" && ((projectInfo?.openForms || 0) > 0 || (projectInfo?.projectCount || 0) > 0);
+
   // Each admin option is its own page, listed under its own sidebar heading.
   const adminPages = useMemo(() => (user.role === "admin" ? adminPagesFor(adminScope) : []), [user.role, adminScope]);
   const adminGroups = useMemo(() => {
@@ -117,8 +130,8 @@ export default function Dashboard() {
       { id: "notifications", label: "Notifications" },
     ] },
     { label: "Academics", items: [
-      ...(user.role === "student" ? [{ id: "results", label: "My Results" }, { id: "attendance", label: "My Attendance" }, { id: "class-notices", label: "Class Notices" }] : []),
-      ...(user.role === "faculty" ? [{ id: "take-attendance", label: "Take Attendance" }, { id: "class-reps", label: "CR & ACR" }] : []),
+      ...(user.role === "student" ? [{ id: "results", label: "My Results" }, { id: "attendance", label: "My Attendance" }, { id: "class-notices", label: "Class Notices" }, ...(hasProjects ? [{ id: "projects", label: "Projects" }] : [])] : []),
+      ...(user.role === "faculty" ? [{ id: "take-attendance", label: "Take Attendance" }, { id: "class-reps", label: "CR & ACR" }, ...(isAdvisor ? [{ id: "advisees", label: "My Advisees" }] : []), ...(isSupervisor ? [{ id: "supervised-projects", label: "Supervised Projects" }] : [])] : []),
     ] },
     { label: "Class Representative", items: isRep ? [
       { id: "cr-notices", label: "Publish Notice" },
@@ -133,7 +146,7 @@ export default function Dashboard() {
       ...(STAFF_ROLES.includes(user.role) ? [{ id: "review", label: "Review Queue" }] : []),
     ] },
     ...adminGroups,
-  ].filter((group) => group.items.length > 0), [user.role, adminGroups, isRep]);
+  ].filter((group) => group.items.length > 0), [user.role, adminGroups, isRep, isAdvisor, isSupervisor, hasProjects]);
 
   const adminIds = new Set(adminPages.map((page) => page.id));
   const features = [
@@ -151,6 +164,13 @@ export default function Dashboard() {
     results: "Your academic performance and published grades.",
     attendance: "Monitor attendance records and exam eligibility.",
     "class-notices": "CT, lab, project and class notices for your class.",
+    advisees: "Search your students by roll and see their CGPA, batch, term and status.",
+    "supervised-projects": "Review weekly reports, mark visits and comment on the groups under you.",
+    projects: "Submit the project form and keep your weekly record with your supervisor.",
+    "admin-advisors": "Promote teachers to advisor and place students under them by department, batch and roll.",
+    "admin-supervisors": "Promote teachers to thesis or system development project supervisor, and set the project terms.",
+    "admin-project-forms": "Release the project form in the term break and manage its domains and answers.",
+    "admin-project-groups": "Place students under a supervisor: groups of two for the system development project, one student for thesis.",
     "class-reps": "The CR and ACR of the classes you teach, with their contact details.",
     "cr-notices": "Publish CT, lab, project and class notices to your class.",
     "cr-profile": "Your CR / ACR role and the contact details teachers can see.",
@@ -241,6 +261,9 @@ export default function Dashboard() {
           {tab === "results" && user.role === "student" && <ResultsPanel />}
           {tab === "attendance" && user.role === "student" && <StudentAttendancePanel />}
           {tab === "class-notices" && user.role === "student" && <ClassNoticesPanel />}
+          {tab === "advisees" && isAdvisor && <MyAdviseesPanel />}
+          {tab === "supervised-projects" && isSupervisor && <SupervisedProjectsPanel />}
+          {tab === "projects" && user.role === "student" && <StudentProjectsPanel />}
           {tab === "class-reps" && user.role === "faculty" && <TeacherClassRepsPanel />}
           {tab === "cr-notices" && isRep && <CRNoticesPanel />}
           {tab === "cr-profile" && isRep && <CRProfilePanel onSaved={() => api.classRepMe().then(setRepInfo).catch(() => {})} />}

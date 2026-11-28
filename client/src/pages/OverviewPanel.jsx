@@ -36,6 +36,9 @@ const FEATURE_META = {
   "cr-notices": { title: "Publish class notice", description: "Send CT, lab, project and class notices to your classmates.", eyebrow: "CR / ACR tools", tone: "violet", icon: "cr-notices", action: "Publish a notice" },
   "cr-profile": { title: "CR / ACR profile", description: "Keep your mobile, WhatsApp and Gmail up to date for teachers.", eyebrow: "CR / ACR tools", tone: "cyan", icon: "cr-profile", action: "Update my details" },
   "class-reps": { title: "CR & ACR", description: "See the representatives of the classes you teach and how to reach them.", eyebrow: "Faculty tools", tone: "green", icon: "class-reps", action: "View CR & ACR" },
+  advisees: { title: "My advisees", description: "Search a student by roll and see their CGPA, batch, term and status.", eyebrow: "Advisor tools", tone: "blue", icon: "advisees", action: "Open advisees" },
+  "supervised-projects": { title: "Supervised projects", description: "Review the weekly reports and meetings of the groups under you.", eyebrow: "Supervisor tools", tone: "violet", icon: "projects", action: "Open projects" },
+  projects: { title: "Projects", description: "Submit the project form, then keep your weekly record with your supervisor.", eyebrow: "Thesis and system development project", tone: "cyan", icon: "projects", action: "Open projects" },
   review: { title: "Document review queue", description: "Review submitted documents and complete the department verification workflow.", eyebrow: "Approval workflow", tone: "orange", icon: "review", action: "Open review queue" },
   admin: { title: "Administration", description: "Manage university records, academic information, notices and system access.", eyebrow: "Control center", tone: "violet", icon: "admin", action: "Open administration" },
 };

@@ -2,6 +2,11 @@ import AnalyticsPage from "./AnalyticsPage";
 import PreVerificationPage from "./PreVerificationPage";
 import StudentStatusPage from "./StudentStatusPage";
 import PromoteStudentsPage from "./PromoteStudentsPage";
+import ClassRepresentativesPage from "./ClassRepresentativesPage";
+import AdvisorsPage from "./AdvisorsPage";
+import ProjectSupervisorsPage from "./ProjectSupervisorsPage";
+import ProjectFormsPage from "./ProjectFormsPage";
+import ProjectGroupsPage from "./ProjectGroupsPage";
 import PublishNoticePage from "./PublishNoticePage";
 import AddCoursePage from "./AddCoursePage";
 import CourseOfferingsPage from "./CourseOfferingsPage";
@@ -24,6 +29,12 @@ export const ADMIN_PAGES = [
   { id: "admin-preverify", label: "Add Pre-Verification", icon: "admin-preverify", group: "People & Students", capability: "preverify", Component: PreVerificationPage },
   { id: "admin-students", label: "Edit Student", icon: "admin-students", group: "People & Students", capability: "students", Component: StudentStatusPage },
   { id: "admin-promote", label: "Promote Students", icon: "admin-promote", group: "People & Students", capability: "students", Component: PromoteStudentsPage },
+  { id: "admin-class-reps", label: "Class Representatives", icon: "admin-class-reps", group: "People & Students", capability: "class_reps", Component: ClassRepresentativesPage },
+
+  { id: "admin-advisors", label: "Advisors", icon: "admin-advisors", group: "Advisors & Projects", capability: "supervision", Component: AdvisorsPage },
+  { id: "admin-supervisors", label: "Project Supervisors", icon: "admin-supervisors", group: "Advisors & Projects", capability: "supervision", Component: ProjectSupervisorsPage },
+  { id: "admin-project-forms", label: "Project Forms", icon: "admin-project-forms", group: "Advisors & Projects", capability: "supervision", Component: ProjectFormsPage },
+  { id: "admin-project-groups", label: "Project Groups", icon: "admin-project-groups", group: "Advisors & Projects", capability: "supervision", Component: ProjectGroupsPage },
 
   { id: "admin-courses", label: "Add Course", icon: "admin-courses", group: "Results Management", capability: "results", Component: AddCoursePage },
   { id: "admin-offerings", label: "Course Offerings", icon: "admin-offerings", group: "Results Management", capability: "results", Component: CourseOfferingsPage },

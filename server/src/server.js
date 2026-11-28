@@ -15,6 +15,9 @@ const attendanceRoutes = require("./routes/attendance");
 const verificationRoutes = require("./routes/verification");
 const classRepRoutes = require("./routes/classReps");
 const classNoticeRoutes = require("./routes/classNotices");
+const advisorRoutes = require("./routes/advisors");
+const projectAdminRoutes = require("./routes/projectAdmin");
+const projectRoutes = require("./routes/projects");
 
 const app = express();
 app.use(cors());
@@ -35,6 +38,9 @@ app.use("/api/attendance", attendanceRoutes);
 app.use("/api/verification", verificationRoutes);
 app.use("/api/class-reps", classRepRoutes);
 app.use("/api/class-notices", classNoticeRoutes);
+app.use("/api/advisors", advisorRoutes);
+app.use("/api/project-admin", projectAdminRoutes);
+app.use("/api/projects", projectRoutes);
 
 // Fallback error handler
 app.use((err, req, res, next) => {

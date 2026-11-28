@@ -25,6 +25,7 @@ const CAPABILITIES = {
     "preverify",
     "students",
     "class_reps",
+    "supervision",
     "results",
     "equipment_add",
     "equipment_demand",
@@ -35,7 +36,7 @@ const CAPABILITIES = {
     "verification_manage",
     "admin_accounts",
   ],
-  department: ["preverify", "students", "class_reps", "results", "equipment_add", "borrow_desk", "verification_submit", "verification_monitor"],
+  department: ["preverify", "students", "class_reps", "supervision", "results", "equipment_add", "borrow_desk", "verification_submit", "verification_monitor"],
   administrative: [
     "analytics",
     "preverify",
