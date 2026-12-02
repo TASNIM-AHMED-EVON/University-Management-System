@@ -26,6 +26,7 @@ const CAPABILITIES = {
     "students",
     "class_reps",
     "supervision",
+    "staff_positions",
     "results",
     "equipment_add",
     "equipment_demand",
@@ -40,6 +41,7 @@ const CAPABILITIES = {
   administrative: [
     "analytics",
     "preverify",
+    "staff_positions",
     "equipment_add",
     "equipment_demand",
     "borrow_desk",

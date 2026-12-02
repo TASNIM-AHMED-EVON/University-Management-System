@@ -16,6 +16,8 @@ const {
   changeStatus: changeBorrowStatus,
 } = require("../services/borrowService");
 
+const { canonicalLabRoom } = require("../services/staffPositions");
+
 const router = express.Router();
 
 const upload = multer({
@@ -28,7 +30,7 @@ router.post("/", requireAuth, requireAdminLevel("main", "department", "administr
   const {
     name,
     category,
-    labRoom,
+    labRoom: labRoomInput,
     department,
     quantityTotal,
     quantityAvailable,
@@ -37,11 +39,13 @@ router.post("/", requireAuth, requireAdminLevel("main", "department", "administr
   } = req.body;
 
   if (blockedForDepartment(req, res, department || null)) return;
-  if (!name || !labRoom) {
+  if (!name || !labRoomInput) {
     return res.status(400).json({ error: "name and labRoom are required" });
   }
 
   try {
+    // Use the department's official spelling of the lab room, or register a new room.
+    const labRoom = await canonicalLabRoom(department || null, labRoomInput, req.user.id);
     const searchableText = [name, category, labRoom, department, borrowProcedure]
       .filter(Boolean)
       .join(" — ");
@@ -107,10 +111,10 @@ router.post(
   requireAdminLevel("main", "department", "administrative"),
   upload.single("file"),
   async (req, res) => {
-    const { text, labRoom, department, borrowProcedure, contactPerson } = req.body;
+    const { text, labRoom: labRoomInput, department, borrowProcedure, contactPerson } = req.body;
     if (blockedForDepartment(req, res, department || null)) return;
 
-    if (!labRoom) {
+    if (!labRoomInput) {
       return res.status(400).json({ error: "labRoom is required (which lab these items belong to)" });
     }
     if (!req.file && !text) {
@@ -118,6 +122,8 @@ router.post(
     }
 
     try {
+      // Use the department's official spelling of the lab room, or register a new room.
+      const labRoom = await canonicalLabRoom(department || null, labRoomInput, req.user.id);
       const rawText = req.file
         ? await extractText(req.file.buffer, req.file.mimetype, req.file.originalname)
         : text;

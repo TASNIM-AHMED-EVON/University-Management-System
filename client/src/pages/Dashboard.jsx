@@ -19,6 +19,9 @@ import TeacherClassRepsPanel from "./TeacherClassRepsPanel";
 import MyAdviseesPanel from "./MyAdviseesPanel";
 import SupervisedProjectsPanel from "./SupervisedProjectsPanel";
 import StudentProjectsPanel from "./StudentProjectsPanel";
+import AbsencePanel from "./AbsencePanel";
+import AbsenceApprovalsPanel from "./AbsenceApprovalsPanel";
+import MedicalPapersPanel from "./MedicalPapersPanel";
 import ThemeMenu from "./ThemeMenu";
 import useSpotlight from "./useSpotlight";
 import AdminPage from "./admin/AdminPage";
@@ -57,6 +60,7 @@ export default function Dashboard() {
   const [repInfo, setRepInfo] = useState(null); // students only: are they currently a CR / ACR?
   const [advisorInfo, setAdvisorInfo] = useState(null); // teachers only: are they an advisor?
   const [projectInfo, setProjectInfo] = useState(null); // supervisor kinds, my projects, open project forms
+  const [absenceInfo, setAbsenceInfo] = useState(null); // head / advisor / medical assistant: what is waiting for me
 
   function handleLogout() {
     logout();
@@ -104,6 +108,12 @@ export default function Dashboard() {
     if (user.role === "faculty") api.advisorMe().then(setAdvisorInfo).catch(() => {});
     if (user.role === "faculty" || user.role === "student") api.projectsMe().then(setProjectInfo).catch(() => {});
   }, [user.role]);
+  useEffect(() => {
+    if (user.role === "faculty" || user.role === "other") api.absenceMe().then(setAbsenceInfo).catch(() => {});
+  }, [user.role]);
+  const isApprover = Boolean(absenceInfo?.isApprover);
+  const isMedicalAssistant = Boolean(absenceInfo?.isMedicalAssistant);
+  const refreshAbsence = () => api.absenceMe().then(setAbsenceInfo).catch(() => {});
   const isAdvisor = Boolean(advisorInfo?.isAdvisor);
   const isSupervisor = (projectInfo?.supervisorKinds?.length || 0) > 0;
   const hasProjects = user.role === "student" && ((projectInfo?.openForms || 0) > 0 || (projectInfo?.projectCount || 0) > 0);
@@ -130,8 +140,9 @@ export default function Dashboard() {
       { id: "notifications", label: "Notifications" },
     ] },
     { label: "Academics", items: [
-      ...(user.role === "student" ? [{ id: "results", label: "My Results" }, { id: "attendance", label: "My Attendance" }, { id: "class-notices", label: "Class Notices" }, ...(hasProjects ? [{ id: "projects", label: "Projects" }] : [])] : []),
-      ...(user.role === "faculty" ? [{ id: "take-attendance", label: "Take Attendance" }, { id: "class-reps", label: "CR & ACR" }, ...(isAdvisor ? [{ id: "advisees", label: "My Advisees" }] : []), ...(isSupervisor ? [{ id: "supervised-projects", label: "Supervised Projects" }] : [])] : []),
+      ...(user.role === "student" ? [{ id: "results", label: "My Results" }, { id: "attendance", label: "My Attendance" }, { id: "class-notices", label: "Class Notices" }, { id: "absence", label: "Absence Issue" }, ...(hasProjects ? [{ id: "projects", label: "Projects" }] : [])] : []),
+      ...(user.role === "faculty" ? [{ id: "take-attendance", label: "Take Attendance" }, { id: "class-reps", label: "CR & ACR" }, ...(isApprover ? [{ id: "absence-requests", label: "Absence Requests", badge: absenceInfo.pendingApprovals > 0 ? String(absenceInfo.pendingApprovals) : undefined }] : []), ...(isAdvisor ? [{ id: "advisees", label: "My Advisees" }] : []), ...(isSupervisor ? [{ id: "supervised-projects", label: "Supervised Projects" }] : [])] : []),
+      ...(user.role === "other" && isMedicalAssistant ? [{ id: "medical-papers", label: "Medical Papers", badge: absenceInfo.pendingMedical > 0 ? String(absenceInfo.pendingMedical) : undefined }] : []),
     ] },
     { label: "Class Representative", items: isRep ? [
       { id: "cr-notices", label: "Publish Notice" },
@@ -146,7 +157,7 @@ export default function Dashboard() {
       ...(STAFF_ROLES.includes(user.role) ? [{ id: "review", label: "Review Queue" }] : []),
     ] },
     ...adminGroups,
-  ].filter((group) => group.items.length > 0), [user.role, adminGroups, isRep, isAdvisor, isSupervisor, hasProjects]);
+  ].filter((group) => group.items.length > 0), [user.role, adminGroups, isRep, isAdvisor, isSupervisor, hasProjects, isApprover, isMedicalAssistant, absenceInfo]);
 
   const adminIds = new Set(adminPages.map((page) => page.id));
   const features = [
@@ -164,6 +175,10 @@ export default function Dashboard() {
     results: "Your academic performance and published grades.",
     attendance: "Monitor attendance records and exam eligibility.",
     "class-notices": "CT, lab, project and class notices for your class.",
+    absence: "Send a medical or other absence request to your advisor and department head.",
+    "absence-requests": "Read students' absence mails and approve or decline them.",
+    "medical-papers": "Review the medical papers sent by your department's students.",
+    "admin-staff-positions": "Make a registered staff member a lab assistant, medical assistant or department staff, and manage lab rooms.",
     advisees: "Search your students by roll and see their CGPA, batch, term and status.",
     "supervised-projects": "Review weekly reports, mark visits and comment on the groups under you.",
     projects: "Submit the project form and keep your weekly record with your supervisor.",
@@ -261,6 +276,9 @@ export default function Dashboard() {
           {tab === "results" && user.role === "student" && <ResultsPanel />}
           {tab === "attendance" && user.role === "student" && <StudentAttendancePanel />}
           {tab === "class-notices" && user.role === "student" && <ClassNoticesPanel />}
+          {tab === "absence" && user.role === "student" && <AbsencePanel />}
+          {tab === "absence-requests" && isApprover && <AbsenceApprovalsPanel onChanged={refreshAbsence} />}
+          {tab === "medical-papers" && isMedicalAssistant && <MedicalPapersPanel onChanged={refreshAbsence} />}
           {tab === "advisees" && isAdvisor && <MyAdviseesPanel />}
           {tab === "supervised-projects" && isSupervisor && <SupervisedProjectsPanel />}
           {tab === "projects" && user.role === "student" && <StudentProjectsPanel />}

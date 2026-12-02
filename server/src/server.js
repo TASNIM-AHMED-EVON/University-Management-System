@@ -18,6 +18,8 @@ const classNoticeRoutes = require("./routes/classNotices");
 const advisorRoutes = require("./routes/advisors");
 const projectAdminRoutes = require("./routes/projectAdmin");
 const projectRoutes = require("./routes/projects");
+const staffPositionRoutes = require("./routes/staffPositions");
+const absenceRoutes = require("./routes/absence");
 
 const app = express();
 app.use(cors());
@@ -41,6 +43,8 @@ app.use("/api/class-notices", classNoticeRoutes);
 app.use("/api/advisors", advisorRoutes);
 app.use("/api/project-admin", projectAdminRoutes);
 app.use("/api/projects", projectRoutes);
+app.use("/api/staff-positions", staffPositionRoutes);
+app.use("/api/absence", absenceRoutes);
 
 // Fallback error handler
 app.use((err, req, res, next) => {

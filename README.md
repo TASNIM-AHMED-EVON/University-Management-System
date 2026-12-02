@@ -78,6 +78,18 @@ What sets it apart is its **RAG (Retrieval-Augmented Generation) assistant**. In
 - **Project forms:** in the term break the admin releases a form to the active students of a batch. Students send the project title, key points and one or more domains. The admin adds the domains for each form, and can add more later. After the answers arrive, the admin places each student or group under a supervisor.
 - **Weekly record, online:** each week has a **progress report** written by the students (previous week, current week, plan for next week) and a **meeting record** filled by the supervisor (visited or not visited, date, performance of poor, average, good or excellent, and a comment). The students see the comment. The number of weeks is open: anyone in the group or the supervisor presses **Add week**. A reviewed report is locked until the supervisor reopens it. Thesis part 2 starts again from week 1.
 
+### 🧑‍💼 Staff positions and lab rooms
+
+- **Positions for registered staff:** a person registers as **Staff**, then the administrative admin gives the account a position in a department: **Lab Assistant** (for one lab room), **Medical Assistant** or **Department Staff**, with the person's mobile number.
+- **Lab rooms:** each department has a list of lab rooms. Equipment is imported into a lab room, and a lab assistant sees and handles borrow requests only for the rooms assigned to them. New rooms typed during an import are added to the list.
+
+### 🩺 Absence issue
+
+- **Two kinds of request**, sent from the student's **Absence Issue** menu. **Medical Absence** takes the student's name, the courses missed, the dates, the medical paper (PDF, JPG or PNG) and a mail. **Other Absence Issue** has the same fields without the upload.
+- **Courses come from the system:** the student can only pick offerings of their own department, session and term, shown with their teachers.
+- **Automatic routing:** the mail goes to the department head and to the student's advisor, found from the department-head and advisor assignments. The medical paper also goes to the department's medical assistant. Course teachers are found from the course offerings.
+- **Decisions:** the department head and the advisor read the mail and approve or decline (a decline needs a reason). Once both have approved, every course teacher is notified with the student's roll and the approval. Only the medical assistant reviews the paper, with a comment, and the teachers' notice never waits for that review.
+
 ### 📄 Documents and notices
 
 - **Direct publishing:** text or PDF/DOCX/TXT files are chunked, embedded and stored, and the matching audience is notified immediately.
@@ -189,6 +201,10 @@ A **CR / ACR** is an ordinary student account with an extra role that the depart
 | Manage students, results | | | | | ✅ | own department | |
 | Promote and demote CR / ACR | | | | | ✅ | own department | |
 | Appoint advisors and supervisors, release project forms, place groups | | | | | ✅ | own department | |
+| Give staff positions, manage lab rooms | | | | | ✅ | | ✅ |
+| Send an absence request | ✅ | ✅ | | | | | |
+| Approve or decline absence mails (department head, advisor) | | | ✅ | | | | |
+| Review medical papers (medical assistant), handle lab borrow requests (lab assistant) | | | | ✅ | | | |
 | Equipment import | | | | | ✅ | own department | university level |
 | Analytics and equipment demand | | | | | ✅ | | ✅ |
 | Department heads and routing rules | | | | | ✅ | | ✅ |
@@ -232,6 +248,7 @@ db/migrations/010_admin_levels.sql
 db/migrations/011_borrow_workflow.sql
 db/migrations/012_class_representatives.sql
 db/migrations/013_advisors_and_projects.sql
+db/migrations/014_staff_positions_and_absence.sql
 ```
 
 ### 3. Start the embedding and rerank service
@@ -337,6 +354,8 @@ All routes are prefixed with `/api`. Protected routes expect `Authorization: Bea
 | `/advisors` | Advisors, placing students under them, and an advisor's own student search |
 | `/project-admin` | Supervisors, project terms, project forms, placing groups under supervisors |
 | `/projects` | Project forms for students, supervised projects, weekly reports and reviews |
+| `/staff-positions` | Lab rooms, staff positions (lab, medical, department staff), the logged-in person's own positions |
+| `/absence` | Absence requests, head / advisor decisions, medical paper review, paper downloads |
 | `/equipment` | Search, suggestions, bulk import, borrow requests |
 | `/notifications` | List and mark notifications as read |
 | `/analytics` | Assistant usage statistics (main and administrative admins) |
@@ -368,7 +387,7 @@ A `GET /health` endpoint is available on both the API and the embedding service.
 ├── embedding-service/              # FastAPI: /embed, /rerank, /health
 ├── db/
 │   ├── schema.sql                  # base schema with pgvector
-│   └── migrations/                 # 002 to 013, run in order
+│   └── migrations/                 # 002 to 014, run in order
 └── docs/assets/                    # README artwork
 ```
 
@@ -381,6 +400,7 @@ A `GET /health` endpoint is available on both the API and the embedding service.
 - **Identity verification:** registration requires a KUET email, a matching pre-verification record and a one-time code that expires after 15 minutes.
 - **Server-side authorisation** with a live role check on each request and row-level scoping in SQL.
 - **Verified documents:** SHA-256 file hashes, an HMAC-signed seal, file-signature checks on upload, a 15 MB limit, and `nosniff` and `no-store` headers on downloads.
+- **Medical papers:** only PDF, JPG and PNG files up to 8 MB, checked by file signature, and opened only by the student, the head or advisor of that request, and the department's medical assistant (`nosniff` and `no-store` headers).
 - **Concurrency safety:** transactions and row locks protect approvals, borrow handovers and stock counts.
 - **Class representatives:** the audience of a class notice is read from the CR's own assignment on the server, never from the request. The role stops counting as soon as the student leaves that class, term or section, and a class can never have more than one CR and one ACR per section.
 
@@ -403,7 +423,7 @@ A `GET /health` endpoint is available on both the API and the embedding service.
 
 ## 🤝 Contributing
 
-Contributions are welcome. Please open an issue to discuss a change first, then submit a pull request from a feature branch. Keep migrations additive and numbered in sequence (`014_...sql`).
+Contributions are welcome. Please open an issue to discuss a change first, then submit a pull request from a feature branch. Keep migrations additive and numbered in sequence (`015_...sql`).
 
 ## 📜 License
 

@@ -7,6 +7,7 @@ import AdvisorsPage from "./AdvisorsPage";
 import ProjectSupervisorsPage from "./ProjectSupervisorsPage";
 import ProjectFormsPage from "./ProjectFormsPage";
 import ProjectGroupsPage from "./ProjectGroupsPage";
+import StaffPositionsPage from "./StaffPositionsPage";
 import PublishNoticePage from "./PublishNoticePage";
 import AddCoursePage from "./AddCoursePage";
 import CourseOfferingsPage from "./CourseOfferingsPage";
@@ -35,6 +36,8 @@ export const ADMIN_PAGES = [
   { id: "admin-supervisors", label: "Project Supervisors", icon: "admin-supervisors", group: "Advisors & Projects", capability: "supervision", Component: ProjectSupervisorsPage },
   { id: "admin-project-forms", label: "Project Forms", icon: "admin-project-forms", group: "Advisors & Projects", capability: "supervision", Component: ProjectFormsPage },
   { id: "admin-project-groups", label: "Project Groups", icon: "admin-project-groups", group: "Advisors & Projects", capability: "supervision", Component: ProjectGroupsPage },
+
+  { id: "admin-staff-positions", label: "Staff Positions", icon: "admin-staff-positions", group: "Staff & Labs", capability: "staff_positions", Component: StaffPositionsPage },
 
   { id: "admin-courses", label: "Add Course", icon: "admin-courses", group: "Results Management", capability: "results", Component: AddCoursePage },
   { id: "admin-offerings", label: "Course Offerings", icon: "admin-offerings", group: "Results Management", capability: "results", Component: CourseOfferingsPage },

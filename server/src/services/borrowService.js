@@ -40,13 +40,23 @@ async function staffDepartment(userId, db = pool) {
 }
 
 /**
- * Who may review requests / hand items over for equipment of `department`?
+ * Who may review requests / hand items over for an item stored in `labRoom` of `department`?
  *   - admins: by their admin type (main = all, department admin = own department,
  *             administrative = university-level equipment with no department)
- *   - faculty / other staff (e.g. lab assistants): equipment of their own department
+ *   - faculty: equipment of their own department
+ *   - staff ("other"): only the lab assistants the administrative office assigned to THAT lab room
  */
-async function canManage(req, department, db = pool) {
+async function canManage(req, department, labRoom, db = pool) {
   if (req.user.role === "admin") return canActOnDepartment(req.adminScope, department);
+  if (req.user.role === "other") {
+    if (!department || !labRoom) return false;
+    const r = await db.query(
+      `SELECT 1 FROM staff_positions sp JOIN lab_rooms lr ON lr.id = sp.lab_room_id
+       WHERE sp.user_id = $1 AND sp.kind = 'lab_assistant' AND lr.department = $2 AND lower(lr.name) = lower($3)`,
+      [req.user.id, department, labRoom]
+    );
+    return r.rows.length > 0;
+  }
   const mine = await staffDepartment(req.user.id, db);
   return Boolean(mine) && mine === department;
 }
@@ -58,6 +68,14 @@ async function scopeCondition(req, firstParamIndex) {
     if (scope.level === "main") return { clause: "TRUE", params: [] };
     if (scope.level === "department") return { clause: `e.department = $${firstParamIndex}`, params: [scope.department] };
     return { clause: "e.department IS NULL", params: [] };
+  }
+  if (req.user.role === "other") {
+    return {
+      clause: `EXISTS (SELECT 1 FROM staff_positions sp JOIN lab_rooms lr ON lr.id = sp.lab_room_id
+                       WHERE sp.user_id = $${firstParamIndex} AND sp.kind = 'lab_assistant'
+                         AND lr.department = e.department AND lower(lr.name) = lower(e.lab_room))`,
+      params: [req.user.id],
+    };
   }
   const mine = await staffDepartment(req.user.id);
   if (!mine) return { clause: "FALSE", params: [] };
@@ -76,7 +94,7 @@ async function notify(db, userIds, title, body) {
 /**
  * Tells the people who can act on a new request:
  *   equipment of a department -> that department's admin + lab staff of the department
- *                                (staff whose job position mentions "lab", e.g. Lab Assistant)
+ *                                (lab assistants assigned to that lab room)
  *   nobody found / no department -> the main admins (and administrative admins for
  *                                university-level equipment)
  */
@@ -87,10 +105,12 @@ async function notifyReviewers({ requestId, equipment, requester }) {
       `SELECT id FROM users
        WHERE id <> $2 AND (
          (role = 'admin' AND admin_level = 'department' AND admin_department = $1)
-         OR (role IN ('faculty', 'other') AND department = $1 AND position ILIKE '%lab%')
+         OR (role = 'faculty' AND department = $1 AND position ILIKE '%lab%')
+         OR id IN (SELECT sp.user_id FROM staff_positions sp JOIN lab_rooms lr ON lr.id = sp.lab_room_id
+                   WHERE sp.kind = 'lab_assistant' AND lr.department = $1 AND lower(lr.name) = lower($3))
        )
        LIMIT ${MAX_NOTIFIED_REVIEWERS}`,
-      [equipment.department, requester.id]
+      [equipment.department, requester.id, equipment.lab_room]
     );
     ids = direct.rows.map((r) => r.id);
   }
@@ -247,8 +267,8 @@ async function changeStatus({ req, id, status, note, roll }) {
     if (found.rows.length === 0) throw new HttpError(404, "Borrow request not found");
     const row = found.rows[0];
 
-    if (!(await canManage(req, row.equipment_department, client))) {
-      throw new HttpError(403, "You can only handle borrow requests for equipment of your own department.");
+    if (!(await canManage(req, row.equipment_department, row.lab_room, client))) {
+      throw new HttpError(403, req.user.role === "other" ? "You can only handle borrow requests for the lab room you are assigned to." : "You can only handle borrow requests for equipment of your own department.");
     }
     if (!TRANSITIONS[row.status]?.includes(status)) {
       throw new HttpError(409, `This request is "${row.status}", so it can't be changed to "${status}".`);

@@ -286,6 +286,25 @@ export const api = {
   reviewWeek: (id, weekId, payload) => request(`/projects/${id}/weeks/${weekId}/review`, { method: "PUT", body: payload }),
   deleteWeek: (id, weekId) => request(`/projects/${id}/weeks/${weekId}`, { method: "DELETE" }),
 
+  // Staff positions and lab rooms
+  staffPositionsOverview: (department) => request(`/staff-positions/admin/overview?department=${encodeURIComponent(department || "")}`),
+  addLabRoom: (payload) => request("/staff-positions/admin/rooms", { method: "POST", body: payload }),
+  removeLabRoom: (id) => request(`/staff-positions/admin/rooms/${id}`, { method: "DELETE" }),
+  addStaffPosition: (payload) => request("/staff-positions/admin/positions", { method: "POST", body: payload }),
+  removeStaffPosition: (id) => request(`/staff-positions/admin/positions/${id}`, { method: "DELETE" }),
+  labRooms: (department) => request(`/staff-positions/rooms?department=${encodeURIComponent(department || "")}`),
+
+  // Absence issues
+  absenceMe: () => request("/absence/me"),
+  absenceCourses: () => request("/absence/student/courses"),
+  sendAbsenceRequest: (formData) => requestForm("/absence/student/requests", formData),
+  myAbsenceRequests: () => request("/absence/student/requests"),
+  absenceApproverRequests: (status) => request(`/absence/approver/requests?status=${status}`),
+  decideAbsence: (id, payload) => request(`/absence/approver/requests/${id}/decision`, { method: "POST", body: payload }),
+  medicalRequests: (status) => request(`/absence/medical/requests?status=${status}`),
+  reviewMedical: (id, payload) => request(`/absence/medical/requests/${id}/review`, { method: "POST", body: payload }),
+  absenceFile: (id) => requestBlob(`/absence/files/${id}`),
+
   // Public reference data (no auth) — needed on the Register page,
   // before the person has an account.
   referenceDepartments: () => request("/reference/departments", { auth: false }),

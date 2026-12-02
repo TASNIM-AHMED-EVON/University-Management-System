@@ -218,6 +218,30 @@ const PATHS = {
       <path d="M3 20v-1a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v1M16 14h1.5a4 4 0 0 1 4 4v2" />
     </>
   ),
+  absence: (
+    <>
+      <rect x="3" y="4" width="18" height="17" rx="2" />
+      <path d="M8 2v4M16 2v4M3 10h18M9.5 14.5l5 5M14.5 14.5l-5 5" />
+    </>
+  ),
+  "absence-requests": (
+    <>
+      <path d="M4 4h16v13H8l-4 4z" />
+      <path d="m9 10 2 2 4-4" />
+    </>
+  ),
+  "medical-papers": (
+    <>
+      <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+      <path d="M14 3v5h5M12 11v6M9 14h6" />
+    </>
+  ),
+  "admin-staff-positions": (
+    <>
+      <circle cx="9" cy="8" r="4" />
+      <path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1M19 8v6M16 11h6" />
+    </>
+  ),
   menu: <path d="M3 6h18M3 12h18M3 18h18" />,
   close: <path d="M18 6 6 18M6 6l12 12" />,
   collapse: <path d="m15 18-6-6 6-6" />,

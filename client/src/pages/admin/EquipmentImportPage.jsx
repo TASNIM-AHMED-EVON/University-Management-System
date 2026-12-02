@@ -13,10 +13,20 @@ export default function EquipmentBulkImportForm() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
+  const [rooms, setRooms] = useState([]); // lab rooms registered for the chosen department
+  const [newRoom, setNewRoom] = useState(false);
+
   const [departmentGroups, setDepartmentGroups] = useState(null);
   useEffect(() => {
     api.adminDepartments().then(setDepartmentGroups).catch(() => {});
   }, []);
+
+  useEffect(() => {
+    setLabRoom("");
+    setNewRoom(false);
+    if (!department) return setRooms([]);
+    api.labRooms(department).then(setRooms).catch(() => setRooms([]));
+  }, [department]);
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -72,10 +82,6 @@ export default function EquipmentBulkImportForm() {
       </div>
       <form onSubmit={handleSubmit}>
         <label>
-          Lab Room (applies to every item in this upload)
-          <input value={labRoom} onChange={(e) => setLabRoom(e.target.value)} placeholder="e.g. IoT Lab, Room 304" required />
-        </label>
-        <label>
           Department (optional)
           <select value={department} onChange={(e) => setDepartment(e.target.value)}>
             <option value="">No specific department</option>
@@ -90,6 +96,28 @@ export default function EquipmentBulkImportForm() {
             ))}
           </select>
         </label>
+        <label>
+          Lab Room (applies to every item in this upload)
+          {department && rooms.length > 0 && !newRoom ? (
+            <select
+              value={labRoom}
+              onChange={(e) => {
+                if (e.target.value === "__new") { setNewRoom(true); setLabRoom(""); } else setLabRoom(e.target.value);
+              }}
+              required
+            >
+              <option value="">Select lab room</option>
+              {rooms.map((r) => <option key={r.id} value={r.name}>{r.name}</option>)}
+              <option value="__new">+ A lab room that is not in the list</option>
+            </select>
+          ) : (
+            <input value={labRoom} onChange={(e) => setLabRoom(e.target.value)} placeholder="e.g. IoT Lab, Room 304" required />
+          )}
+        </label>
+        {newRoom && rooms.length > 0 && (
+          <button type="button" className="secondary" onClick={() => { setNewRoom(false); setLabRoom(""); }}>Choose from the list instead</button>
+        )}
+        {department && <p className="hint">Choose the department first: its lab rooms appear in the list. A new room name is added to the department's rooms.</p>}
         <label>
           Borrow Procedure (optional, applies to all items)
           <input value={borrowProcedure} onChange={(e) => setBorrowProcedure(e.target.value)} />

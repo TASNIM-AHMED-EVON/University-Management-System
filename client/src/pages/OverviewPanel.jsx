@@ -39,6 +39,9 @@ const FEATURE_META = {
   advisees: { title: "My advisees", description: "Search a student by roll and see their CGPA, batch, term and status.", eyebrow: "Advisor tools", tone: "blue", icon: "advisees", action: "Open advisees" },
   "supervised-projects": { title: "Supervised projects", description: "Review the weekly reports and meetings of the groups under you.", eyebrow: "Supervisor tools", tone: "violet", icon: "projects", action: "Open projects" },
   projects: { title: "Projects", description: "Submit the project form, then keep your weekly record with your supervisor.", eyebrow: "Thesis and system development project", tone: "cyan", icon: "projects", action: "Open projects" },
+  absence: { title: "Absence issue", description: "Send a medical or other absence request to your advisor and department head.", eyebrow: "Your studies", tone: "orange", icon: "absence", action: "Open absence issue" },
+  "absence-requests": { title: "Absence requests", description: "Read students' absence mails and approve or decline them.", eyebrow: "Head and advisor tools", tone: "rose", icon: "absence-requests", action: "Open requests" },
+  "medical-papers": { title: "Medical papers", description: "Review the medical papers sent by your department's students.", eyebrow: "Medical assistant tools", tone: "green", icon: "medical-papers", action: "Open papers" },
   review: { title: "Document review queue", description: "Review submitted documents and complete the department verification workflow.", eyebrow: "Approval workflow", tone: "orange", icon: "review", action: "Open review queue" },
   admin: { title: "Administration", description: "Manage university records, academic information, notices and system access.", eyebrow: "Control center", tone: "violet", icon: "admin", action: "Open administration" },
 };
