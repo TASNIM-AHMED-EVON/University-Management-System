@@ -2,6 +2,8 @@ import { useMemo, useRef, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { api } from "../api/client";
 import { useAuth } from "../AuthContext";
+import PasswordField from "./PasswordField";
+import { AuthAlert } from "./AuthShell";
 
 // Depth layers that give the 3D star its thickness (z offsets in px).
 const STAR_LAYERS = [-9, -4.5, 0, 4.5, 9];
@@ -75,59 +77,52 @@ export default function Login() {
 
       <div className="holo-tilt">
         <div className="auth-page holo-card">
-            {/* holographic foil surface */}
-            <div className="holo-surface" aria-hidden="true">
-              <div className="holo-face"><span className="holo-foil" /><span className="holo-glare" /></div>
-            </div>
+          {/* holographic foil surface */}
+          <div className="holo-surface" aria-hidden="true">
+            <div className="holo-face"><span className="holo-foil" /><span className="holo-glare" /></div>
+          </div>
 
-            {/* rotating 3D star that floats above the card */}
-            <div className="holo-star3d" aria-hidden="true">
-              <span className="holo-star-glow" />
-              <div className="holo-star-spin">
-                {STAR_LAYERS.map((z) => <i key={`a${z}`} className="star-face" style={{ transform: `translateZ(${z}px)` }} />)}
-                {STAR_LAYERS.map((z) => <i key={`b${z}`} className="star-face" style={{ transform: `rotateY(90deg) translateZ(${z}px)` }} />)}
-              </div>
-            </div>
-
-            <div className="holo-content">
-              <div className="holo-brand">KUET</div>
-              <h1>Login</h1>
-              <p className="holo-sub">Sign in with your KUET account</p>
-              <form onSubmit={handleSubmit}>
-                <label>
-                  KUET Email
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@student.kuet.ac.bd"
-                    autoComplete="username"
-                    required
-                  />
-                </label>
-                <label>
-                  Password
-                  <input
-                    type="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    autoComplete="current-password"
-                    required
-                  />
-                </label>
-                {error && <p className="error">{error}</p>}
-                <button type="submit" disabled={loading} aria-busy={loading}>
-                  {loading ? "Logging in..." : "Login"}
-                </button>
-              </form>
-              <p>
-                No account? <Link to="/register">Register</Link>
-              </p>
-              <p>
-                <Link to="/verify-document">Verify a document</Link>
-              </p>
+          {/* rotating 3D star that floats above the card */}
+          <div className="holo-star3d" aria-hidden="true">
+            <span className="holo-star-glow" />
+            <div className="holo-star-spin">
+              {STAR_LAYERS.map((z) => <i key={`a${z}`} className="star-face" style={{ transform: `translateZ(${z}px)` }} />)}
+              {STAR_LAYERS.map((z) => <i key={`b${z}`} className="star-face" style={{ transform: `rotateY(90deg) translateZ(${z}px)` }} />)}
             </div>
           </div>
+
+          <div className="holo-content">
+            <div className="holo-brand">KUET</div>
+            <h1>Sign in</h1>
+            <p className="holo-sub">Use your KUET account to continue</p>
+            <form onSubmit={handleSubmit}>
+              <label>
+                KUET email
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@student.kuet.ac.bd"
+                  autoComplete="username"
+                  required
+                />
+              </label>
+              <PasswordField
+                value={password}
+                onChange={setPassword}
+                autoComplete="current-password"
+              />
+              <AuthAlert tone="error">{error}</AuthAlert>
+              <button type="submit" disabled={loading} aria-busy={loading}>
+                {loading ? "Signing in…" : "Sign in"}
+              </button>
+            </form>
+            <div className="auth-foot auth-foot--center">
+              <span>New here? <Link to="/register">Create an account</Link></span>
+              <Link to="/verify-document">Verify a document</Link>
+            </div>
+          </div>
+        </div>
       </div>
     </main>
   );

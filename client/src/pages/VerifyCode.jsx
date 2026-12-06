@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { api } from "../api/client";
 import { useAuth } from "../AuthContext";
+import AuthShell, { AuthAlert, AuthBrand, SignupSteps } from "./AuthShell";
 
 export default function VerifyCode() {
   const location = useLocation();
@@ -12,13 +13,15 @@ export default function VerifyCode() {
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
   const [loading, setLoading] = useState(false);
+  const [resending, setResending] = useState(false);
 
   async function handleVerify(e) {
     e.preventDefault();
     setError("");
+    setInfo("");
     setLoading(true);
     try {
-      const data = await api.verify({ email, code });
+      const data = await api.verify({ email, code: code.trim() });
       login(data.token, data.user);
       navigate("/dashboard");
     } catch (err) {
@@ -31,39 +34,69 @@ export default function VerifyCode() {
   async function handleResend() {
     setError("");
     setInfo("");
+    setResending(true);
     try {
       const data = await api.resendCode({ email });
       setInfo(data.message);
     } catch (err) {
       setError(err.message);
+    } finally {
+      setResending(false);
     }
   }
 
   return (
-    <div className="auth-page">
-      <h1>Verify your email</h1>
-      <p className="hint">
-        A verification code was sent to your KUET email. Enter it below to confirm
-        this is really you and activate your account.
-      </p>
-      <form onSubmit={handleVerify}>
-        <label>
-          Email
-          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-        </label>
-        <label>
-          Verification Code
-          <input value={code} onChange={(e) => setCode(e.target.value)} required maxLength={6} />
-        </label>
-        {error && <p className="error">{error}</p>}
-        {info && <p className="success">{info}</p>}
-        <button type="submit" disabled={loading} aria-busy={loading}>
-          {loading ? "Verifying..." : "Verify"}
-        </button>
-      </form>
-      <button className="link-button" onClick={handleResend}>
-        Resend code
-      </button>
-    </div>
+    <AuthShell>
+      <div className="auth-page auth-card">
+        <AuthBrand />
+        <SignupSteps current={2} />
+        <h1>Check your email</h1>
+        <p className="auth-intro">
+          We sent a verification code to your KUET email. Enter it below to activate your account.
+        </p>
+        <form onSubmit={handleVerify}>
+          <label>
+            Email
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              autoComplete="email"
+              required
+            />
+          </label>
+          <label>
+            Verification code
+            <input
+              type="text"
+              className="code-input"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              autoComplete="one-time-code"
+              autoCapitalize="off"
+              spellCheck={false}
+              maxLength={6}
+              required
+            />
+          </label>
+          <div className="auth-messages">
+            <AuthAlert tone="error">{error}</AuthAlert>
+            <AuthAlert tone="success">{info}</AuthAlert>
+          </div>
+          <button type="submit" disabled={loading} aria-busy={loading}>
+            {loading ? "Verifying…" : "Verify and continue"}
+          </button>
+        </form>
+        <div className="auth-foot">
+          <span>
+            Didn't get a code?{" "}
+            <button type="button" className="link-button" onClick={handleResend} disabled={resending || !email}>
+              {resending ? "Sending…" : "Send a new code"}
+            </button>
+          </span>
+          <Link to="/register">Back to sign-up</Link>
+        </div>
+      </div>
+    </AuthShell>
   );
 }

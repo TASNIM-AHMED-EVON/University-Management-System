@@ -1,6 +1,14 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { api } from "../api/client";
+import PasswordField from "./PasswordField";
+import AuthShell, { AuthAlert, AuthBrand, SignupSteps } from "./AuthShell";
+
+const ROLES = [
+  { id: "student", label: "Student" },
+  { id: "faculty", label: "Faculty" },
+  { id: "other", label: "Other staff" },
+];
 
 export default function Register() {
   const [role, setRole] = useState("student");
@@ -38,6 +46,23 @@ export default function Register() {
     setForm((f) => ({ ...f, [field]: value }));
   }
 
+  // Position choices differ per role, so a previous pick must not carry over.
+  function chooseRole(next) {
+    setRole(next);
+    setForm((f) => ({ ...f, position: "" }));
+  }
+
+  // Arrow keys move between the roles, like any radio group.
+  function handleRoleKey(e) {
+    const dir = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!dir) return;
+    e.preventDefault();
+    const i = ROLES.findIndex((r) => r.id === role);
+    const next = ROLES[(i + dir + ROLES.length) % ROLES.length];
+    chooseRole(next.id);
+    e.currentTarget.querySelector(`[data-role="${next.id}"]`)?.focus();
+  }
+
   async function handleSubmit(e) {
     e.preventDefault();
     setError("");
@@ -60,125 +85,156 @@ export default function Register() {
   );
 
   return (
-    <div className="auth-page">
-      <h1>Register</h1>
-      <p className="hint">
-        Your identity must already exist in the university's records (added by admin)
-        before you can register. Only a KUET academic email is accepted.
-      </p>
-      {refError && (
-        <p className="error">
-          Could not load department/hall/position lists ({refError}). You can still register,
-          but ask admin to confirm the exact spelling they used for your record.
+    <AuthShell>
+      <div className="auth-page auth-card auth-page--wide">
+        <AuthBrand />
+        <SignupSteps current={1} />
+        <h1>Create your account</h1>
+        <p className="auth-intro">
+          Your name must already be in the university's records, added by an admin. Only KUET
+          academic emails are accepted.
         </p>
-      )}
-      <form onSubmit={handleSubmit}>
-        <label>
-          I am a
-          <select value={role} onChange={(e) => setRole(e.target.value)}>
-            <option value="student">Student</option>
-            <option value="faculty">Faculty</option>
-            <option value="other">Other staff</option>
-          </select>
-        </label>
+        {refError && (
+          <AuthAlert tone="warning">
+            Department, hall and position lists didn't load ({refError}). You can still register,
+            but ask an admin to confirm the exact spelling used in your record.
+          </AuthAlert>
+        )}
 
-        <label>
-          Full Name (must match admin record exactly)
-          <input value={form.fullName} onChange={(e) => update("fullName", e.target.value)} required />
-        </label>
+        <form className="form-grid" onSubmit={handleSubmit}>
+          <div className="span-2 field-group">
+            <span className="field-label" id="role-label">I am a</span>
+            <div className="auth-seg" role="radiogroup" aria-labelledby="role-label" onKeyDown={handleRoleKey}>
+              {ROLES.map((r) => (
+                <button
+                  key={r.id}
+                  type="button"
+                  role="radio"
+                  data-role={r.id}
+                  aria-checked={role === r.id}
+                  tabIndex={role === r.id ? 0 : -1}
+                  onClick={() => chooseRole(r.id)}
+                >
+                  {r.label}
+                </button>
+              ))}
+            </div>
+          </div>
 
-        <label>
-          KUET Email
-          <input
-            type="email"
-            value={form.email}
-            onChange={(e) => update("email", e.target.value)}
-            placeholder="you@student.kuet.ac.bd"
-            required
-          />
-        </label>
+          <label className="span-2">
+            Full name
+            <input
+              value={form.fullName}
+              onChange={(e) => update("fullName", e.target.value)}
+              autoComplete="name"
+              required
+            />
+            <small className="field-hint">Must match your university record exactly.</small>
+          </label>
 
-        <label>
-          Password
-          <input
-            type="password"
+          <label>
+            KUET email
+            <input
+              type="email"
+              value={form.email}
+              onChange={(e) => update("email", e.target.value)}
+              placeholder="you@student.kuet.ac.bd"
+              autoComplete="email"
+              required
+            />
+          </label>
+
+          <PasswordField
             value={form.password}
-            onChange={(e) => update("password", e.target.value)}
-            required
+            onChange={(v) => update("password", v)}
+            autoComplete="new-password"
             minLength={8}
+            hint="At least 8 characters."
           />
-        </label>
 
-        <label>
-          Department / Institute
-          <select value={form.department} onChange={(e) => update("department", e.target.value)} required>
-            <option value="">Select department or institute</option>
-            {departmentGroups?.faculties.map((group) => (
-              <optgroup key={group.faculty} label={group.faculty}>
-                {group.departments.map((d) => (
-                  <option key={d.id} value={d.name}>
-                    {d.name}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-            {departmentGroups?.institutes.length > 0 && (
-              <optgroup label="Institutes">
-                {departmentGroups.institutes.map((inst) => (
-                  <option key={inst.id} value={inst.name}>
-                    {inst.name}
-                  </option>
-                ))}
-              </optgroup>
-            )}
-          </select>
-        </label>
+          <label className="span-2">
+            Department / institute
+            <select value={form.department} onChange={(e) => update("department", e.target.value)} required>
+              <option value="">Select department or institute</option>
+              {departmentGroups?.faculties.map((group) => (
+                <optgroup key={group.faculty} label={group.faculty}>
+                  {group.departments.map((d) => (
+                    <option key={d.id} value={d.name}>
+                      {d.name}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+              {departmentGroups?.institutes.length > 0 && (
+                <optgroup label="Institutes">
+                  {departmentGroups.institutes.map((inst) => (
+                    <option key={inst.id} value={inst.name}>
+                      {inst.name}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+            </select>
+          </label>
 
-        {role === "student" && (
-          <>
-            <label>
-              Roll Number
-              <input value={form.roll} onChange={(e) => update("roll", e.target.value)} required />
-            </label>
-            <label>
-              Hall Name
-              <select value={form.hallName} onChange={(e) => update("hallName", e.target.value)}>
-                <option value="">Select hall</option>
-                {halls.map((h) => (
-                  <option key={h.id} value={h.name}>
-                    {h.name}
+          {role === "student" && (
+            <>
+              <label>
+                Roll number
+                <input value={form.roll} onChange={(e) => update("roll", e.target.value)} required />
+              </label>
+              <label>
+                Hall
+                <select value={form.hallName} onChange={(e) => update("hallName", e.target.value)}>
+                  <option value="">Select hall</option>
+                  {halls.map((h) => (
+                    <option key={h.id} value={h.name}>
+                      {h.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="span-2">
+                <span>Mobile number <span className="field-optional">(optional)</span></span>
+                <input
+                  type="tel"
+                  value={form.mobile}
+                  onChange={(e) => update("mobile", e.target.value)}
+                  autoComplete="tel"
+                />
+              </label>
+            </>
+          )}
+
+          {role !== "student" && (
+            <label className="span-2">
+              Position
+              <select value={form.position} onChange={(e) => update("position", e.target.value)} required>
+                <option value="">Select position</option>
+                {relevantPositions.map((p) => (
+                  <option key={p.id} value={p.name}>
+                    {p.name}
                   </option>
                 ))}
               </select>
             </label>
-            <label>
-              Mobile Number
-              <input value={form.mobile} onChange={(e) => update("mobile", e.target.value)} />
-            </label>
-          </>
-        )}
+          )}
 
-        {role !== "student" && (
-          <label>
-            Position
-            <select value={form.position} onChange={(e) => update("position", e.target.value)} required>
-              <option value="">Select position</option>
-              {relevantPositions.map((p) => (
-                <option key={p.id} value={p.name}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
+          <div className="span-2 auth-messages">
+            <AuthAlert tone="error">{error}</AuthAlert>
+            <AuthAlert tone="success">{message}</AuthAlert>
+          </div>
 
-        {error && <p className="error">{error}</p>}
-        {message && <p className="success">{message}</p>}
+          <button className="span-2" type="submit" disabled={loading} aria-busy={loading}>
+            {loading ? "Creating account…" : "Create account"}
+          </button>
+        </form>
 
-        <button type="submit" disabled={loading} aria-busy={loading}>
-          {loading ? "Submitting..." : "Register"}
-        </button>
-      </form>
-    </div>
+        <div className="auth-foot">
+          <span>Already registered? <Link to="/login">Sign in</Link></span>
+          <Link to="/verify-document">Verify a document</Link>
+        </div>
+      </div>
+    </AuthShell>
   );
 }
