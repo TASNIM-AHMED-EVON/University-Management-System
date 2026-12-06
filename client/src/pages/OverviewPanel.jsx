@@ -94,7 +94,6 @@ export default function OverviewPanel({ user, features, onNavigate }) {
     <div className="overview-page">
       <section className="welcome-banner">
         <div className="welcome-copy">
-          <div className="eyebrow"><span className="live-dot" /> KUET digital campus</div>
           <h2>Welcome back, {user.fullName?.split(" ")[0] || "there"}</h2>
           <p>Your university workspace, connected to trusted academic knowledge and AI-powered assistance.</p>
           <div className="welcome-actions">

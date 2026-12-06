@@ -23,7 +23,6 @@ import AbsencePanel from "./AbsencePanel";
 import AbsenceApprovalsPanel from "./AbsenceApprovalsPanel";
 import MedicalPapersPanel from "./MedicalPapersPanel";
 import ThemeMenu from "./ThemeMenu";
-import useSpotlight from "./useSpotlight";
 import AdminPage from "./admin/AdminPage";
 import { adminPagesFor } from "./admin/adminPages";
 import { api, setAdminScope } from "../api/client";
@@ -50,7 +49,6 @@ function initials(name = "") {
 }
 
 export default function Dashboard() {
-  useSpotlight();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [tab, setTab] = useState("overview");
@@ -223,7 +221,6 @@ export default function Dashboard() {
           <button type="button" className="sidebar-icon-btn drawer-close" onClick={() => setDrawerOpen(false)} aria-label="Close menu"><NavIcon name="close" size={18} /></button>
         </div>
 
-        <div className="sidebar-campus-label"><span className="campus-line" /> Student &amp; faculty portal</div>
         <nav aria-label="Main navigation">
           {groups.map((group) => (
             <div className="nav-group" key={group.label}>

@@ -38,7 +38,7 @@ export function buildAnswerPdfHtml({ question, answer, sources = [] }, when = ne
   header span { font-size: 9.5pt; color: #5b6578; text-align: right; }
   h2 { margin: 22px 0 6px; font-size: 10pt; letter-spacing: 0.08em; text-transform: uppercase; color: #2a4fb8; }
   .box { white-space: pre-wrap; overflow-wrap: anywhere; }
-  .question { padding: 10px 14px; background: #eef2ff; border-left: 4px solid #2a4fb8; border-radius: 4px; font-weight: 600; }
+  .question { padding: 10px 14px; background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 6px; font-weight: 600; }
   ul { margin: 0; padding-left: 20px; } li span { color: #5b6578; }
   footer { margin-top: 28px; padding-top: 8px; border-top: 1px solid #cfd6e4; font-size: 9pt; color: #5b6578; }
   .screen-note { margin: 0 0 14px; padding: 8px 12px; background: #fff7d6; border-radius: 6px; font-size: 10pt; }
