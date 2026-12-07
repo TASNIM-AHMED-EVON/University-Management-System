@@ -98,7 +98,7 @@ export default function OverviewPanel({ user, features, onNavigate }) {
           <p>Your university workspace, connected to trusted academic knowledge and AI-powered assistance.</p>
           <div className="welcome-actions">
             <button type="button" className="primary-action btn-gradient" onClick={() => onNavigate("ask")}>
-              <NavIcon name="ask" size={17} /> Ask the AI assistant <span aria-hidden="true">↗</span>
+              <NavIcon name="ask" size={17} /> Ask the AI assistant <span aria-hidden="true"><NavIcon name="arrow" size={14} /></span>
             </button>
             <span className="welcome-caption">Answers grounded in university documents</span>
           </div>
@@ -127,7 +127,7 @@ export default function OverviewPanel({ user, features, onNavigate }) {
         </div>
         <div className="profile-identity">
           {user.roll && <span><small>Roll</small>{user.roll}</span>}
-          <span><small>Account</small><b className="verified-label">● Verified</b></span>
+          <span><small>Account</small><b className="verified-label"><NavIcon name="verified" size={15} /> Verified</b></span>
         </div>
       </section>
 
@@ -144,7 +144,7 @@ export default function OverviewPanel({ user, features, onNavigate }) {
               <div className="feature-card-top"><span className="feature-icon"><NavIcon name={meta.icon} size={20} /></span><span className="feature-eyebrow">{meta.eyebrow}</span></div>
               <strong>{meta.title}</strong>
               <p>{meta.description}</p>
-              <span className="feature-link">{meta.action}<b aria-hidden="true">↗</b></span>
+              <span className="feature-link">{meta.action}<b aria-hidden="true"><NavIcon name="arrow" size={14} /></b></span>
             </button>
           );
         })}
@@ -179,7 +179,7 @@ export default function OverviewPanel({ user, features, onNavigate }) {
         </div>
 
         <div className="surface-card recent-updates">
-          <div className="card-heading"><h3>Recent notifications</h3><button type="button" className="text-action" onClick={() => onNavigate("notifications")}>View all <b>↗</b></button></div>
+          <div className="card-heading"><h3>Recent notifications</h3><button type="button" className="text-action" onClick={() => onNavigate("notifications")}>View all <b aria-hidden="true"><NavIcon name="arrow" size={14} /></b></button></div>
           {dataState === "loading" ? <Loader label="Loading your updates…" lines={2} /> : recentNotifications.length ? (
             <div className="recent-list">
               {recentNotifications.map((item) => (
@@ -190,15 +190,15 @@ export default function OverviewPanel({ user, features, onNavigate }) {
                 </div>
               ))}
             </div>
-          ) : <div className="empty-state"><span className="empty-icon">✦</span><strong>You're all caught up</strong><p>New university updates will appear here.</p></div>}
+          ) : <div className="empty-state"><span className="empty-icon"><NavIcon name="spark" size={24} /></span><strong>You're all caught up</strong><p>New university updates will appear here.</p></div>}
           <button type="button" className="updates-footer" onClick={() => onNavigate("notifications")}>Open notification center <b>→</b></button>
         </div>
       </section>
 
       <section className="rag-note">
-        <div className="rag-note-icon">✧</div>
+        <div className="rag-note-icon"><NavIcon name="spark" size={18} /></div>
         <div><strong>University-aware AI, not generic chat.</strong><p>Responses are generated using university knowledge retrieved through semantic and keyword search, with source details attached when available.</p></div>
-        <button type="button" className="btn-outline" onClick={() => onNavigate("ask")}>Try the assistant <b>↗</b></button>
+        <button type="button" className="btn-outline" onClick={() => onNavigate("ask")}>Try the assistant <b aria-hidden="true"><NavIcon name="arrow" size={14} /></b></button>
       </section>
     </div>
   );

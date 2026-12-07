@@ -21,7 +21,7 @@ export default function StudentProjectsPanel() {
   return (
     <div className="panel">
       <h2>Projects</h2>
-      {error && <p className="error">{error}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
 
       {projects && projects.length > 0 && (
         <>
@@ -81,7 +81,7 @@ function ProjectForm({ form, onSaved }) {
       <p className="hint">{form.kindLabel}{form.deadline ? ` · last date ${form.deadline}` : ""}</p>
       {form.instructions && <p style={{ whiteSpace: "pre-wrap" }}>{form.instructions}</p>}
       {form.locked ? (
-        <p className="success">You are already placed under a supervisor, so your answer is final.</p>
+        <p className="success" role="status">You are already placed under a supervisor, so your answer is final.</p>
       ) : (
         <form onSubmit={handleSubmit}>
           <label>
@@ -109,8 +109,8 @@ function ProjectForm({ form, onSaved }) {
               <input value={partnerRoll} onChange={(e) => setPartnerRoll(e.target.value)} inputMode="numeric" />
             </label>
           )}
-          {error && <p className="error">{error}</p>}
-          {message && <p className="success">{message}</p>}
+          {error && <p className="error" role="alert">{error}</p>}
+          {message && <p className="success" role="status">{message}</p>}
           <button type="submit">{sub ? "Update my answer" : "Submit"}</button>
         </form>
       )}

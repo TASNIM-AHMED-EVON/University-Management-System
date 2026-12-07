@@ -59,8 +59,8 @@ function AddCourseForm({ departments }) {
             ))}
           </select>
         </label>
-        {error && <p className="error">{error}</p>}
-        {message && <p className="success">{message}</p>}
+        {error && <p className="error" role="alert">{error}</p>}
+        {message && <p className="success" role="status">{message}</p>}
         <button type="submit">Save Course</button>
       </form>
     </div>

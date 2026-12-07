@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 
 /** Full-height backdrop that centres an auth card, so no page ever shows a background seam. */
@@ -38,9 +39,19 @@ export function SignupSteps({ current }) {
 
 /** Inline message used for errors, warnings and confirmations on auth pages. */
 export function AuthAlert({ tone = "error", children }) {
+  const ref = useRef(null);
+  // After a failed submit, move focus to the message so keyboard and screen-reader users find it.
+  useEffect(() => {
+    if (children && tone === "error") ref.current?.focus();
+  }, [children, tone]);
   if (!children) return null;
   return (
-    <div className={`auth-alert auth-alert--${tone}`} role={tone === "error" ? "alert" : "status"}>
+    <div
+      ref={ref}
+      tabIndex={tone === "error" ? -1 : undefined}
+      className={`auth-alert auth-alert--${tone}`}
+      role={tone === "error" ? "alert" : "status"}
+    >
       {children}
     </div>
   );

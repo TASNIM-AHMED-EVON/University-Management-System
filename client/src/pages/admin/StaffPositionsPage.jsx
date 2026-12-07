@@ -78,8 +78,8 @@ export default function StaffPositionsPage() {
           {departments.map((d) => <option key={d} value={d}>{d}</option>)}
         </select>
       </label>
-      {error && <p className="error">{error}</p>}
-      {message && <p className="success">{message}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
+      {message && <p className="success" role="status">{message}</p>}
 
       {department && data && (
         <>

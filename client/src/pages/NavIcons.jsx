@@ -2,6 +2,19 @@
  * Inline SVG keeps this dependency-free. */
 
 const PATHS = {
+  spark: <path d="M12 3l2.2 6.3L21 12l-6.8 2.7L12 21l-2.2-6.3L3 12l6.8-2.7z" />,
+  arrow: (
+    <>
+      <path d="M7 17L17 7" />
+      <path d="M8 7h9v9" />
+    </>
+  ),
+  verified: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M8 12.5l2.7 2.7L16 9.5" />
+    </>
+  ),
   overview: (
     <>
       <rect x="3" y="3" width="8" height="8" rx="2" />

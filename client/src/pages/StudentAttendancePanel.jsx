@@ -89,7 +89,7 @@ export default function StudentAttendancePanel() {
     return { total: termCourses.length, started: started.length, eligible: eligible.length, atRisk: started.length - eligible.length, average };
   }, [termCourses, threshold]);
 
-  if (error) return <div className="panel"><p className="error">{error}</p></div>;
+  if (error) return <div className="panel"><p className="error" role="alert">{error}</p></div>;
   if (!data) return <div className="panel"><Loader label="Loading your attendance…" lines={3} /></div>;
 
   const activeTerm = data.terms.find((t) => t.code === term);

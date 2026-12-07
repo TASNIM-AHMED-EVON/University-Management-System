@@ -122,8 +122,8 @@ export default function ProjectGroupsPage() {
         <button type="submit" disabled={loading} aria-busy={loading}>{loading ? "Loading..." : "Show this batch"}</button>
       </form>
 
-      {error && <p className="error">{error}</p>}
-      {message && <p className="success">{message}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
+      {message && <p className="success" role="status">{message}</p>}
 
       {loaded && (
         <>

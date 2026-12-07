@@ -135,7 +135,7 @@ function TakeAttendance({ duty, onSaved }) {
         </div>
       )}
 
-      {error && <p className="error">{error}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
       {roster === null && !error && <Loader label="Loading students…" lines={3} />}
 
       {roster && roster.length === 0 && !error && (
@@ -215,7 +215,7 @@ function TakeAttendance({ duty, onSaved }) {
       )}
 
       {result && (
-        <p className="success">
+        <p className="success" role="status">
           Saved. Classes held: {result.classesHeld}/{result.requiredClasses}.
           {result.notifications?.checked && ` ${result.notifications.notifiedCount} student(s) notified about their attendance.`}
         </p>
@@ -231,7 +231,7 @@ function ClassHistory({ duty }) {
     api.listAttendanceClasses(duty.offering_teacher_id).then(setRows).catch((err) => setError(err.message));
   }, [duty.offering_teacher_id]);
 
-  if (error) return <p className="error">{error}</p>;
+  if (error) return <p className="error" role="alert">{error}</p>;
   if (!rows) return <Loader label="Loading class history…" lines={3} />;
   if (rows.length === 0) return <p className="empty-state">No classes have been recorded for this course yet.</p>;
   let regular = 0;
@@ -266,7 +266,7 @@ function AttendanceSummary({ duty }) {
     api.attendanceSummary(duty.offering_teacher_id).then(setData).catch((err) => setError(err.message));
   }, [duty.offering_teacher_id]);
 
-  if (error) return <p className="error">{error}</p>;
+  if (error) return <p className="error" role="alert">{error}</p>;
   if (!data) return <Loader label="Loading summary…" lines={3} />;
   if (data.students.length === 0) return <p className="empty-state">No attendance has been recorded yet.</p>;
   const eligible = data.students.filter((s) => s.eligibleForExam).length;
@@ -366,7 +366,7 @@ export default function TeacherAttendancePanel() {
     return [...map.values()].sort((a, b) => a.termOrder - b.termOrder || String(b.session).localeCompare(String(a.session)));
   }, [visible]);
 
-  if (error && !duties) return <div className="panel"><p className="error">{error}</p></div>;
+  if (error && !duties) return <div className="panel"><p className="error" role="alert">{error}</p></div>;
   if (!duties) return <div className="panel"><Loader label="Loading your courses…" lines={3} /></div>;
 
   const active = duties.find((d) => String(d.offering_teacher_id) === String(activeId));

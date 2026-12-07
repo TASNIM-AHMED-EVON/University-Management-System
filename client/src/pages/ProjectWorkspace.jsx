@@ -45,7 +45,7 @@ export default function ProjectWorkspace({ projectId, onBack }) {
     }
   }
 
-  if (error && !data) return <div className="panel"><p className="error">{error}</p></div>;
+  if (error && !data) return <div className="panel"><p className="error" role="alert">{error}</p></div>;
   if (!data) return <div className="panel"><p className="hint">Loading...</p></div>;
 
   const { project, role, weeks, partTerms } = data;
@@ -81,8 +81,8 @@ export default function ProjectWorkspace({ projectId, onBack }) {
         </div>
       )}
 
-      {error && <p className="error">{error}</p>}
-      {message && <p className="success">{message}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
+      {message && <p className="success" role="status">{message}</p>}
 
       <h3>Weekly record</h3>
       {shown.length === 0 && <p className="hint">No week yet. Press “Add week” to start.</p>}

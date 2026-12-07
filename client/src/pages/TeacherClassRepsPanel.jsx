@@ -10,7 +10,7 @@ export default function TeacherClassRepsPanel() {
     api.teacherClassReps().then(setBatches).catch((err) => setError(err.message));
   }, []);
 
-  if (error) return <div className="panel"><p className="error">{error}</p></div>;
+  if (error) return <div className="panel"><p className="error" role="alert">{error}</p></div>;
   if (!batches) return <div className="panel"><p className="hint">Loading...</p></div>;
   if (batches.length === 0) {
     return <div className="panel"><p className="hint">You have no current classes with students. CR and ACR appear here for the classes you teach.</p></div>;

@@ -39,7 +39,7 @@ export default function ReviewQueuePanel() {
         file, then click Verify to publish it to the students, or reject it with a reason. Your decision is recorded
         under your name and sealed against the exact file you reviewed.
       </p>
-      {error && <p className="error">{error}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
       {rows === null && !error && <Loader label="Loading review queue…" lines={2} />}
 
       {rows !== null && (

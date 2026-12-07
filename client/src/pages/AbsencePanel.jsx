@@ -120,8 +120,8 @@ export default function AbsencePanel() {
             placeholder="Dear Sir/Madam, I could not attend the class(es) because..." />
         </label>
 
-        {error && <p className="error">{error}</p>}
-        {message && <p className="success">{message}</p>}
+        {error && <p className="error" role="alert">{error}</p>}
+        {message && <p className="success" role="status">{message}</p>}
         <button type="submit" disabled={sending} aria-busy={sending}>{sending ? "Sending..." : "Send request"}</button>
       </form>
 

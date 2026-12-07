@@ -30,7 +30,7 @@ export default function ClassNoticesPanel() {
           </button>
         ))}
       </div>
-      {error && <p className="error">{error}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
       {items && items.length === 0 && <p className="hint">No notices yet.</p>}
       <ul className="notification-list">
         {(items || []).map((n) => (

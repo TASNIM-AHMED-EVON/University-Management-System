@@ -48,7 +48,7 @@ export default function MyAdviseesPanel() {
         </label>
         <button type="submit">Search</button>
       </form>
-      {error && <p className="error">{error}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
       {found && detail(found)}
 
       <h3>All my students {list && `(${list.length})`}</h3>

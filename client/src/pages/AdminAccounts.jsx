@@ -91,8 +91,8 @@ export default function AdminAccounts() {
         that department. <strong>Administrative admin</strong>: university-level work such as whole-university notices,
         department heads, and routing rules.
       </p>
-      {error && <p className="error">{error}</p>}
-      {message && <p className="success">{message}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
+      {message && <p className="success" role="status">{message}</p>}
 
       <table>
         <thead>

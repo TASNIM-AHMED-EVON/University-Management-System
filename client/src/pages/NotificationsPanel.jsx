@@ -24,7 +24,7 @@ export default function NotificationsPanel() {
   return (
     <div className="panel">
       <h2>Notifications</h2>
-      {error && <p className="error">{error}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
 
       <h3>Official</h3>
       <NotificationList items={official} onRead={markRead} />

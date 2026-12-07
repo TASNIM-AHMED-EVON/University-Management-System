@@ -23,7 +23,7 @@ export default function EquipmentDemandList() {
         students asked. Add the matching equipment from the Equipment Import page and these students are notified automatically.
       </p>
       <button onClick={load}>{items === null ? "Load demand list" : "Refresh"}</button>
-      {error && <p className="error">{error}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
       {items && items.length === 0 && <p className="hint">No unmet demand logged yet.</p>}
       {items && items.length > 0 && (
         <table>

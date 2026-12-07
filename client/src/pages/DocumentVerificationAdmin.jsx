@@ -145,8 +145,8 @@ function DepartmentHeadsManager({ heads, onChanged }) {
         account for each department ({assigned} of {heads.length} assigned). One person can head only one department,
         and nobody can verify their own upload.
       </p>
-      {error && <p className="error">{error}</p>}
-      {message && <p className="success">{message}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
+      {message && <p className="success" role="status">{message}</p>}
       <input
         className="filter-input"
         value={filter}
@@ -385,7 +385,7 @@ function SubmitDocumentForm({ categories, departmentGroups, heads, scope, onSubm
         </details>
         )}
 
-        {error && <p className="error">{error}</p>}
+        {error && <p className="error" role="alert">{error}</p>}
         {message && <p className={messageIsWarning ? "hint warning" : "success"}>{message}</p>}
         <button type="submit" disabled={loading} aria-busy={loading}>
           {loading ? "Submitting…" : "Submit for verification"}
@@ -438,7 +438,7 @@ function RequestMonitor({ refreshKey, scope }) {
           </button>
         ))}
       </div>
-      {error && <p className="error">{error}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
       {rows.length === 0 ? (
         <p className="hint">No requests{status ? " with this status" : ""} yet.</p>
       ) : (
@@ -589,8 +589,8 @@ function RoutingManager({ categories, departmentGroups, onCategoriesChanged, onR
         documents or a department with no head yet: "documents in this category go to this reviewer". Leave department
         or section blank for "any"; when several rules fit, the most specific wins. Nobody ever reviews their own upload.
       </p>
-      {error && <p className="error">{error}</p>}
-      {message && <p className="success">{message}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
+      {message && <p className="success" role="status">{message}</p>}
 
       {rules.length === 0 ? (
         <p className="hint">No fallback rules yet — such documents will wait for a reviewer to be assigned by hand.</p>

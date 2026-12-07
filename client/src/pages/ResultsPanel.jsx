@@ -23,7 +23,7 @@ export default function ResultsPanel() {
     <div className="panel">
       <h2>My Results</h2>
       <p className="hint">Only your own results are ever shown here — matched by your roll and department.</p>
-      {error && <p className="error">{error}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
 
       {latest && (
         <div className="stat-grid">

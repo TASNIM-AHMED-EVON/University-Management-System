@@ -71,9 +71,9 @@ export default function PromoteStudentsForm() {
             ))}
           </select>
         </label>
-        {error && <p className="error">{error}</p>}
+        {error && <p className="error" role="alert">{error}</p>}
         {result && (
-          <p className="success">
+          <p className="success" role="status">
             Promoted {result.promotedCount} student(s) from {result.fromTerm} to {result.toTerm}.
             {result.repsEnded > 0 && ` ${result.repsEnded} CR/ACR role(s) of the finished term were ended.`}
           </p>

@@ -139,9 +139,9 @@ export default function EquipmentBulkImportForm() {
           </label>
         )}
 
-        {error && <p className="error">{error}</p>}
+        {error && <p className="error" role="alert">{error}</p>}
         {result && (
-          <div className="success">
+          <div className="success" role="status">
             <p>
               Parsed {result.parsedItems} items, inserted {result.inserted}.{" "}
               {result.studentsNotified > 0 &&

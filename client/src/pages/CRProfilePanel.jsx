@@ -41,7 +41,7 @@ export default function CRProfilePanel({ onSaved }) {
     }
   }
 
-  if (error && !info) return <div className="panel"><p className="error">{error}</p></div>;
+  if (error && !info) return <div className="panel"><p className="error" role="alert">{error}</p></div>;
   if (!info) return <div className="panel"><p className="hint">Loading...</p></div>;
   if (!info.isRep) return <div className="panel"><p className="hint">You are not a CR or ACR right now.</p></div>;
 
@@ -78,8 +78,8 @@ export default function CRProfilePanel({ onSaved }) {
           Gmail
           <input type="email" value={form.contactEmail} onChange={set("contactEmail")} placeholder="name@gmail.com" />
         </label>
-        {error && <p className="error">{error}</p>}
-        {message && <p className="success">{message}</p>}
+        {error && <p className="error" role="alert">{error}</p>}
+        {message && <p className="success" role="status">{message}</p>}
         <button type="submit" disabled={saving} aria-busy={saving}>{saving ? "Saving..." : "Save details"}</button>
       </form>
     </div>

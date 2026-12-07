@@ -111,8 +111,8 @@ function BatchManager({ departments }) {
         <button type="submit">Open / Create Batch</button>
       </form>
 
-      {error && <p className="error">{error}</p>}
-      {message && <p className="success">{message}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
+      {message && <p className="success" role="status">{message}</p>}
 
       {batch && (
         <div style={{ marginTop: "14px" }}>
@@ -145,7 +145,7 @@ function BatchManager({ departments }) {
 
           {batch.status === "draft" && <button onClick={handleLock}>Lock Batch</button>}
           {batch.status === "locked" && <button onClick={handlePublish}>Publish Batch</button>}
-          {batch.status === "published" && <p className="success">Published — students have been notified.</p>}
+          {batch.status === "published" && <p className="success" role="status">Published — students have been notified.</p>}
         </div>
       )}
 

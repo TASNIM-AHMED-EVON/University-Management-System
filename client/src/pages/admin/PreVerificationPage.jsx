@@ -62,7 +62,7 @@ export default function PreVerificationForm() {
         later for result delivery and notification targeting — a typo here would silently break both.
       </p>
       {refError && (
-        <p className="error">
+        <p className="error" role="alert">
           Could not load department/hall/position lists ({refError}). Check that migration
           005_academic_structure.sql has been run.
         </p>
@@ -166,8 +166,8 @@ export default function PreVerificationForm() {
           </label>
         )}
 
-        {error && <p className="error">{error}</p>}
-        {message && <p className="success">{message}</p>}
+        {error && <p className="error" role="alert">{error}</p>}
+        {message && <p className="success" role="status">{message}</p>}
         <button type="submit">Add Record</button>
       </form>
     </section>

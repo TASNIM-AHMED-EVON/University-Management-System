@@ -180,7 +180,7 @@ export default function BorrowDesk() {
       </div>
 
       {rollQuery && <p className="hint">Showing every open request for roll numbers starting with “{rollQuery}”.</p>}
-      {error && <p className="error">{error}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
       {items && items.length === 0 && !loading && (
         <p className="hint">{rollQuery ? "No open request found for that roll number." : EMPTY_TEXT[tab]}</p>
       )}

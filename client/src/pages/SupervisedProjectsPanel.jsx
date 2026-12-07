@@ -18,7 +18,7 @@ export default function SupervisedProjectsPanel() {
   return (
     <div className="panel">
       <h2>Supervised projects</h2>
-      {error && <p className="error">{error}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
       {list && list.length === 0 && <p className="hint">No group has been placed under you yet.</p>}
       {list && list.length > 0 && (
         <div style={{ overflowX: "auto" }}>

@@ -30,7 +30,7 @@ export function FileLinks({ files }) {
           {f.name} ({Math.max(1, Math.round(f.sizeBytes / 1024))} KB)
         </button>
       ))}
-      {error && <p className="error">{error}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
     </div>
   );
 }

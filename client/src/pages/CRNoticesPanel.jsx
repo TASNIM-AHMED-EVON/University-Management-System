@@ -112,8 +112,8 @@ export default function CRNoticesPanel() {
           </label>
           <p className="hint">Leave both empty to notify the whole class.</p>
         </details>
-        {error && <p className="error">{error}</p>}
-        {message && <p className="success">{message}</p>}
+        {error && <p className="error" role="alert">{error}</p>}
+        {message && <p className="success" role="status">{message}</p>}
         <button type="submit" disabled={sending} aria-busy={sending}>{sending ? "Publishing..." : `Publish ${section.label}`}</button>
       </form>
 

@@ -25,7 +25,7 @@ export default function AnalyticsDashboard() {
       <button onClick={load} disabled={loading} aria-busy={loading}>
         {loading ? "Loading..." : data === null ? "Load analytics" : "Refresh"}
       </button>
-      {error && <p className="error">{error}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
 
       {data && (
         <>

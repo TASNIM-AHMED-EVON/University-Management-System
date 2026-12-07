@@ -31,7 +31,7 @@
   --brand-2: #0e9fb3;
   --brand-text-rgb: 155 188 255;
   --tone-rgb: var(--brand-text-rgb);
-  --brand-hover: #4577f0;
+  --brand-hover: #2a56d0;
   --brand-soft: rgb(var(--brand-rgb) / 0.16);
   --brand-text: #9bbcff;
   --success: #34d399;
@@ -255,7 +255,7 @@ button.danger:hover:not(:disabled), .panel button.danger:hover:not(:disabled) { 
 .profile-identity { display: flex; align-items: center; gap: var(--sp-8); }
 .profile-identity span { display: flex; flex-direction: column; font-size: var(--fs-md); font-weight: 600; line-height: 1.4; }
 .profile-identity small { color: var(--text-3); font-size: var(--fs-xs); font-weight: 500; }
-.verified-label { color: var(--success); font-size: var(--fs-md); }
+.verified-label { display: inline-flex; align-items: center; gap: 6px; color: var(--success); font-size: var(--fs-md); }
 
 .overview-section-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: var(--sp-2); margin-bottom: calc(var(--sp-2) * -1); }
 .overview-section-heading h3, .card-heading h3 { font-size: var(--fs-xl); }
@@ -574,11 +574,11 @@ th, td { text-align: left; padding: var(--sp-3) var(--sp-4); }
    10. Themes: accent colour and font are user settings (Appearance menu)
    Set on <html data-accent="…" data-font="…"> and saved in localStorage.
    ========================================================================== */
-:root[data-accent="violet"]  { --brand: #7c5cf0; --brand-hover: #8d70f5; --brand-rgb: 124 92 240; --brand-text: #c9baff; --brand-text-rgb: 201 186 255; --brand-2: #3f6bd8; }
-:root[data-accent="teal"]    { --brand: #0b8277; --brand-hover: #109a8d; --brand-rgb: 11 130 119;  --brand-text: #6ee7d8; --brand-text-rgb: 110 231 216; --brand-2: #3b82f6; }
-:root[data-accent="emerald"] { --brand: #0f7d49; --brand-hover: #16965a; --brand-rgb: 15 125 73;   --brand-text: #86efac; --brand-text-rgb: 134 239 172; --brand-2: #14b8a6; }
-:root[data-accent="orange"]  { --brand: #b84d08; --brand-hover: #d05d12; --brand-rgb: 184 77 8;    --brand-text: #fdba74; --brand-text-rgb: 253 186 116; --brand-2: #e0a000; }
-:root[data-accent="rose"]    { --brand: #d6336c; --brand-hover: #e64a82; --brand-rgb: 214 51 108;  --brand-text: #fda4c4; --brand-text-rgb: 253 164 196; --brand-2: #a855f7; }
+:root[data-accent="violet"]  { --brand: #7c5cf0; --brand-hover: #6b48e0; --brand-rgb: 124 92 240; --brand-text: #c9baff; --brand-text-rgb: 201 186 255; --brand-2: #3f6bd8; }
+:root[data-accent="teal"]    { --brand: #0b8277; --brand-hover: #0a6d63; --brand-rgb: 11 130 119;  --brand-text: #6ee7d8; --brand-text-rgb: 110 231 216; --brand-2: #3b82f6; }
+:root[data-accent="emerald"] { --brand: #0f7d49; --brand-hover: #0c6a3e; --brand-rgb: 15 125 73;   --brand-text: #86efac; --brand-text-rgb: 134 239 172; --brand-2: #14b8a6; }
+:root[data-accent="orange"]  { --brand: #b84d08; --brand-hover: #a04207; --brand-rgb: 184 77 8;    --brand-text: #fdba74; --brand-text-rgb: 253 186 116; --brand-2: #e0a000; }
+:root[data-accent="rose"]    { --brand: #d6336c; --brand-hover: #bf2a5e; --brand-rgb: 214 51 108;  --brand-text: #fda4c4; --brand-text-rgb: 253 164 196; --brand-2: #a855f7; }
 
 :root[data-font="inter"]  { --font: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
 :root[data-font="sora"]   { --font: Sora, "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Arial, sans-serif; }
@@ -728,7 +728,7 @@ button:disabled { transition: opacity var(--dur) ease; }
 .feature-icon { transition: background-color var(--dur-fast) ease; }
 .feature-card:hover .feature-icon { background: rgb(var(--tone-rgb) / 0.28); }
 .feature-link b, .feature-card b, .text-action b, .updates-footer b, .snapshot-footer b, .suggestion-grid button b {
-  display: inline-block; transition: transform var(--dur) var(--ease-out);
+  display: inline-flex; align-items: center; transition: transform var(--dur) var(--ease-out);
 }
 @media (hover: hover) {
   .feature-card:hover b, .text-action:hover b, .updates-footer:hover b, .snapshot-footer button:hover b, .suggestion-grid button:hover b { transform: translateX(3px); }
@@ -1099,7 +1099,7 @@ button.secondary, .panel button.secondary { box-shadow: none; }
   animation: orb-spin 6s linear infinite, orb-hue 12s linear infinite;
 }
 .orb3d-shine { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 32% 26%, rgb(255 255 255 / 0.65), rgb(255 255 255 / 0) 42%), radial-gradient(circle at 50% 50%, rgb(8 12 40 / 0) 55%, rgb(8 12 40 / 0.55) 100%); }
-.orb3d-spark { position: relative; z-index: 2; font-size: 2.1rem; line-height: 1; color: #fff; text-shadow: 0 0 12px #fff, 0 0 26px #7c5cff; animation: orb-twinkle 2.8s ease-in-out infinite; }
+.orb3d-spark { position: relative; z-index: 2; font-size: 2.1rem; line-height: 1; color: #fff; filter: drop-shadow(0 0 10px #7c5cff); animation: orb-twinkle 2.8s ease-in-out infinite; }
 
 /* tiny floating sparks around the orb */
 .orb3d-dot { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: #fff; box-shadow: 0 0 8px 2px var(--c, #22d3ee); animation: orb-float 4s ease-in-out infinite; }
@@ -1327,15 +1327,15 @@ button.secondary, .panel button.secondary { box-shadow: none; }
 /* ---------- 3D solar-system model (Overview banner) ---------- */
 .solar { position: relative; width: 260px; height: 260px; perspective: 680px; }
 /* the glow is a flat layer behind the 3D scene (box-shadows inside a 3D scene get clipped into squares) */
-.solar-glow { position: absolute; inset: 14px; border-radius: 50%; background: radial-gradient(circle, rgb(var(--brand-rgb) / 0.5) 0%, rgb(var(--brand-rgb) / 0.22) 34%, transparent 68%); }
-.solar-turn { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateX(-64deg) rotateY(0deg); }
+.solar-glow { position: absolute; inset: 14px; border-radius: 50%; background: radial-gradient(circle, rgb(var(--brand-rgb) / 0.5) 0%, rgb(var(--brand-rgb) / 0.22) 34%, transparent 68%); animation: solar-pulse 4.6s ease-in-out infinite; }
+.solar-turn { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateX(-64deg) rotateY(0deg); animation: solar-turn 44s linear infinite; }
 
 /* each orbit: a ring lying flat, then tilted a little differently so it reads as 3D */
 .solar-orbit {
   position: absolute; left: 50%; top: 50%; width: var(--d); height: var(--d); margin: calc(var(--d) / -2) 0 0 calc(var(--d) / -2);
   transform-style: preserve-3d; transform: rotateX(90deg) rotateY(var(--tilt, 0deg)) rotateX(var(--incl, 0deg));
 }
-.solar-ring { position: absolute; inset: 0; border-radius: 50%; border: 1px solid rgb(var(--ring) / 0.5); transform-style: preserve-3d; }
+.solar-ring { position: absolute; inset: 0; border-radius: 50%; border: 1px solid rgb(var(--ring) / 0.5); transform-style: preserve-3d; animation: solar-orbit var(--t) linear infinite; }
 .o1 { --d: 130px; --ring: var(--brand-text-rgb); --t: 7s;  --tilt: 0deg;   --incl: 6deg; }
 .o2 { --d: 180px; --ring: 87 201 255;           --t: 12s; --tilt: 40deg;  --incl: -12deg; }
 .o3 { --d: 226px; --ring: 192 132 252;          --t: 19s; --tilt: -35deg; --incl: 16deg; }
@@ -1360,13 +1360,17 @@ button.secondary, .panel button.secondary { box-shadow: none; }
   position: absolute; left: 50%; top: 50%; width: 92px; height: 92px; margin: -46px 0 0 -46px; border-radius: 50%;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   background: radial-gradient(circle at 34% 28%, rgb(255 255 255 / 0.55), rgb(var(--brand-rgb) / 0.95) 38%, rgb(var(--brand-rgb) / 0.7) 68%, rgb(12 16 44 / 0.9));
-  box-shadow: inset 0 0 20px rgb(255 255 255 / 0.28);
-  transform: rotateY(0deg) rotateX(64deg);
+  box-shadow: inset 0 0 20px rgb(255 255 255 / 0.28), 0 0 28px rgb(var(--brand-rgb) / 0.55), 0 0 64px rgb(var(--brand-rgb) / 0.28);
+  transform: rotateY(0deg) rotateX(64deg); animation: solar-face 44s linear infinite;
 }
-.solar-sun::before { content: ""; position: absolute; inset: -12px; border-radius: 50%; border: 1px solid rgb(var(--brand-text-rgb) / 0.35); }
+.solar-sun::before { content: ""; position: absolute; inset: -12px; border-radius: 50%; border: 1px solid rgb(var(--brand-text-rgb) / 0.35); animation: solar-pulse 3.4s ease-in-out infinite; }
 .solar-sun span { font-family: var(--font-brand); font-size: 1.1rem; font-weight: 700; letter-spacing: 0.08em; color: #fff; text-shadow: 0 1px 8px rgb(0 0 0 / 0.5); }
 .solar-sun small { color: #fff; opacity: 0.85; font-size: 0.62rem; letter-spacing: 0.12em; }
 
+@keyframes solar-turn { from { transform: rotateX(-64deg) rotateY(0deg); } to { transform: rotateX(-64deg) rotateY(360deg); } }
+@keyframes solar-face { from { transform: rotateY(0deg) rotateX(64deg); } to { transform: rotateY(-360deg) rotateX(64deg); } }
+@keyframes solar-orbit { to { transform: rotateZ(360deg); } }
+@keyframes solar-pulse { 0%, 100% { transform: scale(0.94); opacity: 0.35; } 50% { transform: scale(1.08); opacity: 0.8; } }
 @media (max-width: 860px) { .solar { transform: scale(0.78); } }
 @media (prefers-reduced-motion: reduce) {
   .solar-turn, .solar-sun, .solar-ring, .solar-sun::before, .solar-glow { animation: none !important; }
@@ -1468,3 +1472,7 @@ button.secondary, .panel button.secondary { box-shadow: none; }
 @media (max-width: 640px) {
   :root { --fs-2xl: 1.375rem; --fs-hero: 1.75rem; }
 }
+
+/* Inline SVG icons that replaced text glyphs */
+.orb3d-spark, .composer-sparkle, .assistant-trust-card > span, .empty-icon, .rag-note-icon { display: inline-grid; place-items: center; }
+.composer-sparkle { vertical-align: -3px; }

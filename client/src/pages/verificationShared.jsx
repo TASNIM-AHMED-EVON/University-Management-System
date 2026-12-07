@@ -132,7 +132,7 @@ export function RequestDetail({ id, onChanged }) {
     }
   }
 
-  if (error && !data) return <p className="error">{error}</p>;
+  if (error && !data) return <p className="error" role="alert">{error}</p>;
   if (!data) return <Loader label="Loading request…" lines={2} />;
 
   const approveMessage = (r) => {
@@ -195,20 +195,20 @@ export function RequestDetail({ id, onChanged }) {
       </p>
 
       {data.status === "approved" && (
-        <p className="success">
+        <p className="success" role="status">
           Verified by {data.decider_name}
           {data.decider_position ? ` (${data.decider_position})` : ""} on {formatDate(data.decided_at)}. Verification
           code: <strong className="code">{data.verification_code}</strong>
         </p>
       )}
       {data.status === "rejected" && (
-        <p className="error">
+        <p className="error" role="alert">
           Rejected by {data.decider_name} on {formatDate(data.decided_at)}: {data.decision_note}
         </p>
       )}
 
-      {error && <p className="error">{error}</p>}
-      {message && <p className="success">{message}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
+      {message && <p className="success" role="status">{message}</p>}
 
       {data.canDecide && (
         <div className="decision-box">
@@ -225,7 +225,7 @@ export function RequestDetail({ id, onChanged }) {
             placeholder="Note (optional when verifying, required when rejecting)"
           />
           <div className="row-actions">
-            <button type="button" className="success" disabled={busy} aria-busy={busy} onClick={() => act(() => api.approveDocument(data.id, note), approveMessage)}>
+            <button type="button" className="success" role="status" disabled={busy} aria-busy={busy} onClick={() => act(() => api.approveDocument(data.id, note), approveMessage)}>
               Verify
             </button>
             <button
@@ -370,7 +370,7 @@ export function VerificationLookup({ initialCode = "", canCheckFile = false }) {
           {loading ? "Checking…" : "Verify"}
         </button>
       </form>
-      {error && <p className="error">{error}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
 
       {result && (
         <div className={`verify-result ${result.authentic ? "ok" : "bad"}`}>
@@ -411,9 +411,9 @@ export function VerificationLookup({ initialCode = "", canCheckFile = false }) {
             <div className="copy-check">
               <p className="hint">Holding a copy? Select it to check it's identical to the verified original.</p>
               <input type="file" onChange={checkCopy} />
-              {copyResult === true && <p className="success">✔ This copy is identical to the verified original.</p>}
+              {copyResult === true && <p className="success" role="status">✔ This copy is identical to the verified original.</p>}
               {copyResult === false && (
-                <p className="error">✖ This copy differs from the verified original — it may have been altered.</p>
+                <p className="error" role="alert">✖ This copy differs from the verified original — it may have been altered.</p>
               )}
             </div>
           )}

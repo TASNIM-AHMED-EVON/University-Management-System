@@ -31,7 +31,7 @@ export default function OfficialDocumentsPanel() {
         Documents that have been checked and verified by the responsible authority (for department notices, the
         department head). Each carries a verification code anyone can check.
       </p>
-      {error && <p className="error">{error}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
       {rows === null && !error && <Loader label="Loading official documents…" lines={2} />}
       {rows !== null && rows.length === 0 && <p className="hint">No official documents yet.</p>}
 

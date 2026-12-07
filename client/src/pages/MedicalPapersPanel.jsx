@@ -21,7 +21,7 @@ export default function MedicalPapersPanel({ onChanged }) {
         <button type="button" className={status === "pending" ? "active" : ""} onClick={() => setStatus("pending")}>To review</button>
         <button type="button" className={status === "reviewed" ? "active" : ""} onClick={() => setStatus("reviewed")}>Reviewed</button>
       </div>
-      {error && <p className="error">{error}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
       {list && list.length === 0 && <p className="hint">{status === "pending" ? "No paper is waiting for you." : "Nothing reviewed yet."}</p>}
       {(list || []).map((r) => <PaperCard key={r.id} r={r} canReview={status === "pending"} onDone={() => { load(); onChanged?.(); }} />)}
     </div>
@@ -57,7 +57,7 @@ function PaperCard({ r, canReview, onDone }) {
             Comment (needed when you decline)
             <textarea value={comment} onChange={(e) => setComment(e.target.value)} />
           </label>
-          {error && <p className="error">{error}</p>}
+          {error && <p className="error" role="alert">{error}</p>}
           <button type="button" onClick={() => review("approved")}>Approve paper</button>{" "}
           <button type="button" className="danger" onClick={() => review("declined")}>Decline paper</button>
         </>

@@ -29,7 +29,7 @@ function AssistantOrb({ thinking = false }) {
         <div className="orb3d-ring ring-3"><i /></div>
         <div className="orb3d-core"><span className="orb3d-swirl" /><span className="orb3d-shine" /></div>
       </div>
-      <span className="orb3d-spark">✧</span>
+      <span className="orb3d-spark"><NavIcon name="spark" size={34} /></span>
       <b className="orb3d-dot d1" /><b className="orb3d-dot d2" /><b className="orb3d-dot d3" /><b className="orb3d-dot d4" />
     </div>
   );
@@ -93,7 +93,7 @@ export default function AskPanel() {
     <div className="assistant-layout">
       <section className="assistant-main surface-card">
         <div className="assistant-heading">
-          <div className="assistant-brand-icon">✧</div>
+          <div className="assistant-brand-icon"><NavIcon name="spark" size={24} /></div>
           <div><h2>Ask your university anything.</h2><p>Get contextual answers from university documents, academic records and official information.</p></div>
           <span className="assistant-online"><i /> Online</span>
         </div>
@@ -104,7 +104,7 @@ export default function AskPanel() {
             <h3>How can I help you today?</h3>
             <p>Ask in natural language. The assistant searches relevant university knowledge before composing an answer.</p>
             <div className="suggestion-grid">
-              {SUGGESTIONS.map((suggestion) => <button type="button" key={suggestion} onClick={() => setQuestion(suggestion)}>{suggestion}<b>↗</b></button>)}
+              {SUGGESTIONS.map((suggestion) => <button type="button" key={suggestion} onClick={() => setQuestion(suggestion)}>{suggestion}<b aria-hidden="true"><NavIcon name="arrow" size={14} /></b></button>)}
             </div>
           </div>
         ) : (
@@ -112,7 +112,7 @@ export default function AskPanel() {
             {history.map((turn, index) => (
               <article className="chat-turn assistant-turn" key={index}>
                 <div className="user-message"><span className="message-avatar" aria-hidden="true">You</span><div><small>You asked</small><p>{turn.question}</p></div></div>
-                <div className="ai-message"><span className="message-avatar ai-avatar">✧</span><div className="message-content"><small>KUET assistant</small><p className="chat-answer">{turn.answer}</p>
+                <div className="ai-message"><span className="message-avatar ai-avatar"><NavIcon name="spark" size={18} /></span><div className="message-content"><small>KUET assistant</small><p className="chat-answer">{turn.answer}</p>
                   {turn.sources.length > 0 && <div className="source-panel"><div className="source-panel-title"><NavIcon name="official" size={15} /> Sources used</div><ul className="chat-sources">{turn.sources.map((source, sourceIndex) => <li key={sourceIndex}><span>{source.document}</span><small>{source.docType} · {(Number(source.relevance || 0) * 100).toFixed(0)}% match</small></li>)}</ul></div>}
                   <div className="answer-actions"><button type="button" className="answer-export" onClick={() => exportAnswerPdf(turn)} title="Save this answer as a PDF"><span aria-hidden="true">⤓</span> Save as PDF</button></div>
                 </div></div>
@@ -144,12 +144,12 @@ export default function AskPanel() {
 
         <form onSubmit={handleAsk} className={`assistant-composer${loading ? " is-busy" : ""}`}>
           <textarea value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Ask about courses, exams, notices, policies, equipment…" rows={2} aria-label="Ask the university assistant" />
-          <div className="composer-bottom"><span><span className="composer-sparkle">✧</span> Answers are grounded in retrieved university information.</span><button type="submit" disabled={loading || !question.trim()} aria-busy={loading}>{loading ? "Thinking…" : "Send question"}<b>↗</b></button></div>
+          <div className="composer-bottom"><span><span className="composer-sparkle"><NavIcon name="spark" size={14} /></span> Answers are grounded in retrieved university information.</span><button type="submit" disabled={loading || !question.trim()} aria-busy={loading}>{loading ? "Thinking…" : "Send question"}<b>↗</b></button></div>
         </form>
         {error && <p className="error assistant-error">{error}</p>}
       </section>
       <aside className="assistant-aside">
-        <div className="assistant-trust-card"><span>✦</span><div><strong>Source-aware answers</strong><p>Look for the source list below an answer to see which university materials were retrieved.</p></div></div>
+        <div className="assistant-trust-card"><span><NavIcon name="spark" size={20} /></span><div><strong>Source-aware answers</strong><p>Look for the source list below an answer to see which university materials were retrieved.</p></div></div>
       </aside>
     </div>
   );

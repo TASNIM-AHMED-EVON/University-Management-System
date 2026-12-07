@@ -182,7 +182,7 @@ export default function EquipmentPanel() {
           {loading ? "Searching..." : "Search"}
         </button>
       </form>
-      {error && <p className="error">{error}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
 
       {notFound && (
         <p className="hint">

@@ -237,10 +237,10 @@ export default function Dashboard() {
         </nav>
 
         <button type="button" className="sidebar-ai-card" onClick={() => selectTab("ask")}>
-          <span className="sidebar-ai-orb">✧</span>
+          <span className="sidebar-ai-orb"><NavIcon name="spark" size={18} /></span>
           <strong>Need a quick answer?</strong>
           <small>Ask your university AI assistant.</small>
-          <span className="sidebar-ai-link">Start a conversation <b>↗</b></span>
+          <span className="sidebar-ai-link">Start a conversation <b aria-hidden="true"><NavIcon name="arrow" size={14} /></b></span>
         </button>
 
         <div className="sidebar-user">
@@ -262,7 +262,7 @@ export default function Dashboard() {
             <span className="topbar-system-status"><i /> AI assistant online</span>
             <ThemeMenu />
             <button type="button" className="topbar-icon-btn" onClick={() => selectTab("notifications")} aria-label="Open notifications" title="Notifications"><NavIcon name="notifications" size={19} /></button>
-            <button type="button" className="topbar-ask-btn btn-gradient" onClick={() => selectTab("ask")}><span aria-hidden="true">✧</span><span className="btn-label">Ask AI</span></button>
+            <button type="button" className="topbar-ask-btn btn-gradient" onClick={() => selectTab("ask")}><span aria-hidden="true"><NavIcon name="spark" size={16} /></span><span className="btn-label">Ask AI</span></button>
             <div className="topbar-profile"><span className="topbar-avatar">{initials(user.fullName)}</span><div><strong>{user.fullName}</strong><small>{roleLabel(user, repInfo)}</small></div></div>
           </div>
         </header>
