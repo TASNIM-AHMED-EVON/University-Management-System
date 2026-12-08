@@ -2,12 +2,13 @@ import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import ProjectWorkspace from "./ProjectWorkspace";
 
+import { useFlash } from "../ToastContext";
 /** Student: the project forms that are open for me, and my project(s) with the weekly sheet. */
 export default function StudentProjectsPanel() {
   const [forms, setForms] = useState(null);
   const [projects, setProjects] = useState(null);
   const [openId, setOpenId] = useState(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useFlash("error");
 
   function load() {
     Promise.all([api.studentProjectForms(), api.studentProjects()])
@@ -21,7 +22,6 @@ export default function StudentProjectsPanel() {
   return (
     <div className="panel">
       <h2>Projects</h2>
-      {error && <p className="error" role="alert">{error}</p>}
 
       {projects && projects.length > 0 && (
         <>
@@ -57,8 +57,8 @@ function ProjectForm({ form, onSaved }) {
   const [keyPoints, setKeyPoints] = useState(sub?.keyPoints || "");
   const [domainIds, setDomainIds] = useState(sub?.domainIds || []);
   const [partnerRoll, setPartnerRoll] = useState(sub?.partnerRoll || "");
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
+  const [message, setMessage] = useFlash("success");
+  const [error, setError] = useFlash("error");
 
   const toggle = (id) => setDomainIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
 
@@ -109,8 +109,6 @@ function ProjectForm({ form, onSaved }) {
               <input value={partnerRoll} onChange={(e) => setPartnerRoll(e.target.value)} inputMode="numeric" />
             </label>
           )}
-          {error && <p className="error" role="alert">{error}</p>}
-          {message && <p className="success" role="status">{message}</p>}
           <button type="submit">{sub ? "Update my answer" : "Submit"}</button>
         </form>
       )}

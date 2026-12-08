@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import { DECISION_LABEL, FileLinks, formatDates } from "./absenceShared";
 
+import { useFlash } from "../ToastContext";
 const KINDS = [
   { id: "medical", label: "Medical Absence", hint: "You were ill. Upload your medical paper. The paper goes to your department head, your advisor and the medical assistant; the medical assistant reviews it." },
   { id: "other", label: "Other Absence Issue", hint: "Any other reason (personal or family problem). There is no upload: write your reason in the mail." },
@@ -15,8 +16,8 @@ export default function AbsencePanel() {
   const [picked, setPicked] = useState([]);
   const [files, setFiles] = useState([]);
   const [mine, setMine] = useState(null);
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
+  const [message, setMessage] = useFlash("success");
+  const [error, setError] = useFlash("error");
   const [sending, setSending] = useState(false);
   const [fileKey, setFileKey] = useState(0);
 
@@ -120,8 +121,6 @@ export default function AbsencePanel() {
             placeholder="Dear Sir/Madam, I could not attend the class(es) because..." />
         </label>
 
-        {error && <p className="error" role="alert">{error}</p>}
-        {message && <p className="success" role="status">{message}</p>}
         <button type="submit" disabled={sending} aria-busy={sending}>{sending ? "Sending..." : "Send request"}</button>
       </form>
 

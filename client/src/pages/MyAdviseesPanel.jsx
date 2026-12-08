@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
 
+import { useFlash } from "../ToastContext";
 /** Advisor: search a student by roll, or see all the students placed under me. */
 export default function MyAdviseesPanel() {
   const [list, setList] = useState(null);
   const [roll, setRoll] = useState("");
   const [found, setFound] = useState(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useFlash("error");
 
   useEffect(() => {
     api.myAdvisees().then(setList).catch((err) => setError(err.message));
@@ -48,7 +49,6 @@ export default function MyAdviseesPanel() {
         </label>
         <button type="submit">Search</button>
       </form>
-      {error && <p className="error" role="alert">{error}</p>}
       {found && detail(found)}
 
       <h3>All my students {list && `(${list.length})`}</h3>

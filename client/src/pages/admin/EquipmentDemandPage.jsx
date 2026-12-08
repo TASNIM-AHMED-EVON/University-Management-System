@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { api } from "../../api/client";
 
+import { useFlash } from "../../ToastContext";
 export default function EquipmentDemandList() {
   const [items, setItems] = useState(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useFlash("error");
 
   async function load() {
     setError("");
@@ -23,7 +24,6 @@ export default function EquipmentDemandList() {
         students asked. Add the matching equipment from the Equipment Import page and these students are notified automatically.
       </p>
       <button onClick={load}>{items === null ? "Load demand list" : "Refresh"}</button>
-      {error && <p className="error" role="alert">{error}</p>}
       {items && items.length === 0 && <p className="hint">No unmet demand logged yet.</p>}
       {items && items.length > 0 && (
         <table>

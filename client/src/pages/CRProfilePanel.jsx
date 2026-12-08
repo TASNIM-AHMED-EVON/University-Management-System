@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
 
+import { useFlash } from "../ToastContext";
 /** CR / ACR: see my role and keep my mobile, WhatsApp and Gmail up to date for teachers. */
 export default function CRProfilePanel({ onSaved }) {
   const [info, setInfo] = useState(null);
   const [form, setForm] = useState({ mobile: "", whatsapp: "", contactEmail: "" });
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useFlash("success");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -79,7 +80,6 @@ export default function CRProfilePanel({ onSaved }) {
           <input type="email" value={form.contactEmail} onChange={set("contactEmail")} placeholder="name@gmail.com" />
         </label>
         {error && <p className="error" role="alert">{error}</p>}
-        {message && <p className="success" role="status">{message}</p>}
         <button type="submit" disabled={saving} aria-busy={saving}>{saving ? "Saving..." : "Save details"}</button>
       </form>
     </div>

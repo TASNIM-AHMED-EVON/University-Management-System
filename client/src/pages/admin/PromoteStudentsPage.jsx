@@ -2,12 +2,14 @@ import { useState, useEffect } from "react";
 import { api } from "../../api/client";
 import { TERM_CODES } from "./shared";
 
+import { useFlash } from "../../ToastContext";
+import { useToast } from "../../ToastContext";
 export default function PromoteStudentsForm() {
   const [department, setDepartment] = useState("");
   const [session, setSession] = useState("");
   const [fromTerm, setFromTerm] = useState("1-1");
-  const [result, setResult] = useState(null);
-  const [error, setError] = useState("");
+  const toast = useToast();
+  const [error, setError] = useFlash("error");
   const [loading, setLoading] = useState(false);
 
   const [departmentGroups, setDepartmentGroups] = useState(null);
@@ -24,11 +26,10 @@ export default function PromoteStudentsForm() {
   async function handleSubmit(e) {
     e.preventDefault();
     setError("");
-    setResult(null);
     setLoading(true);
     try {
       const data = await api.promoteStudents({ department, session, fromTerm });
-      setResult(data);
+      toast.success(`Promoted ${data.promotedCount} student(s) from ${data.fromTerm} to ${data.toTerm}.${data.repsEnded > 0 ? ` ${data.repsEnded} CR/ACR role(s) of the finished term were ended.` : ""}`);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -71,13 +72,6 @@ export default function PromoteStudentsForm() {
             ))}
           </select>
         </label>
-        {error && <p className="error" role="alert">{error}</p>}
-        {result && (
-          <p className="success" role="status">
-            Promoted {result.promotedCount} student(s) from {result.fromTerm} to {result.toTerm}.
-            {result.repsEnded > 0 && ` ${result.repsEnded} CR/ACR role(s) of the finished term were ended.`}
-          </p>
-        )}
         <button type="submit" disabled={loading} aria-busy={loading}>
           {loading ? "Promoting..." : "Promote This Batch"}
         </button>

@@ -4,6 +4,7 @@ import { api } from "../api/client";
 import { useAuth } from "../AuthContext";
 import AuthShell, { AuthAlert, AuthBrand, SignupSteps } from "./AuthShell";
 
+import { useFlash } from "../ToastContext";
 export default function VerifyCode() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -11,7 +12,7 @@ export default function VerifyCode() {
   const [email, setEmail] = useState(location.state?.email || "");
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
-  const [info, setInfo] = useState("");
+  const [info, setInfo] = useFlash("success");
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
 
@@ -81,7 +82,6 @@ export default function VerifyCode() {
           </label>
           <div className="auth-messages">
             <AuthAlert tone="error">{error}</AuthAlert>
-            <AuthAlert tone="success">{info}</AuthAlert>
           </div>
           <button type="submit" disabled={loading} aria-busy={loading}>
             {loading ? "Verifying…" : "Verify and continue"}

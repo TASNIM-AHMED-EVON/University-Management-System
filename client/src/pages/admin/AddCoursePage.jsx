@@ -2,10 +2,11 @@ import { useState } from "react";
 import { api } from "../../api/client";
 import { useAllDepartments } from "./shared";
 
+import { useFlash } from "../../ToastContext";
 function AddCourseForm({ departments }) {
   const [form, setForm] = useState({ courseCode: "", title: "", credit: "", courseType: "theory", department: "" });
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
+  const [message, setMessage] = useFlash("success");
+  const [error, setError] = useFlash("error");
 
   function update(field, value) {
     setForm((f) => ({ ...f, [field]: value }));
@@ -59,8 +60,6 @@ function AddCourseForm({ departments }) {
             ))}
           </select>
         </label>
-        {error && <p className="error" role="alert">{error}</p>}
-        {message && <p className="success" role="status">{message}</p>}
         <button type="submit">Save Course</button>
       </form>
     </div>

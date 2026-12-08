@@ -4,6 +4,7 @@ import { api } from "../api/client";
 import PasswordField from "./PasswordField";
 import AuthShell, { AuthAlert, AuthBrand, SignupSteps } from "./AuthShell";
 
+import { useFlash } from "../ToastContext";
 const ROLES = [
   { id: "student", label: "Student" },
   { id: "faculty", label: "Faculty" },
@@ -23,7 +24,7 @@ export default function Register() {
     department: "",
   });
   const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useFlash("success");
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
@@ -222,7 +223,6 @@ export default function Register() {
 
           <div className="span-2 auth-messages">
             <AuthAlert tone="error">{error}</AuthAlert>
-            <AuthAlert tone="success">{message}</AuthAlert>
           </div>
 
           <button className="span-2" type="submit" disabled={loading} aria-busy={loading}>

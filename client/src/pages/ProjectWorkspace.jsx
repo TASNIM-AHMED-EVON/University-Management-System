@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
 
+import { useFlash } from "../ToastContext";
 const PERFORMANCE = ["poor", "average", "good", "excellent"];
 const VISIT_LABEL = { pending: "Not yet marked", visited: "Visited", not_visited: "Not visited" };
 const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : "—");
@@ -16,7 +17,7 @@ export default function ProjectWorkspace({ projectId, onBack }) {
   const [part, setPart] = useState(null);
   const [openId, setOpenId] = useState(null);
   const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useFlash("success");
 
   async function load() {
     const d = await api.projectDetail(projectId);
@@ -82,7 +83,6 @@ export default function ProjectWorkspace({ projectId, onBack }) {
       )}
 
       {error && <p className="error" role="alert">{error}</p>}
-      {message && <p className="success" role="status">{message}</p>}
 
       <h3>Weekly record</h3>
       {shown.length === 0 && <p className="hint">No week yet. Press “Add week” to start.</p>}

@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { api } from "../../api/client";
 
+import { useFlash } from "../../ToastContext";
 export default function AnalyticsDashboard() {
   const [data, setData] = useState(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useFlash("error");
   const [loading, setLoading] = useState(false);
 
   async function load() {
@@ -25,7 +26,6 @@ export default function AnalyticsDashboard() {
       <button onClick={load} disabled={loading} aria-busy={loading}>
         {loading ? "Loading..." : data === null ? "Load analytics" : "Refresh"}
       </button>
-      {error && <p className="error" role="alert">{error}</p>}
 
       {data && (
         <>

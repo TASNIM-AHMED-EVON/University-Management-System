@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { api, getAdminScope } from "../../api/client";
 import { TERM_CODES } from "./shared";
 
+import { useFlash } from "../../ToastContext";
 export default function PreVerificationForm() {
   const scope = getAdminScope();
   const staffOnly = scope?.level === "administrative"; // university-level staff only: no students, no department
@@ -11,8 +12,8 @@ export default function PreVerificationForm() {
     fullName: "", roll: "", hallName: "", mobile: "", position: "", department: lockedDepartment, section: "",
     session: "", yearSemester: "1-1",
   });
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
+  const [message, setMessage] = useFlash("success");
+  const [error, setError] = useFlash("error");
 
   const [departmentGroups, setDepartmentGroups] = useState(null);
   const [halls, setHalls] = useState([]);
@@ -166,8 +167,6 @@ export default function PreVerificationForm() {
           </label>
         )}
 
-        {error && <p className="error" role="alert">{error}</p>}
-        {message && <p className="success" role="status">{message}</p>}
         <button type="submit">Add Record</button>
       </form>
     </section>

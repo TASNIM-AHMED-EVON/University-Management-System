@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { api } from "../api/client";
 import { STATUS_LABEL } from "./BorrowDesk";
 
+import { useFlash } from "../ToastContext";
 /** Shows the part the person already typed normally and the rest in bold, like a search engine does. */
 function SuggestionText({ name, typed }) {
   const t = typed.trim();
@@ -15,7 +16,7 @@ export default function EquipmentPanel() {
   const [q, setQ] = useState("");
   const [results, setResults] = useState([]);
   const [notFound, setNotFound] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useFlash("error");
   const [loading, setLoading] = useState(false);
 
   // Borrow requests: the inline "why do you need it" form, the last outcome, and the person's own requests.
@@ -182,7 +183,6 @@ export default function EquipmentPanel() {
           {loading ? "Searching..." : "Search"}
         </button>
       </form>
-      {error && <p className="error" role="alert">{error}</p>}
 
       {notFound && (
         <p className="hint">

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
 
+import { useFlash } from "../ToastContext";
 const TABS = [
   { id: "requested", label: "To review" },
   { id: "approved", label: "Ready for pickup" },
@@ -122,7 +123,7 @@ export default function BorrowDesk() {
   const [tab, setTab] = useState("requested");
   const [roll, setRoll] = useState("");
   const [items, setItems] = useState(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useFlash("error");
   const [loading, setLoading] = useState(false);
   const requestId = useRef(0);
 
@@ -180,7 +181,6 @@ export default function BorrowDesk() {
       </div>
 
       {rollQuery && <p className="hint">Showing every open request for roll numbers starting with “{rollQuery}”.</p>}
-      {error && <p className="error" role="alert">{error}</p>}
       {items && items.length === 0 && !loading && (
         <p className="hint">{rollQuery ? "No open request found for that roll number." : EMPTY_TEXT[tab]}</p>
       )}

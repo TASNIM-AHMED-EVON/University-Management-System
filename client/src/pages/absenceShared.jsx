@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api } from "../api/client";
 
+import { useFlash } from "../ToastContext";
 export const DECISION_LABEL = { pending: "Waiting", approved: "Approved", declined: "Declined" };
 
 export function formatDates(from, to) {
@@ -9,7 +10,7 @@ export function formatDates(from, to) {
 
 /** Medical papers of a request. They need the login token, so they are fetched and then opened in a new tab. */
 export function FileLinks({ files }) {
-  const [error, setError] = useState("");
+  const [error, setError] = useFlash("error");
   if (!files?.length) return null;
 
   async function open(file) {
@@ -30,7 +31,6 @@ export function FileLinks({ files }) {
           {f.name} ({Math.max(1, Math.round(f.sizeBytes / 1024))} KB)
         </button>
       ))}
-      {error && <p className="error" role="alert">{error}</p>}
     </div>
   );
 }

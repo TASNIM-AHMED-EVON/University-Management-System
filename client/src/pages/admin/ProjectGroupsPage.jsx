@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api } from "../../api/client";
 import { useDepartmentChoice } from "./shared";
 
+import { useFlash } from "../../ToastContext";
 const KIND_LABEL = { sdp: "System Development Project", thesis: "Thesis" };
 const EMPTY = { rolls: "", supervisorId: "", title: "", keyPoints: "", domains: "", submissionId: null };
 
@@ -17,8 +18,8 @@ export default function ProjectGroupsPage() {
   const [loaded, setLoaded] = useState(null); // { supervisors, projects, pending }
   const [form, setForm] = useState(EMPTY);
   const [newSupervisor, setNewSupervisor] = useState({});
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
+  const [message, setMessage] = useFlash("success");
+  const [error, setError] = useFlash("error");
   const [loading, setLoading] = useState(false);
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
@@ -122,8 +123,6 @@ export default function ProjectGroupsPage() {
         <button type="submit" disabled={loading} aria-busy={loading}>{loading ? "Loading..." : "Show this batch"}</button>
       </form>
 
-      {error && <p className="error" role="alert">{error}</p>}
-      {message && <p className="success" role="status">{message}</p>}
 
       {loaded && (
         <>

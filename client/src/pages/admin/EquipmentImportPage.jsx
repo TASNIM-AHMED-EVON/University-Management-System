@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { api } from "../../api/client";
 
+import { useFlash } from "../../ToastContext";
 export default function EquipmentBulkImportForm() {
   const [mode, setMode] = useState("file"); // "file" | "text"
   const [file, setFile] = useState(null);
@@ -10,7 +11,7 @@ export default function EquipmentBulkImportForm() {
   const [borrowProcedure, setBorrowProcedure] = useState("");
   const [contactPerson, setContactPerson] = useState("");
   const [result, setResult] = useState(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useFlash("error");
   const [loading, setLoading] = useState(false);
 
   const [rooms, setRooms] = useState([]); // lab rooms registered for the chosen department
@@ -139,7 +140,6 @@ export default function EquipmentBulkImportForm() {
           </label>
         )}
 
-        {error && <p className="error" role="alert">{error}</p>}
         {result && (
           <div className="success" role="status">
             <p>

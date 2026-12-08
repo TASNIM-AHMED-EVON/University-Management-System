@@ -2,9 +2,10 @@ import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import Loader from "./Loader";
 
+import { useFlash } from "../ToastContext";
 export default function ResultsPanel() {
   const [terms, setTerms] = useState([]);
-  const [error, setError] = useState("");
+  const [error, setError] = useFlash("error");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -23,7 +24,6 @@ export default function ResultsPanel() {
     <div className="panel">
       <h2>My Results</h2>
       <p className="hint">Only your own results are ever shown here — matched by your roll and department.</p>
-      {error && <p className="error" role="alert">{error}</p>}
 
       {latest && (
         <div className="stat-grid">

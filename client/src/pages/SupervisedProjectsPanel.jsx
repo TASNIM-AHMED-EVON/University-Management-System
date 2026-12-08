@@ -2,11 +2,12 @@ import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import ProjectWorkspace from "./ProjectWorkspace";
 
+import { useFlash } from "../ToastContext";
 /** Supervisor: the groups placed under me; open one to review its weekly sheet. */
 export default function SupervisedProjectsPanel() {
   const [list, setList] = useState(null);
   const [openId, setOpenId] = useState(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useFlash("error");
 
   function load() {
     api.supervisorProjects().then(setList).catch((err) => setError(err.message));
@@ -18,7 +19,6 @@ export default function SupervisedProjectsPanel() {
   return (
     <div className="panel">
       <h2>Supervised projects</h2>
-      {error && <p className="error" role="alert">{error}</p>}
       {list && list.length === 0 && <p className="hint">No group has been placed under you yet.</p>}
       {list && list.length > 0 && (
         <div style={{ overflowX: "auto" }}>

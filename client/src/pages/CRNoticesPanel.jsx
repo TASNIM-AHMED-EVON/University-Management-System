@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
 
+import { useFlash } from "../ToastContext";
 const SECTIONS = [
   { type: "ct", label: "CT Notice", hint: "Class test date, syllabus, room." },
   { type: "lab", label: "Lab Notice", hint: "Lab report, quiz, viva or schedule change." },
@@ -16,8 +17,8 @@ export default function CRNoticesPanel() {
   const [info, setInfo] = useState(null);
   const [form, setForm] = useState(EMPTY);
   const [posted, setPosted] = useState([]);
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
+  const [message, setMessage] = useFlash("success");
+  const [error, setError] = useFlash("error");
   const [sending, setSending] = useState(false);
 
   const section = SECTIONS.find((s) => s.type === type);
@@ -112,8 +113,6 @@ export default function CRNoticesPanel() {
           </label>
           <p className="hint">Leave both empty to notify the whole class.</p>
         </details>
-        {error && <p className="error" role="alert">{error}</p>}
-        {message && <p className="success" role="status">{message}</p>}
         <button type="submit" disabled={sending} aria-busy={sending}>{sending ? "Publishing..." : `Publish ${section.label}`}</button>
       </form>
 

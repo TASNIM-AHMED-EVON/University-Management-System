@@ -1,12 +1,13 @@
 import { useState, useEffect } from "react";
 import { api } from "../../api/client";
 
+import { useFlash } from "../../ToastContext";
 export default function DocumentUploadForm() {
   const [mode, setMode] = useState("text"); // "text" | "file"
   const [form, setForm] = useState({ title: "", docType: "notice", department: "", content: "" });
   const [file, setFile] = useState(null);
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
+  const [message, setMessage] = useFlash("success");
+  const [error, setError] = useFlash("error");
   const [loading, setLoading] = useState(false);
 
   const [departmentGroups, setDepartmentGroups] = useState(null);
@@ -127,8 +128,6 @@ export default function DocumentUploadForm() {
           </label>
         )}
 
-        {error && <p className="error" role="alert">{error}</p>}
-        {message && <p className="success" role="status">{message}</p>}
         <button type="submit" disabled={loading} aria-busy={loading}>
           {loading ? "Publishing..." : "Publish"}
         </button>

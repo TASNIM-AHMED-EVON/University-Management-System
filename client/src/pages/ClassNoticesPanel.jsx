@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
 
+import { useFlash } from "../ToastContext";
 const FILTERS = [
   { type: "", label: "All" },
   { type: "ct", label: "CT" },
@@ -13,7 +14,7 @@ const FILTERS = [
 export default function ClassNoticesPanel() {
   const [type, setType] = useState("");
   const [items, setItems] = useState(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useFlash("error");
 
   useEffect(() => {
     setItems(null);
@@ -30,7 +31,6 @@ export default function ClassNoticesPanel() {
           </button>
         ))}
       </div>
-      {error && <p className="error" role="alert">{error}</p>}
       {items && items.length === 0 && <p className="hint">No notices yet.</p>}
       <ul className="notification-list">
         {(items || []).map((n) => (

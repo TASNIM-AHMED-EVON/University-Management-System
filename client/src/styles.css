@@ -1476,3 +1476,32 @@ button.secondary, .panel button.secondary { box-shadow: none; }
 /* Inline SVG icons that replaced text glyphs */
 .orb3d-spark, .composer-sparkle, .assistant-trust-card > span, .empty-icon, .rag-note-icon { display: inline-grid; place-items: center; }
 .composer-sparkle { vertical-align: -3px; }
+
+/* ==========================================================================
+   17. Pop-up notifications (see ToastContext.jsx)
+   ========================================================================== */
+.toast-region {
+  position: fixed; z-index: 500; top: calc(var(--topbar-h) + var(--sp-3) + env(safe-area-inset-top, 0px)); right: var(--sp-4); /* sits below the top bar so its buttons stay reachable */
+  display: flex; flex-direction: column; gap: var(--sp-2); width: min(380px, calc(100vw - 2 * var(--sp-4)));
+  pointer-events: none;
+}
+.toast {
+  pointer-events: auto; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-3) var(--sp-3) var(--sp-4);
+  background: var(--surface-2); border: 1px solid var(--line-strong); border-radius: var(--r-md);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.45);
+  animation: toast-in 0.22s var(--ease-out) backwards;
+}
+.toast--success { border-color: rgb(52 211 153 / 0.4); }
+.toast--error { border-color: rgb(251 113 133 / 0.45); }
+.toast-icon { display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--r-sm); }
+.toast--success .toast-icon { color: var(--success); background: var(--success-soft); }
+.toast--error .toast-icon { color: var(--danger); background: var(--danger-soft); }
+.toast-text { margin: 0; padding-top: 4px; color: var(--text); font-size: var(--fs-sm); line-height: 1.5; overflow-wrap: anywhere; }
+.toast .toast-close { display: grid; place-items: center; width: 32px; min-height: 32px; padding: 0; border: 0; background: transparent; box-shadow: none; color: var(--text-3); }
+.toast .toast-close:hover:not(:disabled) { background: rgba(148, 163, 210, 0.14); color: var(--text); }
+@keyframes toast-in { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
+@media (max-width: 640px) {
+  .toast-region { left: var(--sp-4); width: auto; }
+  @keyframes toast-in { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: none; } }
+}

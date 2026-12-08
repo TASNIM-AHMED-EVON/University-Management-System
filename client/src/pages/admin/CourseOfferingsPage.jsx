@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api } from "../../api/client";
 import { TERM_CODES, useAllDepartments } from "./shared";
 
+import { useFlash } from "../../ToastContext";
 function CreateOfferingForm({ departments }) {
   const [form, setForm] = useState({
     courseCode: "",
@@ -12,8 +13,8 @@ function CreateOfferingForm({ departments }) {
     teacher1: "",
     teacher2: "",
   });
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
+  const [message, setMessage] = useFlash("success");
+  const [error, setError] = useFlash("error");
 
   function update(field, value) {
     setForm((f) => ({ ...f, [field]: value }));
@@ -88,8 +89,6 @@ function CreateOfferingForm({ departments }) {
           Teacher 2 email (optional)
           <input value={form.teacher2} onChange={(e) => update("teacher2", e.target.value)} />
         </label>
-        {error && <p className="error" role="alert">{error}</p>}
-        {message && <p className="success" role="status">{message}</p>}
         <button type="submit">Create Offering</button>
       </form>
     </div>

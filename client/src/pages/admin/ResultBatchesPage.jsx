@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api } from "../../api/client";
 import { TERM_CODES, useAllDepartments } from "./shared";
 
+import { useFlash } from "../../ToastContext";
 function BatchManager({ departments }) {
   const [form, setForm] = useState({
     department: "",
@@ -12,8 +13,8 @@ function BatchManager({ departments }) {
   const [batch, setBatch] = useState(null);
   const [csv, setCsv] = useState("roll,courseCode,grade\n");
   const [uploadResult, setUploadResult] = useState(null);
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
+  const [message, setMessage] = useFlash("success");
+  const [error, setError] = useFlash("error");
   const [batchList, setBatchList] = useState(null);
 
   function update(field, value) {
@@ -111,8 +112,6 @@ function BatchManager({ departments }) {
         <button type="submit">Open / Create Batch</button>
       </form>
 
-      {error && <p className="error" role="alert">{error}</p>}
-      {message && <p className="success" role="status">{message}</p>}
 
       {batch && (
         <div style={{ marginTop: "14px" }}>

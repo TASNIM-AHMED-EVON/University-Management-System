@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../../api/client";
 import { useDepartmentChoice } from "./shared";
 
+import { useFlash } from "../../ToastContext";
 /**
  * Department admin: promote a teacher to Advisor, then place students under them by
  * department + batch + roll. An advisor can then look up those students.
@@ -15,8 +16,8 @@ export default function AdvisorsPage() {
   const [session, setSession] = useState("");
   const [rolls, setRolls] = useState("");
   const [results, setResults] = useState(null);
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
+  const [message, setMessage] = useFlash("success");
+  const [error, setError] = useFlash("error");
 
   async function load(dep = department) {
     if (!dep) return;
@@ -77,8 +78,6 @@ export default function AdvisorsPage() {
         </select>
       </label>
 
-      {error && <p className="error" role="alert">{error}</p>}
-      {message && <p className="success" role="status">{message}</p>}
 
       {data && (
         <>

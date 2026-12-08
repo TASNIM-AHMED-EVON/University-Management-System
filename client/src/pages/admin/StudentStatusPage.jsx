@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { api } from "../../api/client";
 import { TERM_CODES } from "./shared";
 
+import { useFlash } from "../../ToastContext";
 export default function StudentStatusForm() {
   const [roll, setRoll] = useState("");
   const [department, setDepartment] = useState("");
@@ -10,12 +11,12 @@ export default function StudentStatusForm() {
   const [status, setStatus] = useState("active");
   const [editSession, setEditSession] = useState("");
   const [editTerm, setEditTerm] = useState("1-1");
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
+  const [message, setMessage] = useFlash("success");
+  const [error, setError] = useFlash("error");
   const [loading, setLoading] = useState(false);
 
   const [searchResults, setSearchResults] = useState(null); // roll-only fallback search
-  const [searchError, setSearchError] = useState("");
+  const [searchError, setSearchError] = useFlash("error");
   const [fixDepartmentFor, setFixDepartmentFor] = useState(null); // row being corrected
   const [newDepartment, setNewDepartment] = useState("");
 
@@ -146,7 +147,6 @@ export default function StudentStatusForm() {
             ))}
           </select>
         </label>
-        {error && <p className="error" role="alert">{error}</p>}
         <button type="submit" disabled={loading} aria-busy={loading}>
           {loading ? "Looking up..." : "Look Up Student"}
         </button>
@@ -155,7 +155,6 @@ export default function StudentStatusForm() {
       <button type="button" className="link-button" style={{ marginTop: "8px" }} onClick={handleSearchByRollOnly}>
         Can't find them? Search by roll only (across all departments)
       </button>
-      {searchError && <p className="error" role="alert">{searchError}</p>}
 
       {searchResults && searchResults.length === 0 && (
         <p className="hint">No account exists with that roll at all — check the roll number is correct.</p>
@@ -251,7 +250,6 @@ export default function StudentStatusForm() {
             Save Status
           </button>
 
-          {message && <p className="success" role="status">{message}</p>}
         </div>
       )}
     </section>

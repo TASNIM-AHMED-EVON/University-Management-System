@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "../api/client";
 import Loader from "./Loader";
 
+import { useToast } from "../ToastContext";
 const REQUIRED_CLASSES = 19;
 const THRESHOLD = 60;
 const TYPE_LABEL = { theory: "Theory", sessional: "Lab", other: "Other" };
@@ -66,13 +67,12 @@ function TakeAttendance({ duty, onSaved }) {
   const [classDate, setClassDate] = useState(today);
   const [isExtra, setIsExtra] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [result, setResult] = useState(null);
+  const toast = useToast();
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
 
   const loadRoster = useCallback(async () => {
     setError("");
-    setResult(null);
     setRoster(null);
     try {
       const data = await api.attendanceRoster(duty.offering_teacher_id, section || undefined);
@@ -107,12 +107,11 @@ function TakeAttendance({ duty, onSaved }) {
   async function handleSubmit(e) {
     e.preventDefault();
     setError("");
-    setResult(null);
     setSaving(true);
     try {
       const records = roster.map((s) => ({ roll: s.roll, status: statuses[s.roll] || "present" }));
       const data = await api.submitAttendanceClass({ offeringTeacherId: Number(duty.offering_teacher_id), classDate, isExtra, records });
-      setResult(data);
+      toast.success(`Saved. Classes held: ${data.classesHeld}/${data.requiredClasses}.${data.notifications?.checked ? ` ${data.notifications.notifiedCount} student(s) notified about their attendance.` : ""}`);
       onSaved();
     } catch (err) {
       setError(err.message);
@@ -212,13 +211,6 @@ function TakeAttendance({ duty, onSaved }) {
             <button type="submit" disabled={saving} aria-busy={saving}>{saving ? "Saving…" : "Save attendance"}</button>
           </div>
         </form>
-      )}
-
-      {result && (
-        <p className="success" role="status">
-          Saved. Classes held: {result.classesHeld}/{result.requiredClasses}.
-          {result.notifications?.checked && ` ${result.notifications.notifiedCount} student(s) notified about their attendance.`}
-        </p>
       )}
     </div>
   );

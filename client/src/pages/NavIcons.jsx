@@ -9,6 +9,13 @@ const PATHS = {
       <path d="M8 7h9v9" />
     </>
   ),
+  alert: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7.5v5.5" />
+      <path d="M12 16.5h.01" />
+    </>
+  ),
   verified: (
     <>
       <circle cx="12" cy="12" r="9" />

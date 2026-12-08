@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../../api/client";
 import { TERM_CODES, useDepartmentChoice } from "./shared";
 
+import { useFlash } from "../../ToastContext";
 const KIND_LABEL = { sdp: "System Development Project", thesis: "Thesis" };
 
 /** Department admin: promote teachers to supervisor (thesis / system development project) and set the project terms. */
@@ -11,8 +12,8 @@ export default function ProjectSupervisorsPage() {
   const [pick, setPick] = useState("");
   const [kind, setKind] = useState("sdp");
   const [terms, setTerms] = useState(null);
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
+  const [message, setMessage] = useFlash("success");
+  const [error, setError] = useFlash("error");
 
   async function load() {
     if (!department) return;
@@ -63,8 +64,6 @@ export default function ProjectSupervisorsPage() {
           {departments.map((d) => <option key={d} value={d}>{d}</option>)}
         </select>
       </label>
-      {error && <p className="error" role="alert">{error}</p>}
-      {message && <p className="success" role="status">{message}</p>}
 
       {data && terms && (
         <>

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import Loader from "./Loader";
 
+import { useFlash } from "../ToastContext";
 /* Shared building blocks for the document verification feature:
  *  - StatusBadge         coloured pill for a request's status
  *  - RequestDetail       one request: facts, original file, timeline, and (when the
@@ -75,7 +76,7 @@ export async function openVerificationFile(id, filename, mimeType) {
 export function RequestDetail({ id, onChanged }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useFlash("success");
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
 
@@ -208,7 +209,6 @@ export function RequestDetail({ id, onChanged }) {
       )}
 
       {error && <p className="error" role="alert">{error}</p>}
-      {message && <p className="success" role="status">{message}</p>}
 
       {data.canDecide && (
         <div className="decision-box">

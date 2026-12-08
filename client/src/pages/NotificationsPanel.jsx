@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
 
+import { useFlash } from "../ToastContext";
 export default function NotificationsPanel() {
   const [items, setItems] = useState([]);
-  const [error, setError] = useState("");
+  const [error, setError] = useFlash("error");
 
   useEffect(() => {
     load();
@@ -24,7 +25,6 @@ export default function NotificationsPanel() {
   return (
     <div className="panel">
       <h2>Notifications</h2>
-      {error && <p className="error" role="alert">{error}</p>}
 
       <h3>Official</h3>
       <NotificationList items={official} onRead={markRead} />

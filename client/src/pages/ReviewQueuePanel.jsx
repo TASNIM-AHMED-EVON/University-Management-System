@@ -3,13 +3,14 @@ import { api } from "../api/client";
 import { StatusBadge, RequestDetail, formatDate } from "./verificationShared";
 import Loader from "./Loader";
 
+import { useFlash } from "../ToastContext";
 /**
  * The reviewer's own queue: every document routed to the logged-in
  * administrator / faculty member / office. Pending items come first.
  */
 export default function ReviewQueuePanel() {
   const [rows, setRows] = useState(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useFlash("error");
   const [openId, setOpenId] = useState(null);
 
   function load() {
@@ -39,7 +40,6 @@ export default function ReviewQueuePanel() {
         file, then click Verify to publish it to the students, or reject it with a reason. Your decision is recorded
         under your name and sealed against the exact file you reviewed.
       </p>
-      {error && <p className="error" role="alert">{error}</p>}
       {rows === null && !error && <Loader label="Loading review queue…" lines={2} />}
 
       {rows !== null && (

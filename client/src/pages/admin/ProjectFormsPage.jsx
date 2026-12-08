@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../../api/client";
 import { TERM_CODES, useDepartmentChoice } from "./shared";
 
+import { useFlash } from "../../ToastContext";
 const KIND_LABEL = { sdp: "System Development Project", thesis: "Thesis" };
 
 /**
@@ -16,8 +17,8 @@ export default function ProjectFormsPage() {
   const [forms, setForms] = useState([]);
   const [subs, setSubs] = useState(null);
   const [newDomain, setNewDomain] = useState({});
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
+  const [message, setMessage] = useFlash("success");
+  const [error, setError] = useFlash("error");
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
@@ -138,8 +139,6 @@ export default function ProjectFormsPage() {
         <button type="submit" disabled={!department}>Release form</button>
       </form>
 
-      {error && <p className="error" role="alert">{error}</p>}
-      {message && <p className="success" role="status">{message}</p>}
 
       <h4>Released forms {department && `(${department})`}</h4>
       {forms.length === 0 && <p className="hint">No forms yet.</p>}

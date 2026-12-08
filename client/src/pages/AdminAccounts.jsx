@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
 
+import { useFlash } from "../ToastContext";
 /**
  * Main admin only: appoint department admins (one per department) and
  * administrative admins, or take their access away.
@@ -11,8 +12,8 @@ import { api } from "../api/client";
 export default function AdminAccounts() {
   const [accounts, setAccounts] = useState([]);
   const [departmentGroups, setDepartmentGroups] = useState(null);
-  const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
+  const [error, setError] = useFlash("error");
+  const [message, setMessage] = useFlash("success");
 
   // appoint form
   const [query, setQuery] = useState("");
@@ -91,8 +92,6 @@ export default function AdminAccounts() {
         that department. <strong>Administrative admin</strong>: university-level work such as whole-university notices,
         department heads, and routing rules.
       </p>
-      {error && <p className="error" role="alert">{error}</p>}
-      {message && <p className="success" role="status">{message}</p>}
 
       <table>
         <thead>

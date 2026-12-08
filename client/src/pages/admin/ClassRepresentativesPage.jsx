@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api } from "../../api/client";
 import { TERM_CODES, useAllDepartments } from "./shared";
 
+import { useFlash } from "../../ToastContext";
 /**
  * Department admin: promote the students a class has chosen as CR / ACR, and return them
  * to normal students at the end of the term. A class with no sections has one CR and one ACR;
@@ -14,8 +15,8 @@ export default function ClassRepresentativesPage() {
   const [term, setTerm] = useState("1-1");
   const [batch, setBatch] = useState(null);
   const [rolls, setRolls] = useState({}); // "<section>|<position>" -> roll typed into that seat
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
+  const [message, setMessage] = useFlash("success");
+  const [error, setError] = useFlash("error");
   const [loading, setLoading] = useState(false);
 
   const loaded = batch && batch.department === department;
@@ -140,8 +141,6 @@ export default function ClassRepresentativesPage() {
         </button>
       </form>
 
-      {error && <p className="error" role="alert">{error}</p>}
-      {message && <p className="success" role="status">{message}</p>}
 
       {loaded && batch.studentCount === 0 && (
         <p className="hint warning">No active students found for this department, session and term. Check the values above.</p>

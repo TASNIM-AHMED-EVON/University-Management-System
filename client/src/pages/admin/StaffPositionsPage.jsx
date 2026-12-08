@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { api } from "../../api/client";
 import { useDepartmentChoice } from "./shared";
 
+import { useFlash } from "../../ToastContext";
 const KINDS = [
   { id: "lab_assistant", label: "Lab Assistant" },
   { id: "medical_assistant", label: "Medical Assistant" },
@@ -21,8 +22,8 @@ export default function StaffPositionsPage() {
   const [mobile, setMobile] = useState("");
   const [labRoomId, setLabRoomId] = useState("");
   const [roomName, setRoomName] = useState("");
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
+  const [message, setMessage] = useFlash("success");
+  const [error, setError] = useFlash("error");
 
   async function load(dep = department) {
     setData(await api.staffPositionsOverview(dep));
@@ -78,8 +79,6 @@ export default function StaffPositionsPage() {
           {departments.map((d) => <option key={d} value={d}>{d}</option>)}
         </select>
       </label>
-      {error && <p className="error" role="alert">{error}</p>}
-      {message && <p className="success" role="status">{message}</p>}
 
       {department && data && (
         <>

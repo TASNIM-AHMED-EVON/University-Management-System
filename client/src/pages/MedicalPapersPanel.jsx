@@ -2,11 +2,12 @@ import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import { DECISION_LABEL, FileLinks, formatDates } from "./absenceShared";
 
+import { useFlash } from "../ToastContext";
 /** Medical assistant: review the medical papers of the department's students. */
 export default function MedicalPapersPanel({ onChanged }) {
   const [status, setStatus] = useState("pending");
   const [list, setList] = useState(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useFlash("error");
 
   function load() {
     setList(null);
@@ -21,7 +22,6 @@ export default function MedicalPapersPanel({ onChanged }) {
         <button type="button" className={status === "pending" ? "active" : ""} onClick={() => setStatus("pending")}>To review</button>
         <button type="button" className={status === "reviewed" ? "active" : ""} onClick={() => setStatus("reviewed")}>Reviewed</button>
       </div>
-      {error && <p className="error" role="alert">{error}</p>}
       {list && list.length === 0 && <p className="hint">{status === "pending" ? "No paper is waiting for you." : "Nothing reviewed yet."}</p>}
       {(list || []).map((r) => <PaperCard key={r.id} r={r} canReview={status === "pending"} onDone={() => { load(); onChanged?.(); }} />)}
     </div>
@@ -30,7 +30,7 @@ export default function MedicalPapersPanel({ onChanged }) {
 
 function PaperCard({ r, canReview, onDone }) {
   const [comment, setComment] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useFlash("error");
 
   async function review(decision) {
     setError("");
@@ -57,7 +57,6 @@ function PaperCard({ r, canReview, onDone }) {
             Comment (needed when you decline)
             <textarea value={comment} onChange={(e) => setComment(e.target.value)} />
           </label>
-          {error && <p className="error" role="alert">{error}</p>}
           <button type="button" onClick={() => review("approved")}>Approve paper</button>{" "}
           <button type="button" className="danger" onClick={() => review("declined")}>Decline paper</button>
         </>

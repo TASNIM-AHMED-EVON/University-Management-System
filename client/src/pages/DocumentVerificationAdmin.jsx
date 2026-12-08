@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api, getAdminScope } from "../api/client";
 import { StatusBadge, RequestDetail, formatDate } from "./verificationShared";
 
+import { useFlash } from "../ToastContext";
 const TERM_CODES = ["1-1", "1-2", "2-1", "2-2", "3-1", "3-2", "4-1", "4-2"];
 
 /**
@@ -100,8 +101,8 @@ function DepartmentSelect({ value, onChange, departmentGroups, anyLabel }) {
 function DepartmentHeadsManager({ heads, onChanged }) {
   const [reviewers, setReviewers] = useState([]);
   const [filter, setFilter] = useState("");
-  const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
+  const [error, setError] = useFlash("error");
+  const [message, setMessage] = useFlash("success");
 
   useEffect(() => {
     api.verificationReviewers().then(setReviewers).catch(() => {});
@@ -145,8 +146,6 @@ function DepartmentHeadsManager({ heads, onChanged }) {
         account for each department ({assigned} of {heads.length} assigned). One person can head only one department,
         and nobody can verify their own upload.
       </p>
-      {error && <p className="error" role="alert">{error}</p>}
-      {message && <p className="success" role="status">{message}</p>}
       <input
         className="filter-input"
         value={filter}
@@ -239,7 +238,7 @@ function SubmitDocumentForm({ categories, departmentGroups, heads, scope, onSubm
   const [file, setFile] = useState(null);
   const [message, setMessage] = useState("");
   const [messageIsWarning, setMessageIsWarning] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useFlash("error");
   const [loading, setLoading] = useState(false);
 
   function update(field, value) {
@@ -385,7 +384,6 @@ function SubmitDocumentForm({ categories, departmentGroups, heads, scope, onSubm
         </details>
         )}
 
-        {error && <p className="error" role="alert">{error}</p>}
         {message && <p className={messageIsWarning ? "hint warning" : "success"}>{message}</p>}
         <button type="submit" disabled={loading} aria-busy={loading}>
           {loading ? "Submitting…" : "Submit for verification"}
@@ -408,7 +406,7 @@ const STATUS_FILTERS = [
 function RequestMonitor({ refreshKey, scope }) {
   const [status, setStatus] = useState("");
   const [rows, setRows] = useState([]);
-  const [error, setError] = useState("");
+  const [error, setError] = useFlash("error");
   const [openId, setOpenId] = useState(null);
 
   function load() {
@@ -438,7 +436,6 @@ function RequestMonitor({ refreshKey, scope }) {
           </button>
         ))}
       </div>
-      {error && <p className="error" role="alert">{error}</p>}
       {rows.length === 0 ? (
         <p className="hint">No requests{status ? " with this status" : ""} yet.</p>
       ) : (
@@ -506,8 +503,8 @@ function FragmentRow({ row, open, onToggle, onChanged }) {
 function RoutingManager({ categories, departmentGroups, onCategoriesChanged, onRulesChanged }) {
   const [rules, setRules] = useState([]);
   const [reviewers, setReviewers] = useState([]);
-  const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
+  const [error, setError] = useFlash("error");
+  const [message, setMessage] = useFlash("success");
 
   const [newCategory, setNewCategory] = useState("");
   const [ruleForm, setRuleForm] = useState({ categoryId: "", department: "", section: "", reviewerUserId: "" });
@@ -589,8 +586,6 @@ function RoutingManager({ categories, departmentGroups, onCategoriesChanged, onR
         documents or a department with no head yet: "documents in this category go to this reviewer". Leave department
         or section blank for "any"; when several rules fit, the most specific wins. Nobody ever reviews their own upload.
       </p>
-      {error && <p className="error" role="alert">{error}</p>}
-      {message && <p className="success" role="status">{message}</p>}
 
       {rules.length === 0 ? (
         <p className="hint">No fallback rules yet — such documents will wait for a reviewer to be assigned by hand.</p>

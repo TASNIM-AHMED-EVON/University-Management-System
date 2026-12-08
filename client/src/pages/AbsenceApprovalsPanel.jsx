@@ -2,11 +2,12 @@ import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import { DECISION_LABEL, FileLinks, formatDates } from "./absenceShared";
 
+import { useFlash } from "../ToastContext";
 /** Department head / advisor: read the student's mail, then approve or decline. */
 export default function AbsenceApprovalsPanel({ onChanged }) {
   const [status, setStatus] = useState("pending");
   const [list, setList] = useState(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useFlash("error");
 
   function load() {
     setList(null);
@@ -21,7 +22,6 @@ export default function AbsenceApprovalsPanel({ onChanged }) {
         <button type="button" className={status === "pending" ? "active" : ""} onClick={() => setStatus("pending")}>Waiting for me</button>
         <button type="button" className={status === "decided" ? "active" : ""} onClick={() => setStatus("decided")}>Decided</button>
       </div>
-      {error && <p className="error" role="alert">{error}</p>}
       {list && list.length === 0 && <p className="hint">{status === "pending" ? "Nothing is waiting for you." : "Nothing here yet."}</p>}
       {(list || []).map((r) => (
         <RequestCard key={r.id} r={r} canDecide={status === "pending"} onDone={() => { load(); onChanged?.(); }} />
@@ -32,8 +32,8 @@ export default function AbsenceApprovalsPanel({ onChanged }) {
 
 function RequestCard({ r, canDecide, onDone }) {
   const [comment, setComment] = useState("");
-  const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
+  const [error, setError] = useFlash("error");
+  const [message, setMessage] = useFlash("success");
 
   async function decide(decision) {
     setError("");
@@ -68,8 +68,6 @@ function RequestCard({ r, canDecide, onDone }) {
             Comment (needed when you decline)
             <textarea value={comment} onChange={(e) => setComment(e.target.value)} />
           </label>
-          {error && <p className="error" role="alert">{error}</p>}
-          {message && <p className="success" role="status">{message}</p>}
           <button type="button" onClick={() => decide("approved")}>Approve</button>{" "}
           <button type="button" className="danger" onClick={() => decide("declined")}>Decline</button>
         </>
