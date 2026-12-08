@@ -63,8 +63,8 @@ Rewritten question:`;
  *
  * @param {string} question the user's question as typed
  * @param {object[]} contextChunks retrieved chunks (chunk_text + document metadata)
- * @param {{standaloneQuestion?: string}} [opts] the rewritten, self-contained
- *        version of the question (used when the user asked a follow-up)
+ * @param {{standaloneQuestion?: string, viewer?: object}} [opts] the rewritten, self-contained
+ *        version of the question, and who is asking (role/department/session/semester)
  */
 async function generateAnswer(question, contextChunks, opts = {}) {
   const context = contextChunks
@@ -92,6 +92,12 @@ Rules:
   Use short numbered steps ("1.", "2.") for procedures and "- " for lists.
 - Write PLAIN TEXT only: no markdown symbols (no **bold**, no # headings, no tables).
 - Combine information across sources when needed, in your own words.
+- READ EVERY SOURCE before answering. The answer may be in any one of them, in
+  the middle of a long source, or spread over two sources. Several sources can
+  be parts of the same document (the header line of each source names it).
+- The sources are authoritative. If a source contains the answer, you MUST give it.
+- Use the "Asker" line (if present) to resolve words like "my", "our", "this
+  semester"; prefer sources whose department/session/semester match the asker.
 - If sources disagree, prefer the newest session/date and say that it is the latest.
 - If the sources cover only PART of the question, answer that part and state
   clearly what is not mentioned. Only if the sources contain nothing useful, say:
@@ -100,9 +106,14 @@ Rules:
   is handled separately by the system.
 - Today's date is ${today}; use it for words like "upcoming", "next" or "deadline passed".`;
 
+  const v = opts.viewer;
+  const asker = v
+    ? `\nAsker: ${[v.role, v.department && `department ${v.department}`, v.session && `session ${v.session}`, v.yearSemester && `year-semester ${v.yearSemester}`].filter(Boolean).join(", ")}`
+    : "";
+
   const prompt = `Sources:
 ${context || "(no relevant context found)"}
-
+${asker}
 Question: ${question}${standalone}
 
 Answer:`;
