@@ -1,13 +1,20 @@
 const express = require("express");
+const multer = require("multer");
 const pool = require("../config/db");
 const { requireAuth, requireRole } = require("../middleware/auth");
 const { blockedForDepartment, denialMessage } = require("../services/adminScope");
 const { checkAndNotifyBands } = require("../services/attendanceNotifier");
+const { parseWorkbook } = require("../utils/attendanceSheetParser");
 
 const router = express.Router();
 
 const REQUIRED_CLASSES = 19;
 const PASS_THRESHOLD_PERCENT = 60;
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024 }, // 10 MB
+});
 
 /** Confirms the logged-in teacher actually owns this offering_teacher_id before letting them act on it. */
 async function assertOwnsOfferingTeacher(offeringTeacherId, userId) {
@@ -357,6 +364,177 @@ router.get("/me", requireAuth, requireRole("student"), async (req, res) => {
     console.error(err);
     return res.status(500).json({ error: "Could not fetch attendance" });
   }
+});
+
+/**
+ * POST /api/attendance/import
+ * Faculty only. Bulk-updates attendance from an uploaded .xlsx sheet —
+ * the "second way" to take attendance alongside marking manually.
+ *
+ * No offeringTeacherId is taken from the client: each worksheet carries its
+ * own "Attendance Sheet: <course code> ... | <Year> Year <Term> Term |
+ * Session <admission batch> | Section <X>" header line, which is scanned to
+ * find the matching course_offerings row, and from there the
+ * course_offering_teachers row that belongs to the *logged-in* teacher. A
+ * sheet for a course the uploader doesn't teach is skipped with a warning,
+ * never written — this is what keeps the import scoped to "his course"
+ * automatically, the same way assertOwnsOfferingTeacher does for the
+ * manual-entry endpoints.
+ *
+ * Each class-session column must have an actual calendar date as its
+ * header (not a bare class number) — see attendanceSheetParser.js.
+ *
+ * Responds 200 with a per-sheet summary (classes/records written) plus any
+ * warnings, even when some sheets were skipped, as long as at least one
+ * sheet was imported; 400 if nothing could be imported at all.
+ */
+router.post("/import", requireAuth, requireRole("faculty"), upload.single("file"), async (req, res) => {
+  if (!req.file) return res.status(400).json({ error: "Attach a .xlsx file (field: file)" });
+
+  let sheets;
+  try {
+    sheets = parseWorkbook(req.file.buffer);
+  } catch (err) {
+    console.error(err);
+    return res.status(400).json({ error: "Could not read that file — make sure it's a valid .xlsx workbook" });
+  }
+
+  if (sheets.length === 0) {
+    return res.status(400).json({
+      error: 'No attendance sheet found in this file — each sheet needs an "Attendance Sheet: ..." header line.',
+    });
+  }
+
+  const results = [];
+  const warnings = [];
+  const touchedOfferingTeacherIds = new Set();
+
+  for (const sheet of sheets) {
+    warnings.push(...sheet.warnings);
+    const { header, dateColumns, students } = sheet;
+
+    if (!header.courseCode || !header.termCode || !header.session) {
+      warnings.push(`Sheet "${sheet.sheetName}": skipped — header line is missing the course code, term, or session.`);
+      continue;
+    }
+    if (dateColumns.length === 0) continue; // already warned above
+    if (students.length === 0) {
+      warnings.push(`Sheet "${sheet.sheetName}": skipped — no student rows found under "Roll"/"Name".`);
+      continue;
+    }
+
+    try {
+      const courseResult = await pool.query(
+        `SELECT id, department, course_code FROM courses WHERE upper(replace(course_code, ' ', '')) = upper(replace($1, ' ', ''))`,
+        [header.courseCode]
+      );
+      if (courseResult.rows.length === 0) {
+        warnings.push(`Sheet "${sheet.sheetName}": skipped — no course with code "${header.courseCode}" exists.`);
+        continue;
+      }
+      const course = courseResult.rows[0];
+
+      const termResult = await pool.query(`SELECT code FROM terms WHERE code = $1`, [header.termCode]);
+      if (termResult.rows.length === 0) {
+        warnings.push(`Sheet "${sheet.sheetName}": skipped — "${header.termCode}" is not a recognized term.`);
+        continue;
+      }
+
+      // Match session loosely: exact text first, then just the leading admission year,
+      // since "Session 2022" and "Session 2022-2023" should both resolve to the same batch.
+      const sessionYear = (/\d{4}/.exec(header.session) || [])[0];
+      const offeringResult = await pool.query(
+        `SELECT id, department, session, examination_year FROM course_offerings
+         WHERE course_id = $1 AND term_code = $2
+           AND (session = $3 OR ($4::text IS NOT NULL AND session LIKE $4 || '%'))
+         ORDER BY examination_year DESC
+         LIMIT 1`,
+        [course.id, header.termCode, header.session, sessionYear]
+      );
+      if (offeringResult.rows.length === 0) {
+        warnings.push(
+          `Sheet "${sheet.sheetName}": skipped — no course offering found for ${course.course_code}, term ${header.termCode}, session ${header.session}.`
+        );
+        continue;
+      }
+      const offering = offeringResult.rows[0];
+
+      const teacherResult = await pool.query(
+        `SELECT id FROM course_offering_teachers WHERE offering_id = $1 AND teacher_user_id = $2`,
+        [offering.id, req.user.id]
+      );
+      if (teacherResult.rows.length === 0) {
+        warnings.push(
+          `Sheet "${sheet.sheetName}": skipped — you are not assigned as a teacher for ${course.course_code} (session ${offering.session}, term ${header.termCode}).`
+        );
+        continue;
+      }
+      const offeringTeacherId = teacherResult.rows[0].id;
+
+      let classesWritten = 0;
+      let recordsWritten = 0;
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        for (const dateIso of dateColumns) {
+          const classResult = await client.query(
+            `INSERT INTO attendance_classes (offering_teacher_id, class_date, is_extra, created_by)
+             VALUES ($1,$2,FALSE,$3)
+             ON CONFLICT (offering_teacher_id, class_date) DO UPDATE SET class_date = EXCLUDED.class_date
+             RETURNING id`,
+            [offeringTeacherId, dateIso, req.user.id]
+          );
+          const classId = classResult.rows[0].id;
+          classesWritten += 1;
+
+          for (const student of students) {
+            const status = student.marks[dateIso];
+            if (!status) continue; // blank cell for this student/date — leave untouched
+            await client.query(
+              `INSERT INTO attendance_records (class_id, roll, status)
+               VALUES ($1,$2,$3)
+               ON CONFLICT (class_id, roll) DO UPDATE SET status = EXCLUDED.status`,
+              [classId, student.roll, status]
+            );
+            recordsWritten += 1;
+          }
+        }
+        await client.query("COMMIT");
+      } catch (err) {
+        await client.query("ROLLBACK");
+        throw err;
+      } finally {
+        client.release();
+      }
+
+      touchedOfferingTeacherIds.add(offeringTeacherId);
+      results.push({
+        sheetName: sheet.sheetName,
+        courseCode: course.course_code,
+        termCode: header.termCode,
+        session: offering.session,
+        section: header.section || null,
+        datesImported: dateColumns,
+        studentsInSheet: students.length,
+        classesWritten,
+        recordsWritten,
+      });
+    } catch (err) {
+      console.error(err);
+      warnings.push(`Sheet "${sheet.sheetName}": an error occurred while saving it — ${err.message}`);
+    }
+  }
+
+  if (results.length === 0) {
+    return res.status(400).json({ error: "Nothing could be imported from this file.", warnings });
+  }
+
+  const notifications = [];
+  for (const offeringTeacherId of touchedOfferingTeacherIds) {
+    notifications.push({ offeringTeacherId, ...(await checkAndNotifyBands(offeringTeacherId)) });
+  }
+
+  return res.status(201).json({ imported: results, warnings, notifications });
 });
 
 module.exports = router;

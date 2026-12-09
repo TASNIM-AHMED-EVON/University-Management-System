@@ -324,6 +324,88 @@ function DutyWorkspace({ duty, onBack, onSaved }) {
 }
 
 /* ------------------------------------------------------------------ */
+/* Import attendance from a spreadsheet instead of marking manually.   */
+/* No course needs to be picked first — each sheet's own header line   */
+/* ("Attendance Sheet: <code> | <Year> Year <Term> Term | Session <batch> │
+/* Section <X>") is scanned to find which of the teacher's own courses   */
+/* it belongs to.                                                        */
+/* ------------------------------------------------------------------ */
+function ImportAttendanceSheet({ onImported }) {
+  const [file, setFile] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState(null);
+  const [error, setError] = useState("");
+  const toast = useToast();
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    if (!file) return;
+    setBusy(true);
+    setError("");
+    setResult(null);
+    try {
+      const data = await api.importAttendanceSheet(file);
+      setResult(data);
+      const notified = (data.notifications || []).reduce((sum, n) => sum + (n.notifiedCount || 0), 0);
+      toast.success(`Imported ${data.imported.length} sheet${data.imported.length === 1 ? "" : "s"}.${notified ? ` ${notified} student(s) notified.` : ""}`);
+      setFile(null);
+      e.target.reset();
+      onImported();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <details className="import-attendance">
+      <summary>Import attendance from a spreadsheet (.xlsx)</summary>
+      <div className="import-attendance-body">
+        <p className="hint">
+          Upload a sheet shaped like the attendance register: each class-session column headed by its actual date (not a
+          class number), one row per student with “P” / “A” marks, and a header line reading something like
+          “Attendance Sheet: CSE 2201 … | 2nd Year 1st Term | Session 2022 | Section A”. The course, term, batch and
+          section are read straight from that header — only your own courses are ever updated, and saving a date that
+          already has a class there updates it instead of duplicating it.
+        </p>
+        <form onSubmit={handleSubmit} className="import-attendance-form">
+          <input
+            type="file"
+            accept=".xlsx"
+            aria-label="Attendance spreadsheet file"
+            onChange={(e) => setFile(e.target.files?.[0] || null)}
+            required
+          />
+          <button type="submit" disabled={!file || busy} aria-busy={busy}>{busy ? "Importing…" : "Import"}</button>
+        </form>
+
+        {error && <p className="error" role="alert">{error}</p>}
+
+        {result && (
+          <div className="import-attendance-result">
+            {result.imported.map((r) => (
+              <p key={r.sheetName} className="import-attendance-line">
+                <strong>{r.courseCode}</strong> ({r.termCode}, batch {r.session}
+                {r.section ? `, section ${r.section}` : ""}): {r.classesWritten} class date(s), {r.recordsWritten} record(s) saved
+                from “{r.sheetName}”.
+              </p>
+            ))}
+            {result.warnings.length > 0 && (
+              <ul className="import-attendance-warnings">
+                {result.warnings.map((w, i) => (
+                  <li key={i}>{w}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </div>
+    </details>
+  );
+}
+
+/* ------------------------------------------------------------------ */
 /* The panel: every duty, grouped by term and batch                    */
 /* ------------------------------------------------------------------ */
 export default function TeacherAttendancePanel() {
@@ -381,6 +463,8 @@ export default function TeacherAttendancePanel() {
         Every course you teach is listed here, whatever the term or batch. Open one to take attendance, review past
         classes or see who is eligible for the exam. If a course is split between two teachers, you only see your own part.
       </p>
+
+      <ImportAttendanceSheet onImported={refresh} />
 
       {duties.length === 0 ? (
         <p className="empty-state">You haven't been assigned to any course yet. The admin assigns teachers when setting up course offerings.</p>

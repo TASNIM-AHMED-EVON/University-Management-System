@@ -1505,3 +1505,20 @@ button.secondary, .panel button.secondary { box-shadow: none; }
   .toast-region { left: var(--sp-4); width: auto; }
   @keyframes toast-in { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: none; } }
 }
+
+/* ------------------------------------------------------------------ */
+/* Attendance import from a spreadsheet                                */
+/* ------------------------------------------------------------------ */
+.import-attendance {
+  margin: var(--sp-4) 0 var(--sp-6); padding: var(--sp-3) var(--sp-4); border: 1px solid var(--line);
+  border-radius: var(--r-md); background: rgb(148 163 184 / 0.05);
+}
+.import-attendance summary { cursor: pointer; font-weight: 700; color: var(--text); list-style: none; }
+.import-attendance summary::-webkit-details-marker { display: none; }
+.import-attendance summary::before { content: "▸ "; color: var(--text-3); }
+.import-attendance[open] summary::before { content: "▾ "; }
+.import-attendance-body { margin-top: var(--sp-3); display: flex; flex-direction: column; gap: var(--sp-3); }
+.import-attendance-form { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; }
+.import-attendance-result { display: flex; flex-direction: column; gap: var(--sp-2); }
+.import-attendance-line { margin: 0; font-size: var(--fs-sm); color: var(--text-2); }
+.import-attendance-warnings { margin: 0; padding-left: 1.1em; color: var(--warning); font-size: var(--fs-sm); display: flex; flex-direction: column; gap: 2px; }

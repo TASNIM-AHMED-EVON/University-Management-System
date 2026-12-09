@@ -162,6 +162,11 @@ export const api = {
   listAttendanceClasses: (offeringTeacherId) => request(`/attendance/classes?offeringTeacherId=${offeringTeacherId}`),
   attendanceSummary: (offeringTeacherId) => request(`/attendance/summary?offeringTeacherId=${offeringTeacherId}`),
   myAttendance: () => request("/attendance/me"),
+  importAttendanceSheet: (file) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    return requestForm("/attendance/import", formData);
+  },
   setStudentStatus: (roll, department, status) =>
     request(`/admin/students/${encodeURIComponent(roll)}/status`, { method: "PATCH", body: { department, status } }),
   lookupStudent: (roll, department) =>
